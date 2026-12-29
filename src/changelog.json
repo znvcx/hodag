@@ -1,6 +1,6 @@
 [
   {
-    "version": null,
+    "version": "1.8.3",
     "date": "2026-12-29",
     "changes": [
       "Quand tu tires une fenêtre avec Alt, les autres s'écartent et une zone colorée montre où elle va se ranger ; où que tu la lâches, elle prend la place la plus proche, sans message d'erreur ni fenêtre qui reste flottante."
