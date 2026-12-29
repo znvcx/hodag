@@ -10,18 +10,18 @@
   {
     "id": "secu-acces",
     "area": "sécurité",
-    "title": "Authentification, droits et données sensibles",
+    "title": "Isolation Electron, IPC et preload",
     "scope": "fix",
     "sensitive": true,
-    "focus": "Vérifie que chaque action protégée contrôle bien l'utilisateur et ses droits, que les données personnelles ne fuient pas (journaux, réponses d'API, messages d'erreur) et que les jetons ou mots de passe sont traités correctement."
+    "focus": "Vérifie l'isolation entre les processus Electron (`src/main.js`, `src/fond/main.js`, `src/aide/main.js`, `src/*/preload.cjs`, `src/window.js`) : contrôle de l'émetteur (`ours`), absence d'exposition Node directe au renderer, validation des arguments IPC et des URLs ou fichiers ouverts."
   },
   {
     "id": "secu-dependances",
     "area": "sécurité",
-    "title": "Dépendances, secrets et configuration",
+    "title": "PowerShell, FFI koffi et dépendances",
     "scope": "fix",
     "sensitive": true,
-    "focus": "Vérifie les fichiers de dépendances, configurations (.env.example, CORS, cookies, en-têtes HTTP) et l'absence de secrets, jetons ou clés codés en dur dans le dépôt."
+    "focus": "Vérifie la validation des arguments transmis à PowerShell (`src/engine/system.ps1`, `src/engine/windows.js`), la sûreté des appels FFI `koffi` (`src/fond/desktop.js`), la vérification d'intégrité des téléchargements/mises à jour (`src/engine/tools.js`, `src/engine/update.js`) et les dépendances."
   },
   {
     "id": "bugs-logique",
@@ -87,11 +87,18 @@
     "focus": "Vérifie que les erreurs critiques sont journalisées avec un contexte utile (sans fuite de secrets), que les appels réseau ou processus externes ont des délais d'attente et des messages d'erreur actionnables."
   },
   {
+    "id": "fonds-shaders",
+    "area": "rendu",
+    "title": "Fonds animés, WebGL, mode jeu et OLED",
+    "scope": "fix",
+    "focus": "Vérifie la robustesse du moteur de fonds animés et shaders (`src/fond/`, `src/rendu/`, `src/shared/shader.js`, `src/shared/scenes.js`) ainsi que des générateurs de config (`src/engine/generate/*.js`) : boucles d'animation, libération des ressources WebGL, pauses, détection des jeux et protection OLED."
+  },
+  {
     "id": "ci-deploiement",
     "area": "opérations",
-    "title": "CI/CD, conteneur et déploiement",
+    "title": "CI/CD, packaging Electron et hooks",
     "scope": "report",
-    "focus": "Vérifie les workflows GitHub Actions (.github/workflows/*) et fichiers de build/déploiement (Dockerfile, scripts) : repère étapes manquantes, versions obsolètes, secrets exposés ou risques de déploiement."
+    "focus": "Vérifie les workflows GitHub Actions (.github/workflows/*), la configuration `electron-builder` (`build` dans `package.json`), le hook `.githooks/commit-msg` et les scripts de publication (`scripts/changelog.mjs`) : repère étapes manquantes, versions obsolètes, secrets exposés ou risques de déploiement."
   },
   {
     "id": "docs",

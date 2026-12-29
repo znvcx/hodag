@@ -730,7 +730,7 @@ function ghOrThrow(ghArgs) {
 }
 
 function readPendingFindings() {
-  let text = '';
+  let text;
   try {
     text = fs.readFileSync(PENDING_FILE, 'utf8');
   } catch {
@@ -747,7 +747,7 @@ function readPendingFindings() {
 // Reprend les constats déjà consignés dans constats.md (passages antérieurs) et les publie en issues.
 // constats.md n'est supprimé qu'une fois la publication terminée ; les blocs en échec restent dans le fichier en attente.
 function importFindings() {
-  let legacy = '';
+  let legacy;
   try {
     legacy = fs.readFileSync(LEGACY_FILE, 'utf8');
   } catch {
@@ -1561,7 +1561,7 @@ ${failOutput}`);
               git('commit', '-m', message);
             } catch (err) {
               if (!CHANGELOG && /changelog/i.test(err.message || '')) {
-                throw new Error(`${err.message}\n\nAstuce : ce projet exige un changelog à chaque commit. Passe "changelog": true dans scripts/auto-improve/config.json.`);
+                throw new Error(`${err.message}\n\nAstuce : ce projet exige un changelog à chaque commit. Passe "changelog": true dans scripts/auto-improve/config.json.`, { cause: err });
               }
               throw err;
             }
