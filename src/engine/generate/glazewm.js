@@ -101,6 +101,8 @@ export function glazewm(config, monitors) {
         { window_process: { equals: 'POWERPNT' }, window_class: { not_regex: 'PPTFrameClass' } },
         ...w.rules.filter((r) => ['leave', 'game'].includes(r.do)).map(named),
       ] },
+      // Un navigateur rouvre à sa dernière taille. Si elle couvrait l'écran, GlazeWM le croirait en plein écran et le poserait sur la barre.
+      { commands: ['set-tiling'], match: [{ window_process: { regex: '(?i)^(chrome|msedge|brave|firefox|vivaldi|opera)$' } }], on: ['manage'] },
       ...w.rules.filter((r) => r.do === 'float').map((r) => ({ commands: ['set-floating --centered'], match: [named(r)] })),
       ...w.rules.filter((r) => /^[1-9]$/.test(r.do)).map((r) => ({ commands: [`move --workspace ${r.do}`], match: [named(r)] })),
     ],

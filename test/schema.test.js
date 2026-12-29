@@ -43,6 +43,13 @@ test('la config GlazeWM est un YAML valide, sans raccourci en double', () => {
   }
 });
 
+test('un navigateur s’ouvre rangé sous la barre, sauf règle contraire', () => {
+  const { window_rules: rules } = load(gen.glazewm({ windows: { rules: [{ app: 'chrome', do: 'float' }] } }, two));
+  const tile = rules.findIndex((r) => r.commands[0] === 'set-tiling');
+  assert.deepEqual(rules[tile].on, ['manage'], 'à l’ouverture seulement : F11 reste libre');
+  assert.ok(tile < rules.findIndex((r) => r.commands[0].startsWith('set-floating')), 'le choix de l’utilisateur passe après');
+});
+
 test('chaque règle de style est refermée et sans valeur manquante', () => {
   for (const c of configs) {
     const css = gen.yasbStyles(c);
@@ -143,7 +150,7 @@ test('chaque palette reste lisible', () => {
 
 test('règles par application : détachée, laissée tranquille, ou sur un bureau', () => {
   const y = load(gen.glazewm({ windows: { rules: [{ app: 'Calc.v2.exe', do: 'float' }, { app: 'discord', do: '3' }, { app: 'DISCORD', do: '4' }, { app: 'bf6', do: 'game' }, { app: 'x', do: 'rm -rf' }, 'texte'] } }));
-  const [ignore, float, move, ...rest] = y.window_rules;
+  const [ignore, , float, move, ...rest] = y.window_rules;
   assert.deepEqual(ignore.match.slice(-2), [{ window_process: { regex: '(?i)^bf6$' } }, { window_process: { regex: '(?i)^x$' } }]);
   assert.deepEqual(float, { commands: ['set-floating --centered'], match: [{ window_process: { regex: '(?i)^Calc\\.v2$' } }] });
   assert.deepEqual([move.commands, rest.length], [['move --workspace 3'], 0]);

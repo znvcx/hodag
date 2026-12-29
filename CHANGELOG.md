@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Ton navigateur s’ouvre maintenant à sa place sous la barre, au lieu de la recouvrir.
 - L'outil d'amélioration automatique met maintenant à jour le journal des nouveautés et cible mieux l'application de bureau.
 - Si la vérification de ton bureau échoue, l’écran se met quand même à jour au lieu de rester bloqué.
 - Tu vois maintenant un message clair quand une règle d’application est refusée ou que tu as déjà 40 règles.
