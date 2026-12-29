@@ -93,7 +93,8 @@ export function glazewm(config, monitors) {
     window_rules: [
       { commands: ['ignore'], match: [
         { window_process: { regex: '(?i)^(yasb|yasb_themes|zebar|Hodag)$' } },
-        { window_title: { equals: 'Hodag' } },
+        // La classe en plus du titre : le terminal s'appelle « Hodag » lui aussi, et doit être rangé.
+        { window_title: { equals: 'Hodag' }, window_class: { equals: 'Chrome_WidgetWin_1' } },
         { window_title: { regex: '[Pp]icture.in.[Pp]icture|Image dans l.image' }, window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' } },
         { window_process: { equals: 'PowerToys' } },
         { window_process: { equals: 'EXCEL' }, window_class: { not_regex: 'XLMAIN' } },

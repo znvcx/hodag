@@ -50,6 +50,14 @@ test('un navigateur s’ouvre rangé sous la barre, sauf règle contraire', () =
   assert.ok(tile < rules.findIndex((r) => r.commands[0].startsWith('set-floating')), 'le choix de l’utilisateur passe après');
 });
 
+test('le terminal n’est jamais pris pour la fenêtre de l’application', () => {
+  const [ignore] = load(gen.glazewm({}, two)).window_rules;
+  const says = (m, v) => !m || (m.equals !== undefined ? m.equals === v : m.regex ? new RegExp(m.regex.replace('(?i)', ''), 'i').test(v) : !new RegExp(m.not_regex).test(v));
+  const ignored = (process, title, cls) => ignore.match.some((m) => says(m.window_process, process) && says(m.window_title, title) && says(m.window_class, cls));
+  for (const { name } of JSON.parse(gen.terminalFragment({})).profiles) assert.equal(ignored('WindowsTerminal', name, 'CASCADIA_HOSTING_WINDOW_CLASS'), false, name);
+  assert.ok(ignored('electron', 'Hodag', 'Chrome_WidgetWin_1'), 'l’application, elle, reste libre');
+});
+
 test('chaque règle de style est refermée et sans valeur manquante', () => {
   for (const c of configs) {
     const css = gen.yasbStyles(c);

@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Tes terminaux se rangent de nouveau à côté de tes autres fenêtres, au lieu de flotter par-dessus.
 - Ton navigateur s’ouvre maintenant à sa place sous la barre, au lieu de la recouvrir.
 - L'outil d'amélioration automatique met maintenant à jour le journal des nouveautés et cible mieux l'application de bureau.
 - Si la vérification de ton bureau échoue, l’écran se met quand même à jour au lieu de rester bloqué.
