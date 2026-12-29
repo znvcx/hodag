@@ -13,6 +13,8 @@ const WEATHER = {
 const VOLUME = { muted: '\u{f0581}', 10: '\u{f057f}', 30: '\u{f0580}', 60: '\u{f0580}', 100: '\u{f057e}' };
 const BATTERY = { icon_charging: '\u{f0084}', icon_critical: '\u{f008e}', icon_low: '\u{f007b}', icon_medium: '\u{f007e}', icon_high: '\u{f0080}', icon_full: '\u{f0079}' };
 const MEDIA = { prev_track: '\u{f04ae}', next_track: '\u{f04ad}', play: '\u{f040a}', pause: '\u{f03e4}' };
+const WIFI = ['\u{f092f}', '\u{f091f}', '\u{f0922}', '\u{f0925}', '\u{f0928}'];
+const BLUETOOTH = { bluetooth_on: '\u{f00af}', bluetooth_off: '\u{f00b2}', bluetooth_connected: '\u{f00b1}' };
 const forYasb = (c) => c.replace('lwin', 'win').replace('page_', 'page');
 
 /** Les éléments, un par un. `bottom` : la barre est en bas, les menus s'ouvrent vers le haut. `magic` : les touches de la barre magique. */
@@ -76,6 +78,24 @@ function widgets(c, theme, bottom, magic) {
     cpu: () => stat('yasb.cpu.CpuWidget', SHORT.cpu, '{info[percent][total]}%', '{info[freq][current]} MHz', 'cpu_thresholds', TINT.cpu),
     memory: () => stat('yasb.memory.MemoryWidget', SHORT.memory, '{virtual_mem_percent}%', '{virtual_mem_free} libres', 'memory_thresholds', TINT.memory),
     gpu: () => stat('yasb.gpu.GpuWidget', SHORT.gpu, '{info[utilization]}%', '{info[mem_used]} / {info[mem_total]}', 'gpu_thresholds', TINT.gpu),
+    microphone: () => ({ type: 'yasb.microphone.MicrophoneWidget', options: { label: '<span>{icon}</span>', label_alt: '<span>{icon}</span> {level}%', mute_text: 'muet', icons: { normal: WIDGETS.microphone.icon, muted: '\u{f036d}' }, mic_menu: menu('right'), callbacks: { on_left: 'toggle_mic_menu', on_right: 'toggle_mute' } } }),
+    wifi: () => ({ type: 'yasb.wifi.WifiWidget', options: { label: '<span>{wifi_icon}</span>', label_alt: '<span>{wifi_icon}</span> {wifi_name}', ethernet_label: '<span>{wifi_icon}</span>', ethernet_label_alt: '<span>{wifi_icon}</span> {ip_addr}', wifi_icons: WIFI, ethernet_icon: '\u{f0317}', update_interval: 5000, menu_config: menu('right'), callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' } } }),
+    bluetooth: () => ({ type: 'yasb.bluetooth.BluetoothWidget', options: {
+      label: '<span>{icon}</span>', label_alt: '<span>{icon}</span> {device_name}', label_no_device: 'Aucun appareil', icons: BLUETOOTH,
+      menu_config: { ...menu('right'), labels: { title: 'Bluetooth', your_devices: 'Tes appareils', new_devices: 'Nouveaux appareils', not_connected: 'Non connecté', connected: 'Connecté', more_settings: 'Réglages Bluetooth', connect: 'Connecter', disconnect: 'Déconnecter', connecting: 'Connexion…', disconnecting: 'Déconnexion…', pair: 'Associer', manage: 'Gérer', power_on: 'Activé', power_off: 'Désactivé' } },
+      callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' },
+    } }),
+    notifications: () => ({ type: 'yasb.notifications.NotificationsWidget', options: { label: '<span>{icon}</span> {count}', label_alt: '<span>{icon}</span> {count}', icons: { new: '\u{f009e}', default: '\u{f009c}', dnd_on: '\u{f009b}', dnd_off: '\u{f009a}', dismiss: '\u{f0156}' }, menu: menu('right'), callbacks: { on_left: 'toggle_menu' } } }),
+    timer: () => ({ type: 'yasb.pomodoro.PomodoroWidget', options: {
+      label: '<span>{icon}</span> {remaining}', label_alt: '<span>{icon}</span> {session} · {remaining}', icons: { work: WIDGETS.timer.icon, break: '\u{f06ca}', paused: '\u{f03e4}' }, auto_start_work: false,
+      menu: { ...menu('center'), circle_background_color: menus.raised, circle_work_progress_color: menus.main, circle_break_progress_color: menus.green }, callbacks: { on_left: 'toggle_timer', on_middle: 'reset_timer', on_right: 'toggle_menu' },
+    } }),
+    todo: () => ({ type: 'yasb.todo.TodoWidget', options: {
+      label: `${span(WIDGETS.todo.icon)} {count}`, label_alt: `${span(WIDGETS.todo.icon)} {completed} / {total}`,
+      icons: { add: 'Nouvelle tâche', edit: 'Modifier', delete: 'Supprimer', date: '\u{f00ed}', category: '\u{f04fc}', checked: '\u{f0134}', unchecked: '\u{f0130}', sort: '\u{f04ba}', no_tasks: WIDGETS.todo.icon },
+      categories: { default: { label: 'Sans urgence' }, urgent: { label: 'Urgent' }, important: { label: 'Important' }, soon: { label: 'Bientôt' }, today: { label: 'Aujourd’hui' } },
+      menu: menu('center'), callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' },
+    } }),
     network: () => ({ type: 'yasb.traffic.TrafficWidget', options: { label: `${span(WIDGETS.network.icon)} {download_speed}`, label_alt: `${span(WIDGETS.network.icon)} {upload_speed}`, update_interval: 1000, menu: menu('right'), callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' } } }),
     battery: () => ({ type: 'yasb.battery.BatteryWidget', options: { label: '<span>{icon}</span> {percent}%', label_alt: '{time_remaining}', status_icons: BATTERY } }),
     systray: () => ({ type: 'yasb.systray.SystrayWidget', options: { label_collapsed: WIDGETS.systray.icon, label_expanded: '\u{f0143}', icon_size: 16, show_in_popup: true, popup: { ...menu('center') } } }),

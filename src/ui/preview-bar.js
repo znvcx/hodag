@@ -1,6 +1,6 @@
 // La fausse barre : mêmes mesures et mêmes couleurs que les styles écrits pour YASB.
 import { inkOn, mix, onColor, rgba } from '../shared/color.js';
-import { FONTS, SELF_DRAWN, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, iconSize, pills, vivid } from '../shared/model.js';
+import { BARE, FONTS, SELF_DRAWN, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, iconSize, pills, vivid } from '../shared/model.js';
 import { h } from './dom.js';
 import { APPS } from './preview-apps.js';
 
@@ -41,13 +41,13 @@ function widget(view, id, inside = false) {
   if (WIDGETS[id].needsTiling && !c.windows.tiling) return null;
   const color = p[TINT[id]];
   const solid = b.shape === 'blocks' && !SELF_DRAWN.includes(id);
-  const quiet = { home: p.main, launcher: p.fg, help: p.fg, setup: p.fg, power: p.fg, systray: p.fg }[id] || mix(p.dim, p.fg, 0.35);
+  const quiet = id === 'home' ? p.main : [...BARE, 'power', 'systray'].includes(id) ? p.fg : mix(p.dim, p.fg, 0.35);
   const ink = solid ? inkOn(color, p) : vivid(b) ? color : quiet;
   const inner = b.shape === 'pills' ? Math.min(b.radius, (b.height - 4) / 2) : Math.max(0, Math.min(b.radius, b.height / 2) - 4);
   const box = { padding: `0 ${inside ? 8 : ['pills', 'blocks'].includes(b.shape) ? 12 : 9}px`, ...(solid ? { background: color, color: ink } : {}), ...(b.shape === 'pills' && !inside ? bubble(b, p) : {}) };
   const glyph = `'${FONTS[c.font].propo}'`;
   const icon = (g) => h('span', { class: 'i', style: { color: ink, fontFamily: glyph, fontWeight: 400, fontSize: `${iconSize(b)}px` } }, g);
-  const text = { clock: new Date().toLocaleTimeString('fr', { hour: '2-digit', minute: '2-digit' }), weather: '4°', cpu: '17%', memory: '42%', gpu: '27%', volume: '60%', network: '3.2 MB/s', battery: '84%', media: 'Nightcall · Kavinsky' }[id];
+  const text = { clock: new Date().toLocaleTimeString('fr', { hour: '2-digit', minute: '2-digit' }), weather: '4°', cpu: '17%', memory: '42%', gpu: '27%', volume: '60%', network: '3.2 MB/s', battery: '84%', notifications: '2', timer: '25:00', todo: '3', media: 'Nightcall · Kavinsky' }[id];
   if (id === 'workspaces') {
     const { labels } = WORKSPACE_STYLES[b.workspaces];
     const chip = b.shape === 'blocks' ? 0 : Math.min(inner, 10);

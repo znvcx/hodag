@@ -48,6 +48,12 @@ export const WIDGETS = {
   media: { name: 'Musique', icon: '\u{f075a}', note: 'Titre en cours et pause' },
   visualizer: { name: 'Visualiseur', icon: '\u{f0ea2}', note: 'Des barres qui dansent avec le son' },
   volume: { name: 'Volume', icon: '\u{f057e}', note: 'Molette pour régler' },
+  microphone: { name: 'Micro', icon: '\u{f036c}', note: 'Rouge quand il est coupé. Clic droit pour le couper' },
+  wifi: { name: 'Wi-Fi', icon: '\u{f0928}', note: 'Force du signal, et les réseaux autour de toi' },
+  bluetooth: { name: 'Bluetooth', icon: '\u{f00af}', note: 'Connecte un casque ou une manette' },
+  notifications: { name: 'Notifications', icon: '\u{f009a}', note: 'Leur nombre, et la liste au clic' },
+  timer: { name: 'Minuteur', icon: '\u{f051b}', note: '25 minutes de travail, 5 de pause. Clic pour lancer, clic droit pour les détails' },
+  todo: { name: 'Tâches', icon: '\u{f0756}', note: 'Une petite liste de choses à faire' },
   cpu: { name: 'Processeur', icon: '\u{f035b}', note: 'Charge en %' },
   memory: { name: 'Mémoire', icon: '\u{f061a}', note: 'RAM utilisée en %' },
   gpu: { name: 'Carte graphique', icon: '\u{f08ae}', note: 'Charge en %' },
@@ -62,7 +68,7 @@ export const WIDGETS = {
 /** Couleur propre à chaque élément de la barre. */
 export const TINT = {
   home: 'main', workspaces: 'main', title: 'fg', taskbar: 'fg', launcher: 'cyan', clock: 'main', weather: 'yellow', media: 'magenta', visualizer: 'second',
-  volume: 'yellow', cpu: 'blue', memory: 'magenta', gpu: 'green', network: 'cyan', battery: 'green', systray: 'dim', help: 'cyan', setup: 'green', power: 'red',
+  volume: 'yellow', cpu: 'blue', memory: 'magenta', gpu: 'green', network: 'cyan', battery: 'green', systray: 'dim', microphone: 'red', wifi: 'cyan', bluetooth: 'blue', notifications: 'yellow', timer: 'green', todo: 'magenta', help: 'cyan', setup: 'green', power: 'red',
 };
 /** Ceux-là dessinent eux-mêmes leurs boutons : ni aplat de couleur, ni réaction du bloc entier au survol. */
 export const SELF_DRAWN = ['workspaces', 'title', 'taskbar', 'visualizer', 'systray'];
@@ -70,12 +76,18 @@ export const SELF_DRAWN = ['workspaces', 'title', 'taskbar', 'visualizer', 'syst
 /** Dans la barre, ces trois-là portent leur nom : à cette taille, leurs icônes se confondent. */
 export const SHORT = { cpu: 'CPU', gpu: 'GPU', memory: 'RAM' };
 
+/** Une icône sans texte à côté : elle porte tout le sens, donc elle ressort plus. */
+export const BARE = ['launcher', 'help', 'setup', 'microphone', 'wifi', 'bluetooth'];
+
 /** Un aplat de couleur ne s'accorde qu'avec des icônes de sa couleur ; ailleurs, elles sont sobres sauf demande contraire. */
 export const vivid = (bar) => bar.icons === 'color' || bar.shape === 'blocks';
 /** Les icônes suivent la hauteur de la barre, sans écraser le texte. */
 export const iconSize = (bar) => Math.round(Math.max(bar.fontSize + 3, Math.min(bar.height * 0.4, bar.fontSize * 1.45)));
 
-const FAMILY = { cpu: 'mesures', gpu: 'mesures', memory: 'mesures', network: 'mesures', launcher: 'outils', help: 'outils', setup: 'outils', systray: 'outils', power: 'outils' };
+const FAMILY = {
+  volume: 'son', microphone: 'son', wifi: 'liens', bluetooth: 'liens', notifications: 'liens', timer: 'temps', todo: 'temps',
+  cpu: 'mesures', gpu: 'mesures', memory: 'mesures', network: 'mesures', launcher: 'outils', help: 'outils', setup: 'outils', systray: 'outils', power: 'outils',
+};
 /** Les pilules d'une zone : les voisins d'une même famille partagent la leur. */
 export function pills(ids) {
   const out = [];

@@ -1,19 +1,130 @@
 import { inkOn, mix, onColor, rgba } from '../../shared/color.js';
-import { FONTS, SELF_DRAWN, TINT, WORKSPACE_STYLES, iconSize, normalize, resolvePalette, vivid } from '../../shared/model.js';
+import { BARE, FONTS, SELF_DRAWN, TINT, WORKSPACE_STYLES, iconSize, normalize, resolvePalette, vivid } from '../../shared/model.js';
 import { barItems } from '../../shared/util.js';
 
 const CLASS = {
   home: 'home-widget', workspaces: 'glazewm-workspaces', title: 'active-window-widget', taskbar: 'taskbar-widget', launcher: 'quick-launch-widget',
   clock: 'clock-widget', weather: 'open-meteo-widget', media: 'media-widget', visualizer: 'audio-visualizer-widget', volume: 'volume-widget', cpu: 'cpu-widget',
-  memory: 'memory-widget', gpu: 'gpu-widget', network: 'traffic-widget', battery: 'battery-widget', systray: 'systray', help: 'help-widget', setup: 'setup-widget', power: 'power-menu-widget',
+  memory: 'memory-widget', gpu: 'gpu-widget', network: 'traffic-widget', battery: 'battery-widget', systray: 'systray', help: 'help-widget', setup: 'setup-widget', microphone: 'microphone-widget', wifi: 'wifi-widget', bluetooth: 'bluetooth-widget', notifications: 'notification-widget', timer: 'pomodoro-widget', todo: 'todo-widget', power: 'power-menu-widget',
 };
 
 // Départ franc, arrivée douce : la même courbe partout.
 const HOVER = '160ms ease-out';
 const MOVE = '320ms cubic-bezier(0.2, 0.9, 0.25, 1)';
 
-const POPUPS = ['.home-menu', '.clock-popup', '.audio-menu', '.media-menu', '.cpu-popup', '.memory-popup', '.gpu-popup', '.traffic-menu', '.open-meteo-card', '.systray-popup', '.power-menu-compact', '.context-menu'];
+const POPUPS = ['.home-menu', '.clock-popup', '.audio-menu', '.media-menu', '.cpu-popup', '.memory-popup', '.gpu-popup', '.traffic-menu', '.open-meteo-card', '.systray-popup', '.power-menu-compact', '.context-menu', '.microphone-menu', '.wifi-menu', '.bluetooth-menu', '.notification-menu', '.pomodoro-menu', '.todo-menu'];
 const MENUS = [...POPUPS, '.quick-launch-popup', '.power-menu-popup', '.power-menu-overlay'];
+
+/** Les menus des éléments facultatifs : écrits seulement s'ils sont dans la barre. */
+function extraMenus({ add, has, menu, menuInk, hover, rad, round, glyph }) {
+  const fluent = "font-family: 'Segoe Fluent Icons'; font-weight: 400;";
+  const card = `background-color: ${rgba(menu.surface, 0.7)}; border-radius: ${rad}px;`;
+  const act = `background-color: ${menu.raised}; border-radius: ${round ? 6 : 0}px; padding: 6px 14px;`;
+  const quiet = `background-color: transparent; color: ${menu.dim};`;
+  if (has('microphone')) {
+    add('.microphone-menu', 'min-width: 320px; padding: 6px;');
+    add('.microphone-menu .volume-slider', 'margin: 8px;');
+    add('.microphone-menu .volume-slider::groove', `background: ${menu.raised}; height: 6px; border-radius: 3px;`);
+    add('.microphone-menu .volume-slider::handle', `background: ${menu.main}; width: 14px; margin: -4px 0; border-radius: 7px;`);
+    add('.microphone-menu .device', `padding: 8px 10px; border-radius: ${rad}px; background-color: transparent;`);
+    add('.microphone-menu .device:hover', `background-color: ${hover};`);
+    add('.microphone-menu .device.selected', `background-color: ${rgba(menu.main, 0.3)};`);
+  }
+  for (const [id, name] of [['wifi', 'wifi'], ['bluetooth', 'bluetooth']]) {
+    if (!has(id)) continue;
+    const m = `.${name}-menu`;
+    add(m, 'min-width: 370px; min-height: 400px;');
+    add(`${m} .header`, 'font-size: 15px; padding: 14px 16px;');
+    if (id === 'bluetooth') {
+      add(`${m} .header .title`, 'font-size: 15px;');
+      add(`${m} .header .power-button`, `${act} font-size: 12px;`);
+      add(`${m} .header .power-button:checked`, `background-color: ${menu.main}; color: ${menuInk};`);
+      add(`${m} .section, ${m} .bluetooth-list`, 'background-color: transparent;');
+      add(`${m} .section-title`, `color: ${menu.dim}; font-size: 12px; padding: 10px 16px 4px 16px;`);
+    } else add(`${m} .wifi-list`, 'background-color: transparent;');
+    add(`${m} .progress-bar`, `min-height: 2px; max-height: 2px; color: ${menu.main};`);
+    add(`${m} .error-message`, `background-color: ${menu.red}; color: ${inkOn(menu.red, menu)}; padding: 8px 16px;`);
+    add(`${m} .${name}-item`, `min-height: 40px; padding: 4px 12px; margin: 2px 6px; border-radius: ${rad}px; background-color: transparent;`);
+    add(`${m} .${name}-item:hover`, `background-color: ${hover};`);
+    add(id === 'wifi' ? `${m} .wifi-item[active=true]` : `${m} .bluetooth-item.active`, `background-color: ${rgba(menu.surface, 0.9)};`);
+    add(`${m} .${name}-item .icon, ${m} .${name}-item .battery-icon`, `${fluent} font-size: 20px; margin-right: 10px;`);
+    add(`${m} .${name}-item .name`, 'font-size: 14px;');
+    add(`${m} .${name}-item .status, ${m} .${name}-item .strength, ${m} .${name}-item .battery`, `color: ${menu.dim}; font-size: 12px;`);
+    add(`${m} .${name}-item .controls-container`, 'padding: 8px 0;');
+    add(`${m} .${name}-item .password`, `background-color: ${menu.raised}; border-radius: ${round ? 6 : 0}px; padding: 6px 10px;`);
+    add(`${m} .${name}-item .connect`, act);
+    add(`${m} .${name}-item .connect:hover`, `background-color: ${menu.main}; color: ${menuInk};`);
+    add(`${m} .footer`, `padding: 10px 14px; border-top: 1px solid ${menu.raised};`);
+    add(`${m} .footer .settings-button`, `${quiet} font-size: 12px;`);
+    add(`${m} .footer .refresh-icon, ${m} .footer .scan-icon`, `${fluent} ${quiet} min-width: 28px; min-height: 28px;`);
+    add(`${m} .footer .settings-button:hover, ${m} .footer .refresh-icon:hover, ${m} .footer .scan-icon:hover`, `color: ${menu.main};`);
+  }
+  if (has('notifications')) {
+    const m = '.notification-menu';
+    add(m, 'min-width: 400px; max-width: 400px; min-height: 560px; max-height: 560px;');
+    add(`${m} .header`, 'padding: 14px 12px 8px 16px;');
+    add(`${m} .header .title`, 'font-size: 15px;');
+    add(`${m} .header .dnd, ${m} .header .clear-all`, `${act} margin-left: 6px; font-size: 12px;`);
+    add(`${m} .header .dnd`, `${glyph} font-size: 16px; font-weight: 400;`);
+    add(`${m} .header .dnd.active`, `color: ${menu.main};`);
+    add(`${m} .contents, ${m} .section`, 'background-color: transparent;');
+    add(`${m} .section`, 'margin: 0 12px 12px 12px;');
+    add(`${m} .section-header`, 'padding: 4px 4px 8px 4px;');
+    add(`${m} .section-header .icon`, 'margin-right: 8px;');
+    add(`${m} .section-header .name, ${m} .item .time, ${m} .item .attribution`, `color: ${menu.dim}; font-size: 12px;`);
+    add(`${m} .section-header .clear-app, ${m} .item .dismiss`, `${glyph} font-size: 14px; font-weight: 400; color: ${menu.dim}; padding: 2px;`);
+    add(`${m} .item`, `${card} padding: 12px; margin-bottom: 4px;`);
+    add(`${m} .item:hover`, `background-color: ${hover};`);
+    add(`${m} .item .avatar`, 'margin-right: 12px;');
+    add(`${m} .item .title`, 'font-size: 14px;');
+    add(`${m} .item .body`, 'font-size: 13px; font-weight: 400; max-height: 72px;');
+    add(`${m} .contents .more, ${m} .contents .empty .text`, `color: ${menu.dim}; padding: 6px;`);
+    add(`${m} .contents .empty .icon`, `${glyph} font-size: 44px; font-weight: 400; color: ${menu.dim};`);
+    add(`${m} .contents .empty .link`, `color: ${menu.main};`);
+    add(`${m} .footer`, `padding: 10px 16px; border-top: 1px solid ${menu.raised};`);
+    add(`${m} .footer .label`, `color: ${menu.dim}; font-size: 12px;`);
+  }
+  if (has('timer')) {
+    const m = '.pomodoro-menu';
+    add(m, 'padding: 12px;');
+    add(`${m} .header`, 'max-height: 0;'); // son titre est en anglais, et le cercle parle de lui-même
+    add(`${m} .status`, 'font-size: 18px;');
+    add(`${m} .session`, `color: ${menu.dim}; font-size: 12px;`);
+    add(`${m} .button`, `${act} margin: 4px;`);
+    add(`${m} .button:hover`, `background-color: ${hover};`);
+    add(`${m} .button.start, ${m} .button.pause`, `background-color: ${menu.main}; color: ${menuInk};`);
+  }
+  if (has('todo')) {
+    const m = '.todo-menu';
+    const field = `background-color: ${menu.surface}; border: 1px solid ${menu.raised}; border-radius: ${rad}px; padding: 8px 10px;`;
+    add(m, 'min-width: 400px; max-width: 400px; min-height: 480px; max-height: 480px;');
+    add(`${m} .header`, 'margin: 14px 12px;');
+    add(`${m} .header .add-task-button`, `background-color: ${menu.main}; color: ${menuInk}; border-radius: ${round ? 6 : 0}px; padding: 6px 12px;`);
+    add(`${m} .header .tab-buttons`, `${quiet} font-size: 12px; padding: 6px 8px;`);
+    add(`${m} .header .tab-buttons:checked`, `color: ${menu.main};`);
+    add(`${m} .header .tab-buttons.sort`, `${glyph} font-size: 16px; font-weight: 400;`);
+    add(`${m} .scroll-widget`, 'background-color: transparent;');
+    add(`${m} .no-tasks`, `color: ${menu.dim}; font-size: 14px;`);
+    add(`${m} .no-tasks-icon`, `${glyph} font-size: 44px; font-weight: 400; color: ${menu.dim};`);
+    add(`${m} .task-item`, `${card} padding: 8px 10px; margin: 3px 12px;`);
+    add(`${m} .task-item:hover, ${m} .task-item.drop-highlight`, `background-color: ${hover};`);
+    add(`${m} .task-item .title`, 'font-size: 14px;');
+    add(`${m} .task-item .description`, `color: ${menu.dim}; font-size: 13px; font-weight: 400;`);
+    add(`${m} .task-item.completed .title`, `color: ${menu.dim}; text-decoration: line-through;`);
+    add(`${m} .task-checkbox`, `${glyph} background-color: transparent; color: ${menu.main}; font-size: 20px; font-weight: 400; padding-right: 8px;`);
+    add(`${m} .task-info-row .date-text, ${m} .task-info-row .category-text`, `color: ${menu.dim}; font-size: 12px; padding-right: 6px;`);
+    add(`${m} .task-info-row .date-icon, ${m} .task-info-row .category-icon`, `${glyph} color: ${menu.dim}; font-size: 14px; font-weight: 400; padding-right: 4px;`);
+    for (const [k, color] of [['urgent', menu.red], ['important', menu.yellow], ['today', menu.cyan], ['soon', menu.green]]) add(`${m} .category-text.${k}, ${m} .category-icon.${k}`, `color: ${color};`);
+    add(`${m} .edit-task-button, ${m} .delete-task-button`, `${quiet} font-size: 12px; padding: 4px;`);
+    add(`${m} .edit-task-button:hover`, `color: ${menu.main};`);
+    add(`${m} .delete-task-button:hover`, `color: ${menu.red};`);
+    add(`${m} .app-dialog`, `background-color: ${menu.bg};`);
+    add(`${m} .app-dialog .title-field, ${m} .app-dialog .desc-field`, field);
+    add(`${m} .app-dialog .title-field:focus, ${m} .app-dialog .desc-field:focus`, `border: 1px solid ${menu.main};`);
+    add(`${m} .app-dialog .button, ${m} .app-dialog .category-button`, `${act} font-size: 12px; margin: 4px;`);
+    add(`${m} .app-dialog .button.add, ${m} .app-dialog .category-button:checked`, `background-color: ${menu.main}; color: ${menuInk};`);
+  }
+}
 
 export function yasbStyles(config) {
   const c = normalize(config);
@@ -64,7 +175,7 @@ export function yasbStyles(config) {
   add('.clock-widget .label', `font-size: ${bar.fontSize + 2}px;`);
   if (bar.gauges === 'ring') add('.cpu-widget .icon, .memory-widget .icon, .gpu-widget .icon', 'padding-right: 0;');
   add('.progress-container', 'padding-right: 6px;');
-  add('.home-widget .icon, .quick-launch-widget .icon, .help-widget .icon, .setup-widget .icon', 'padding-right: 0;'); // une icône seule reste centrée
+  add(['home', ...BARE].map((id) => `.${CLASS[id]} .icon`).join(', '), 'padding-right: 0;'); // une icône seule reste centrée
   // Largeur réservée : la barre ne tremble plus quand un chiffre s'ajoute.
   if (bar.gauges !== 'ring') add('.cpu-widget .label, .memory-widget .label, .gpu-widget .label', `min-width: ${Math.round(bar.fontSize * 2.1)}px;`);
   add('.volume-widget .label', `min-width: ${Math.round(bar.fontSize * 2.6)}px;`);
@@ -79,7 +190,7 @@ export function yasbStyles(config) {
       add(cls, `background-color: ${col};`);
       add(`${cls}:hover`, `background-color: ${mix(col, p.fg, 0.28)};`);
       add(`${cls} .label, ${cls} .icon, ${cls} .btn`, `color: ${ink};`);
-    } else add(`${cls} .icon`, `color: ${vivid(bar) || id === 'home' ? col : ['launcher', 'help', 'setup'].includes(id) ? p.fg : plain};`);
+    } else add(`${cls} .icon`, `color: ${vivid(bar) || id === 'home' ? col : BARE.includes(id) ? p.fg : plain};`);
   }
   const focusInk = inkOn(p.main, p);
   const flatWs = bar.shape === 'blocks';
@@ -120,6 +231,19 @@ export function yasbStyles(config) {
     for (const id of ['cpu', 'memory', 'gpu']) if (used.includes(id)) add(`.${CLASS[id]} .label.status-critical`, `color: ${p.red};`);
   }
 
+  if (bar.shape !== 'blocks') {
+    // Un état qui compte se voit sans cliquer.
+    const state = (id, sel, color) => used.includes(id) && add(sel, `color: ${color};`);
+    state('microphone', '.microphone-widget .icon.muted', p.red);
+    state('microphone', '.microphone-widget .icon.no-device', p.dim);
+    state('bluetooth', '.bluetooth-widget .icon.bt-off', p.dim);
+    state('bluetooth', '.bluetooth-widget .icon.bt-connected', p.main);
+    state('notifications', '.notification-widget .icon.new-notification', p.main);
+    state('timer', '.pomodoro-widget .icon.work', p.main);
+    state('timer', '.pomodoro-widget .icon.break', p.green);
+    state('timer', '.pomodoro-widget .icon.paused', plain);
+  }
+
   // Fenêtres surgissantes : une seule peau pour toutes.
   const menuInk = inkOn(menu.main, menu);
   const hover = rgba(menu.raised, 0.65);
@@ -148,6 +272,7 @@ export function yasbStyles(config) {
   add('.audio-menu .audio-container .device', `padding: 8px 10px; border-radius: ${rad}px; background-color: transparent;`);
   add('.audio-menu .audio-container .device:hover', `background-color: ${hover};`);
   add('.audio-menu .audio-container .device.selected', `background-color: ${rgba(menu.main, 0.3)};`);
+  extraMenus({ add, has: (id) => used.includes(id), menu, menuInk, hover, rad, round, glyph });
   add('.cpu-popup, .memory-popup, .gpu-popup', 'min-width: 400px;');
   for (const id of ['cpu', 'memory', 'gpu']) {
     add(`.${id}-popup .header, .${id}-popup .stats, .${id}-popup .graph-container`, 'background: transparent; padding: 12px 16px;');
