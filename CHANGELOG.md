@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.9.0 (2026-12-29)
 
 - Un changement ne te plaît pas ? « Annuler le dernier changement », dans « Mon bureau », remet ton bureau précédent en un clic.
 - Quand tu prends les couleurs d'une image, tu choisis entre plusieurs thèmes clairs ou sombres faits de ses vraies teintes, et un bouton accorde ton bureau à l'image que tu as en fond d'écran.
