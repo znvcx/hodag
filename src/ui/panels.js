@@ -2,9 +2,10 @@
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
-import { BAR_SHAPES, FONTS, GAUGES, ICONS, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
+import { BAR_SHAPES, FONTS, GAUGES, HEATED, ICONS, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, palettesFromPixels, recolor } from '../shared/palettes.js';
 import { MODS } from '../shared/shortcuts.js';
+import { barItems } from '../shared/util.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
 import { attempt, button, h, link, toast } from './dom.js';
@@ -159,6 +160,7 @@ export const barre = () => {
       segment('bar.workspaces', 'Style des bureaux', Object.entries(WORKSPACE_STYLES).map(([id, s]) => [id, s.labels ? s.labels.slice(0, 3).join(' ') : '\uf111 \uf10c \uf10c', s.name]), { glyph: true }),
       b.shape !== 'blocks' && segment('bar.icons', 'Icônes', Object.entries(ICONS), { hint: 'Sobres : la couleur d’accent ne sert qu’à l’essentiel. Colorées : chaque élément a la sienne.' }),
       segment('bar.gauges', 'Processeur, mémoire, carte graphique', Object.entries(GAUGES)),
+      (info.hwctrl || b.temps) && barItems(b).some((id) => HEATED.includes(id)) && toggle('bar.temps', 'Afficher les températures', 'À côté du processeur et de la carte graphique. Elles viennent de HWCTRL, qui doit être ouvert.'),
       segment('bar.font', 'Texte de la barre', [['ui', 'Police de Windows'], ['rice', FONTS[config.font].name]]),
       toggle('system.oled', 'Protéger un écran OLED', 'La barre se décale d’un pixel chaque minute, et s’éteint après 5 minutes sans clavier ni souris.'),
       further(

@@ -28,6 +28,8 @@ L'onglet « Composer » avance en sept étapes : ambiance, couleurs, fond, fenê
 
 **Si tu es perdu :** `Alt + Maj + E` arrête tout. Le bouton « Tout annuler » remet le bureau d'avant.
 
+**Températures dans la barre :** si [HWCTRL](https://github.com/znvcx/HWCTRL) est présent sur le PC, l'étape Barre propose d'afficher la température du processeur et de la carte graphique à côté de leur utilisation. Hodag ne les lit pas lui-même, car il faut des droits administrateur ; si HWCTRL est fermé, un tiret les remplace.
+
 ## La barre magique
 
 ![La barre magique : « verrou » propose de verrouiller le PC](docs/barre-magique.png)

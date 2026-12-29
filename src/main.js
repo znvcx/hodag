@@ -1,4 +1,5 @@
 import { app, dialog, ipcMain, Menu, screen, shell } from 'electron';
+import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,6 +115,7 @@ handle('start-info', async () => ({
   state: await publicState(),
   step: wanted(process.argv),
   version: app.getVersion(),
+  hwctrl: !!process.env.APPDATA && existsSync(path.join(process.env.APPDATA, 'HWCTRL')),
 }));
 
 async function publicState() {

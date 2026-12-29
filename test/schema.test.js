@@ -8,7 +8,7 @@ import { load } from 'js-yaml';
 import * as gen from '../src/engine/generate.js';
 import { contrast, onColor } from '../src/shared/color.js';
 import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
-import { WIDGETS, barFor, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
+import { WIDGETS, barFor, keepHabits, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
 import { PALETTES } from '../src/shared/palettes.js';
 import { KEYS, MODS, comboLabel, refusal, shortcuts } from '../src/shared/shortcuts.js';
 
@@ -21,6 +21,7 @@ const configs = [
   ...AMBIANCES.map(fromAmbiance), ...Array.from({ length: 60 }, () => randomize(rand)),
   normalize({ bar: { left: all, center: [], right: [] } }), normalize({ bar: { left: [], center: [], right: [] } }),
   normalize({ bar: { color: '#f5e6c8', menuColor: '#3a1d4d', menuOpacity: 70, opacity: 40, blur: true } }), normalize({ palette: 'latte', bar: { color: '#101010', shape: 'blocks' } }),
+  ...['floating', 'solid', 'pills', 'blocks', 'islands'].map((shape) => normalize({ bar: { shape, temps: true, others: 'own', left: all, center: [], right: [], side: { left: ['cpu'], center: ['gpu'], right: [] } } })),
   normalize({ bar: { enabled: false }, windows: { tiling: false } }),
   normalize({ bar: { others: 'own', side: { position: 'bottom', left: all, center: [], right: [] } } }),
 ];
@@ -211,6 +212,16 @@ test('la barre et les menus ont chacun leur couleur, et restent lisibles', () =>
       assert.ok(contrast(q.fg, bg) >= 4.4 && contrast(q.main, bg) >= 2.9, `${id} sur ${bg}`);
     }
   }
+});
+
+test('les températures suivent le processeur et la carte graphique, si on les demande', () => {
+  const bar = { shape: 'pills', left: [], center: [], right: ['cpu', 'memory', 'gpu'] };
+  assert.ok(!gen.yasbConfig(normalize({ v: 5, bar })).includes('_temp'), 'rien sans l’option');
+  const y = load(gen.yasbConfig(normalize({ v: 5, bar: { ...bar, temps: true } })));
+  assert.deepEqual(y.widgets.groupe_cpu.options.widgets, ['cpu', 'cpu_temp', 'memory', 'gpu', 'gpu_temp']);
+  const { server_host: host, sensor_id: id, connection_error_label: off } = y.widgets.gpu_temp.options;
+  assert.deepEqual([host, id, off], ['127.0.0.1', 'gpu.temp', '–']);
+  assert.equal(keepHabits(normalize({}), normalize({ bar: { temps: true } })).bar.temps, true, 'changer d’ambiance les garde');
 });
 
 test('les libellés anglais des menus de YASB sont remplacés', () => {

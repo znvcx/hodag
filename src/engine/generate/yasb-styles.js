@@ -1,5 +1,5 @@
 import { inkOn, mix, onColor, rgba } from '../../shared/color.js';
-import { BARE, FONTS, SELF_DRAWN, TINT, WORKSPACE_STYLES, iconSize, normalize, resolvePalette, vivid } from '../../shared/model.js';
+import { BARE, FONTS, HEATED, SELF_DRAWN, TINT, WORKSPACE_STYLES, iconSize, normalize, resolvePalette, vivid } from '../../shared/model.js';
 import { barItems } from '../../shared/util.js';
 
 const CLASS = {
@@ -232,6 +232,17 @@ export function yasbStyles(config) {
     add('.group-widget .widget', `background-color: transparent; border: none; border-radius: ${Math.max(0, inner - 4)}px; margin: 4px 0; padding: 0 8px;`);
     const grouped = live.map((id) => `.group-widget .${CLASS[id]}:hover`);
     if (grouped.length) add(grouped.join(', '), `background-color: ${rgba(p.raised, 0.8)};`);
+  }
+  if (bar.temps) {
+    // Collée à sa mesure et plus discrète qu'elle : une précision, pas un élément de plus.
+    const tail = bar.shape === 'blocks' ? 'padding: 0 12px 0 0;' : 'padding: 0 9px 0 0;';
+    add('.temp-widget', tail);
+    if (bar.shape === 'pills') add('.group-widget .temp-widget', 'padding: 0 8px 0 0;');
+    add('.temp-widget .label', `min-width: ${Math.round(bar.fontSize * 2.1)}px; color: ${plain};`);
+    for (const id of HEATED) {
+      const col = p[TINT[id]];
+      if (bar.shape === 'blocks') { add(`.${id}-temp`, `background-color: ${col};`); add(`.${id}-temp .label`, `color: ${inkOn(col, p)};`); }
+    }
   }
   if (bar.shape !== 'blocks') {
     for (const id of ['cpu', 'memory', 'gpu']) if (used.includes(id)) add(`.${CLASS[id]} .label.status-critical`, `color: ${p.red};`);

@@ -4,6 +4,7 @@
 
 ## À venir
 
+- La barre peut afficher la température de ton processeur et de ta carte graphique, si HWCTRL est installé (étape Barre).
 - Les menus du processeur, de la mémoire et de la carte graphique sont maintenant en français.
 
 ## Version 1.9.0 (2026-12-29)

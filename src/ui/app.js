@@ -22,8 +22,8 @@ onChange((panel) => {
   renderUnder();
 });
 
-const { displays, state, step, version } = await riz.startInfo();
-setInfo({ displays: displays.sort((a, b) => b.primary - a.primary), state, version });
+const { displays, state, step, version, hwctrl } = await riz.startInfo();
+setInfo({ displays: displays.sort((a, b) => b.primary - a.primary), state, version, hwctrl });
 preview.setDisplay(displays[0]);
 await restore();
 skin();

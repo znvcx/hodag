@@ -1,5 +1,5 @@
 import { inkOn, isLight, mix, onColor } from '../../shared/color.js';
-import { SHORT, TINT, WIDGETS, WORKSPACE_STYLES, barEdge, lightZones, normalize, pills, resolvePalette, vivid } from '../../shared/model.js';
+import { HEATED, HWCTRL_PORT, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, barEdge, lightZones, normalize, pills, resolvePalette, vivid } from '../../shared/model.js';
 import { shortcuts } from '../../shared/shortcuts.js';
 import { APP, APP_HOME, HELP, SETUP } from './names.js';
 import { doc } from './yaml.js';
@@ -38,6 +38,13 @@ function widgets(c, theme, bottom, magic) {
     [key]: { low: 25, medium: 60, high: 85 },
     menu: { enabled: true, ...menu('right'), show_graph: true, graph_history_size: 60 },
     callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' },
+  } });
+  // Le format est celui de LibreHardwareMonitor, mais c'est HWCTRL qui répond. S'il est fermé, un simple tiret.
+  const temp = (id) => ({ type: 'yasb.libre_monitor.LibreHardwareMonitorWidget', options: {
+    class_name: `temp-widget ${id}-temp`, label: '{info[value]}{info[unit]}', label_alt: '{info[value]}{info[unit]}', precision: 0, update_interval: 2000,
+    server_host: '127.0.0.1', server_port: HWCTRL_PORT, sensor_id: `${id}.temp`,
+    sensor_id_error_label: '–', connection_error_label: '–', auth_error_label: '–',
+    callbacks: { on_left: 'do_nothing', on_middle: 'do_nothing', on_right: 'do_nothing' },
   } });
   const dots = !WORKSPACE_STYLES[bar.workspaces].labels;
   return {
@@ -78,6 +85,8 @@ function widgets(c, theme, bottom, magic) {
     cpu: () => stat('yasb.cpu.CpuWidget', SHORT.cpu, '{info[percent][total]}%', '{info[freq][current]} MHz', 'cpu_thresholds', TINT.cpu),
     memory: () => stat('yasb.memory.MemoryWidget', SHORT.memory, '{virtual_mem_percent}%', '{virtual_mem_free} libres', 'memory_thresholds', TINT.memory),
     gpu: () => stat('yasb.gpu.GpuWidget', SHORT.gpu, '{info[utilization]}%', '{info[mem_used]} / {info[mem_total]}', 'gpu_thresholds', TINT.gpu),
+    cpu_temp: () => temp('cpu'),
+    gpu_temp: () => temp('gpu'),
     microphone: () => ({ type: 'yasb.microphone.MicrophoneWidget', options: { label: '<span>{icon}</span>', label_alt: '<span>{icon}</span> {level}%', mute_text: 'muet', icons: { normal: WIDGETS.microphone.icon, muted: '\u{f036d}' }, mic_menu: menu('right'), callbacks: { on_left: 'toggle_mic_menu', on_right: 'toggle_mute' } } }),
     wifi: () => ({ type: 'yasb.wifi.WifiWidget', options: { label: '<span>{wifi_icon}</span>', label_alt: '<span>{wifi_icon}</span> {wifi_name}', ethernet_label: '<span>{wifi_icon}</span>', ethernet_label_alt: '<span>{wifi_icon}</span> {ip_addr}', wifi_icons: WIFI, ethernet_icon: '\u{f0317}', update_interval: 5000, menu_config: menu('right'), callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' } } }),
     bluetooth: () => ({ type: 'yasb.bluetooth.BluetoothWidget', options: {
@@ -120,11 +129,14 @@ const together = (names) => {
   return pills(names.map((n) => n.replace('_autre', ''))).map((g) => g.map(() => names[i++]));
 };
 
+/** Chaque température suit son élément, dans toutes les zones d'une barre. */
+const withTemps = (bar, zones) => (bar.temps ? Object.fromEntries(Object.entries(zones).map(([z, ids]) => [z, ids.flatMap((id) => (HEATED.includes(id) ? [id, `${id}_temp`] : [id]))])) : zones);
+
 export function yasbConfig(config) {
   const c = normalize(config);
   const p = resolvePalette(c);
   const { bar } = c;
-  const zones = { left: bar.left, center: bar.center, right: bar.right };
+  const zones = withTemps(bar, { left: bar.left, center: bar.center, right: bar.right });
   const edge = barEdge(bar);
   const skeleton = (screens, items, position = bar.position) => ({
     enabled: true, screens, class_name: 'yasb-bar', style: bar.shape === 'islands' ? 'adaptive' : 'bar', context_menu: true,
@@ -149,7 +161,8 @@ export function yasbConfig(config) {
   if (bar.others === 'light') for (const id of all(lightZones(bar))) items[id] ??= make[id]();
   if (bar.others === 'own') {
     // Des éléments à part : l'autre barre peut être sur le bord opposé. Les touches ne sont écoutées qu'une fois.
-    const { position, ...side } = bar.side;
+    const { position, ...sideZones } = bar.side;
+    const side = withTemps(bar, sideZones);
     const own = widgets(c, p, position === 'bottom', all(zones).includes('launcher') ? [] : keys);
     for (const id of all(side)) items[`${id}_autre`] = own[id]();
     bars.secondaire = skeleton(['*'], Object.fromEntries(Object.entries(side).map(([z, ids]) => [z, ids.map((id) => `${id}_autre`)])), position);

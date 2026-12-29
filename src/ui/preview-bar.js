@@ -1,6 +1,6 @@
 // La fausse barre : mêmes mesures et mêmes couleurs que les styles écrits pour YASB.
 import { inkOn, mix, onColor, rgba } from '../shared/color.js';
-import { BARE, FONTS, SELF_DRAWN, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, iconSize, pills, vivid } from '../shared/model.js';
+import { BARE, FONTS, HEATED, SELF_DRAWN, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, iconSize, pills, vivid } from '../shared/model.js';
 import { h } from './dom.js';
 import { APPS } from './preview-apps.js';
 
@@ -77,7 +77,8 @@ function widget(view, id, inside = false) {
   if (gauge) {
     const s = Math.min(22, Math.round(b.height * 0.5)) - 4;
     const ring = b.gauges !== 'number' && h('i', { class: 'ring', style: { width: `${s}px`, height: `${s}px`, background: `conic-gradient(${solid || vivid(b) ? ink : p.main} ${gauge}%, ${solid ? mix(color, ink, 0.3) : p.raised} 0)` } });
-    return h('div', { class: 'w', style: box }, ring, h('span', { style: { color: ink, fontSize: `${Math.max(10, b.fontSize - 2)}px`, fontWeight: 600 } }, SHORT[id]), b.gauges === 'ring' ? null : h('span', { style: { minWidth: `${b.fontSize * 2.1}px` } }, text));
+    return h('div', { class: 'w', style: box }, ring, h('span', { style: { color: ink, fontSize: `${Math.max(10, b.fontSize - 2)}px`, fontWeight: 600 } }, SHORT[id]), b.gauges === 'ring' ? null : h('span', { style: { minWidth: `${b.fontSize * 2.1}px` } }, text),
+      b.temps && HEATED.includes(id) && h('span', { style: { minWidth: `${b.fontSize * 2.1}px`, color: solid ? ink : mix(p.dim, p.fg, 0.35) } }, { cpu: '54°', gpu: '47°' }[id]));
   }
   if (id === 'clock') return h('div', { class: 'w', style: { ...box, fontSize: `${b.fontSize + 2}px` } }, text);
   return h('div', { class: 'w', style: box }, icon(WIDGETS[id].icon), text);

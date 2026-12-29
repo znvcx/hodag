@@ -76,6 +76,10 @@ export const SELF_DRAWN = ['workspaces', 'title', 'taskbar', 'visualizer', 'syst
 /** Dans la barre, ces trois-là portent leur nom : à cette taille, leurs icônes se confondent. */
 export const SHORT = { cpu: 'CPU', gpu: 'GPU', memory: 'RAM' };
 
+/** Les températures viennent de HWCTRL, à cette adresse (TemperatureServer.cs) : les lire demande des droits administrateur que ni la barre ni Hodag n'ont. */
+export const HWCTRL_PORT = 8734;
+export const HEATED = ['cpu', 'gpu'];
+
 /** Une icône sans texte à côté : elle porte tout le sens, donc elle ressort plus. */
 export const BARE = ['launcher', 'help', 'setup', 'microphone', 'wifi', 'bluetooth'];
 
@@ -86,7 +90,7 @@ export const iconSize = (bar) => Math.round(Math.max(bar.fontSize + 3, Math.min(
 
 const FAMILY = {
   volume: 'son', microphone: 'son', wifi: 'liens', bluetooth: 'liens', notifications: 'liens', timer: 'temps', todo: 'temps',
-  cpu: 'mesures', gpu: 'mesures', memory: 'mesures', network: 'mesures', launcher: 'outils', help: 'outils', setup: 'outils', systray: 'outils', power: 'outils',
+  cpu: 'mesures', cpu_temp: 'mesures', gpu: 'mesures', gpu_temp: 'mesures', memory: 'mesures', network: 'mesures', launcher: 'outils', help: 'outils', setup: 'outils', systray: 'outils', power: 'outils',
 };
 /** Les pilules d'une zone : les voisins d'une même famille partagent la leur. */
 export function pills(ids) {
@@ -125,8 +129,8 @@ export const RULES = {
 /** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux, protège l'écran, répartit les fenêtres sur deux lignes et les déplace à la souris. */
 export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled) || (c.windows.tiling && (c.windows.layout === 'grid' || c.windows.drag));
 
-/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres et options de Windows restent. */
-export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system });
+/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres, températures et options de Windows restent. */
+export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system, bar: { ...next.bar, temps: now.bar.temps } });
 
 export const WORKSPACE_STYLES = {
   numbers: { name: 'Chiffres', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
@@ -161,7 +165,7 @@ export const DEFAULTS = {
   bar: {
     enabled: true, position: 'top', shape: 'floating', height: 38, margin: 10, radius: 14, opacity: 86,
     color: null, menuColor: null, menuOpacity: 92, // sans couleur : celle du thème
-    blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', icons: 'plain', autohide: false,
+    blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', temps: false, icons: 'plain', autohide: false,
     left: ['home', 'workspaces', 'title'], center: ['clock'],
     right: ['visualizer', 'cpu', 'memory', 'volume', 'launcher', 'help', 'setup', 'power'],
     side: { position: 'top', left: ['workspaces'], center: ['clock'], right: ['volume'] }, // les autres écrans, si `others` vaut « own »
@@ -235,7 +239,7 @@ export function normalize(input) {
       opacity: num(bar.opacity, 0, 100, d.bar.opacity), blur: bool(bar.blur, false), fontSize: num(bar.fontSize, 10, 20, d.bar.fontSize),
       color: ink(bar.color), menuColor: ink(bar.menuColor), menuOpacity: num(bar.menuOpacity, 40, 100, d.bar.menuOpacity),
       workspaces: pick(bar.workspaces, WORKSPACE_STYLES, 'numbers'), others: oneOf(bar.others, ['same', 'light', 'own', 'none'], 'light'),
-      font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), icons: pick(bar.icons, ICONS, 'plain'), autohide: bool(bar.autohide, false),
+      font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), temps: bool(bar.temps, false), icons: pick(bar.icons, ICONS, 'plain'), autohide: bool(bar.autohide, false),
       ...zones, side: { position: oneOf(side.position, ['top', 'bottom'], 'top'), ...readZones(side, d.bar.side) },
     },
     terminal: {
