@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.8.2 (2026-12-29)
 
 - Quand tu écoutes de la musique, l'égaliseur de ta barre demande moitié moins de travail à ton processeur.
 - Ton fond animé ménage ton PC : il s'arrête quand tes fenêtres le cachent, ralentit quand il n'en reste que des bandes, et s'allège tout seul sur une carte graphique modeste.
