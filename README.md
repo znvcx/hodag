@@ -48,7 +48,7 @@ Avec un préfixe et une espace : `/` cherche un fichier, `!` ferme un programme,
 
 `Alt + F1`, ou le bouton clavier de la barre, affiche l'aide-mémoire. Le même geste, `Échap` ou un clic à côté le referme.
 
-Toutes les touches se changent à l'étape « Raccourcis » :
+Toutes les touches se changent dans l'onglet « Raccourcis » :
 
 - **la touche principale**, qui emmène tous les raccourcis d'un coup : `Alt`, `Ctrl + Alt` (les touches de gauche, AltGr continue d'écrire) ou `Windows + Alt` ;
 - **chaque raccourci**, d'un clic, puis en appuyant sur les nouvelles touches. Deux raccourcis ne peuvent pas partager les mêmes.
