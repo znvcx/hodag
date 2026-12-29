@@ -94,3 +94,17 @@ test('sur deux lignes, ce qu’on vient de poser à la souris n’est pas rerang
   await arranger.run();
   assert.ok(sent.length > 0, 'une nouvelle fenêtre, elle, se range');
 });
+
+test('la fenêtre suit chaque mouvement, sans attendre un minuteur', async () => {
+  const w = desk();
+  w.drag.mouse(DOWN, 200, 200);
+  await pause(20);
+  w.log.length = 0;
+  w.at = { x: 260, y: 230 };
+  await pause(5);
+  assert.equal(w.drag.mouse(0x200, 260, 230), false, 'le pointeur, lui, avance toujours');
+  await new Promise((r) => { setImmediate(r); });
+  assert.ok(w.log.includes('7 en 160,80'));
+  w.drag.mouse(UP, 260, 230);
+  await pause(400);
+});

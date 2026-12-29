@@ -59,11 +59,13 @@ export class Arranger {
 
   async read() {
     const monitors = (await this.ask('query monitors')).data?.monitors;
-    return Array.isArray(monitors) ? monitors.flatMap((m) => m.children || []).filter((c) => c.type === 'workspace') : [];
+    this.seen = Array.isArray(monitors) ? monitors : null;
+    return this.seen ? monitors.flatMap((m) => m.children || []).filter((c) => c.type === 'workspace') : [];
   }
 
+  /** Range si besoin. Rend les écrans tels que GlazeWM vient de les décrire, ou null s'il faut les relire. */
   async run() {
-    if (!this.grid && !this.undo) return;
+    if (!this.grid && !this.undo) return null;
     const deep = this.grid ? 2 : 1;
     this.undo = false;
     const spaces = await this.read();
@@ -81,9 +83,11 @@ export class Arranger {
       touched ||= moved;
       if (done) this.known.set(space.id, ids);
     }
-    if (!touched || !before) return;
+    if (!touched) return this.seen;
+    if (!before) return null;
     const after = (await this.read()).flatMap(all);
     if (after.some((w) => w.id === before && !w.hasFocus)) await this.ask(`command focus --container-id ${before}`);
+    return null;
   }
 
   /** Ce que l'utilisateur vient de poser à la souris reste où il l'a mis : on en prend note sans rien ranger. */

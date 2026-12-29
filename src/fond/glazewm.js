@@ -39,9 +39,10 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
     try {
       while (again && !stopped) {
         again = false;
-        if (!held) { arranger.setGrid(isGrid()); await arranger.run(); }
-        const { data } = await ask('query monitors');
-        if (Array.isArray(data?.monitors)) onMonitors(data.monitors);
+        let monitors = null;
+        if (!held) { arranger.setGrid(isGrid()); monitors = await arranger.run(); }
+        monitors ??= (await ask('query monitors')).data?.monitors;
+        if (Array.isArray(monitors)) onMonitors(monitors);
       }
     } finally { busy = false; }
   };

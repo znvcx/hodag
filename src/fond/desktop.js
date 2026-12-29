@@ -137,7 +137,7 @@ export const mouseApi = {
   hookMouse(onMouse) {
     const fn = koffi.register((code, message, info) => {
       try {
-        if (code >= 0 && Number(message) !== 0x200) {
+        if (code >= 0) {
           const { pt } = koffi.decode(info, 'RIZ_MOUSE');
           if (onMouse(Number(message), pt.x, pt.y)) return 1;
         }

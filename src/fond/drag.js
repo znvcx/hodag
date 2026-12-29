@@ -4,6 +4,8 @@ import { wait } from '../engine/files.js';
 
 const DOWN = 0x201;
 const UP = 0x202;
+const MOVE = 0x200;
+const PACE = 4; // millisecondes entre deux pas : assez pour un écran à 240 Hz, sans suivre les 1000 messages d'une souris de jeu
 const LEAST = 6; // pixels avant de croire à un déplacement : un simple clic ne bouge rien
 const PEEK = 25; // millisecondes entre deux coups d'œil à la touche
 
@@ -28,6 +30,7 @@ export class WindowDrag {
 
   /** Rend vrai pour garder le clic : l'application en dessous ne le reçoit pas. Doit répondre très vite, la souris attend. */
   mouse(message, x, y) {
+    if (message === MOVE) { this.move(); return false; }
     if (message === UP && this.swallow) {
       this.swallow = false;
       const { drag } = this;
@@ -40,20 +43,29 @@ export class WindowDrag {
     const r = h && this.owns(h) && !this.api.isMaximized(h) && this.api.rectOf(h);
     if (!r) return false;
     this.swallow = true;
-    this.drag = { h, from: { x, y }, home: { x: r.left, y: r.top }, last: null, moving: false };
+    this.drag = { h, from: { x, y }, home: { x: r.left, y: r.top }, last: null, moving: false, at: 0, asked: false };
     const { drag } = this;
     setTimeout(() => { this.api.activate(h); this.follow(drag); });
     return true;
   }
 
-  /** La fenêtre suit la souris, à son rythme et non à celui des messages. */
+  /** La souris bouge : la fenêtre la suit aussitôt. Les minuteurs de Windows, à 15 ms près, la feraient avancer par à-coups. */
+  move() {
+    const { drag } = this;
+    if (!drag || drag.asked || performance.now() - drag.at < PACE) return;
+    drag.asked = true;
+    setImmediate(() => { drag.asked = false; if (this.drag === drag) this.step(drag); });
+  }
+
+  /** Rattrape le dernier mouvement, quand la souris s'est arrêtée entre deux pas. */
   follow(drag) {
     if (this.drag !== drag) return;
     this.step(drag);
-    setTimeout(() => this.follow(drag), 8);
+    setTimeout(() => this.follow(drag), 16);
   }
 
   step(drag) {
+    drag.at = performance.now();
     const at = this.api.cursor();
     const [dx, dy] = [at.x - drag.from.x, at.y - drag.from.y];
     if (!drag.moving) {
