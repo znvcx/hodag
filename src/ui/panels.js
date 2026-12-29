@@ -112,7 +112,7 @@ export const barre = () => {
         b.others !== 'none' && link('Voir cet écran dans l’aperçu', () => lookAt(false)),
         h('h2', {}, 'Détails'),
       ],
-      segment('bar.workspaces', 'Style des bureaux', Object.entries(WORKSPACE_STYLES).map(([id, s]) => [id, s.labels ? s.labels.slice(0, 3).join(' ') : '\uf111 \uf10c \uf10c']), { glyph: true }),
+      segment('bar.workspaces', 'Style des bureaux', Object.entries(WORKSPACE_STYLES).map(([id, s]) => [id, s.labels ? s.labels.slice(0, 3).join(' ') : '\uf111 \uf10c \uf10c', s.name]), { glyph: true }),
       segment('bar.gauges', 'Processeur, mémoire, carte graphique', Object.entries(GAUGES)),
       segment('bar.font', 'Texte de la barre', [['ui', 'Police de Windows'], ['rice', FONTS[config.font].name]]),
       toggle('system.oled', 'Protéger un écran OLED', 'La barre se décale d’un pixel chaque minute, et s’éteint après 5 minutes sans clavier ni souris.'),

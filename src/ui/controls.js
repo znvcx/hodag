@@ -24,7 +24,7 @@ export function toggle(path, label, hint, invert = false) {
 
 export function segment(path, label, options, { hint, glyph } = {}) {
   return h('div', { class: 'field', role: 'group', ariaLabel: label }, h('div', { class: 'lab' }, label),
-    h('div', { class: 'seg' }, options.map(([v, name]) => h('button', { class: glyph ? 'glyph' : '', ariaPressed: String(get(path) === v), onclick: () => set(patchOf(path, v)) }, name))), hint && h('small', {}, hint));
+    h('div', { class: 'seg' }, options.map(([v, name, title]) => h('button', { class: glyph ? 'glyph' : '', title, ariaLabel: title, ariaPressed: String(get(path) === v), onclick: () => set(patchOf(path, v)) }, name))), hint && h('small', {}, hint));
 }
 
 export const choice = (on, onclick, title, note, end, style) => h('button', { class: 'choice', ariaPressed: String(on), onclick }, h('span', {}, h('b', { style: style || {} }, title), note && h('small', {}, note)), end && h('span', { class: 'end' }, end));

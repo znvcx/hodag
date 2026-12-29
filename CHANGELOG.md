@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Tes boutons de style des bureaux et d’étapes affichent maintenant leur nom au survol et pour les lecteurs d’écran
 - L’export d’un rice ne garde plus le chemin de l’image de ton deuxième écran.
 - L’application signale mieux ses vérifications, ses pauses et ses remplacements de styles, sans bloquer ni écraser tes choix par surprise
 

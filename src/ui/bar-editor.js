@@ -38,7 +38,7 @@ function editor(read, save) {
     ondragover: (e) => on && e.preventDefault(),
     ondrop: (e) => { if (!on) return; e.preventDefault(); e.stopPropagation(); const d = dropped(e); if (d && d !== id) place(d, zoneOf(id), id); },
     onclick: () => { if (on) { chosen = chosen === id ? null : id; renderPanel(); } else { chosen = id; place(id, 'right'); } },
-  }, h('i', {}, WIDGETS[id].icon), WIDGETS[id].name);
+  }, h('i', { ariaHidden: 'true' }, WIDGETS[id].icon), WIDGETS[id].name);
   const zone = (z) => {
     const el = h('div', {
       class: 'zone', ondragover: (e) => { e.preventDefault(); el.classList.add('over'); }, ondragleave: () => el.classList.remove('over'),

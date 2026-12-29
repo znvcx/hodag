@@ -40,7 +40,7 @@ function renderTop() {
   document.body.classList.toggle('reading', !!TABS.find((t) => t.id === tab).page);
   $('#tabs').replaceChildren(...TABS.map((t) => h('button', { ariaCurrent: t.id === tab ? 'page' : null, disabled: busy, onclick: () => jump(t.id) }, t.name)));
   $('#steps').hidden = tab !== 'composer';
-  $('#steps').replaceChildren(...STEPS.map((s, i) => h('button', { ariaCurrent: i === step ? 'step' : null, disabled: busy, class: i <= seen ? 'seen' : '', title: s.name, onclick: () => go(i) }, h('i', {}, String(i + 1)), h('span', {}, s.name))));
+  $('#steps').replaceChildren(...STEPS.map((s, i) => h('button', { ariaCurrent: i === step ? 'step' : null, disabled: busy, class: i <= seen ? 'seen' : '', title: s.name, ariaLabel: `${i + 1}. ${s.name}`, onclick: () => go(i) }, h('i', {}, String(i + 1)), h('span', {}, s.name))));
 }
 
 export function renderPanel() {
