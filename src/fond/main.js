@@ -9,11 +9,12 @@ import { readJson, wait } from '../engine/files.js';
 import { hodagPaths, resolveEnv } from '../engine/paths.js';
 import { needsCompanion, normalize, wallpaperFor } from '../shared/model.js';
 import { openWindow } from '../window.js';
-import { alive, covered, embed, front, ghost, handleOf, mouseApi, setAlpha } from './desktop.js';
+import { alive, covered, embed, front, ghost, handleOf, mouseApi, opaque, setAlpha } from './desktop.js';
 import { WindowDrag } from './drag.js';
 import { GameController } from './game-controller.js';
 import { followWorkspaces } from './glazewm.js';
 import { Oled } from './oled.js';
+import { exposed, paceFor } from './view.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const paths = hodagPaths(resolveEnv().root);
@@ -89,7 +90,7 @@ function open(display) {
     backgroundColor: '#000000', title: 'Hodag',
     preload: path.join(here, 'preload.cjs'), page: path.join(here, 'index.html'), webPreferences: { backgroundThrottling: false },
   });
-  const view = { win, bounds: b, primary: display.id === screen.getPrimaryDisplay().id, handle: handleOf(win), alpha: 0, paused: false, pan: null };
+  const view = { win, bounds: b, primary: display.id === screen.getPrimaryDisplay().id, handle: handleOf(win), alpha: 0, pace: 1, pan: null };
   view.painted = new Promise((ok) => { view.done = ok; });
   ghost(view.handle);
   win.showInactive();
@@ -99,7 +100,7 @@ function open(display) {
 }
 
 const viewOf = (e) => views.find((v) => v.win.webContents === e.sender);
-ipcMain.on('ready', (e) => { const v = viewOf(e); if (!v) return; if (v.pan !== null) e.sender.send('pan', v.pan); e.sender.send('scene', sceneOf(v)); });
+ipcMain.on('ready', (e) => { const v = viewOf(e); if (!v) return; if (v.pan !== null) e.sender.send('pan', v.pan); e.sender.send('pace', v.pace); e.sender.send('scene', sceneOf(v)); });
 ipcMain.on('painted', (e) => viewOf(e)?.done());
 ipcMain.on('failed', async (_e, message) => { await note(message); app.exit(1); }); // l'image fixe reste dessous
 
@@ -134,10 +135,11 @@ let owned = new Set();
 const handles = (n) => (n.type === 'window' ? [Number(n.handle)] : (n.children || []).flatMap(handles));
 
 let follower = null;
+let second; // GlazeWM annonce le changement avant d'avoir fini de montrer les fenêtres : on regarde deux fois
 function follow() {
   if (!scene.config.windows.tiling) return;
   follower ??= followWorkspaces({
-    onMonitors: (monitors) => { owned = new Set(monitors.flatMap(handles)); updatePan(monitors); }, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
+    onMonitors: (monitors) => { owned = new Set(monitors.flatMap(handles)); updatePan(monitors); look(); clearTimeout(second); second = setTimeout(() => look(), 150); }, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
     onClosed: () => { follower = null; leave(); },
   });
   follower.refresh();
@@ -160,11 +162,21 @@ function watch() {
   games.tick(ahead);
   oled.tick({ enabled: system.oled && bar.enabled, autohide: bar.autohide, quiet: games.on });
   if (views.some((v) => !alive(v.handle))) { restart('l’explorateur a redémarré'); return; }
-  const hidden = covered(ahead);
+  look(ahead);
+}
+
+// Un terminal très transparent laisse voir le fond, sans que Windows le sache.
+const seeThrough = (cls) => cls === 'CASCADIA_HOSTING_WINDOW_CLASS' && scene.config.terminal.opacity < 75;
+
+/** Règle le rythme de chaque écran sur ce qu'on y voit du fond. Aussi à chaque geste dans GlazeWM : un bureau qui se découvre s'anime aussitôt. */
+function look(ahead = null) {
+  if (leaving || !views.length) return;
   const rest = locked || games.on || powerMonitor.onBatteryPower;
+  const hidden = rest || covered(ahead || front(views.map((v) => v.bounds)));
+  const windows = rest ? [] : opaque(seeThrough);
   views.forEach((v, i) => {
-    const still = rest || hidden[i];
-    if (still !== v.paused) { v.paused = still; v.win.webContents.send('pause', still); }
+    const pace = rest || hidden[i] ? 0 : paceFor(exposed(v.bounds, windows));
+    if (pace !== v.pace && !v.win.isDestroyed()) { v.pace = pace; v.win.webContents.send('pace', pace); }
   });
 }
 

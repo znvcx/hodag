@@ -54,11 +54,11 @@ export class Live {
   }
 
   set(wallpaper, palette, w, h, image = null) {
-    const { gl, canvas } = this;
+    const { gl } = this;
     this.kind = wallpaper.kind; // la scène prête à jouer : tune() peut déjà connaître la suivante
     const pattern = PATTERNS[wallpaper.kind];
-    const k = pattern?.soft ? 0.5 : 1; // la page étire la toile à la taille de l'écran
-    Object.assign(canvas, { width: Math.round(w * k), height: Math.round(h * k) });
+    this.full = [w, h].map((v) => v * (pattern?.soft ? 0.5 : 1)); // la page étire la toile à la taille de l'écran
+    this.resize(1);
     this.layers.forEach((l) => gl.deleteTexture(l.tex));
     this.layers = [];
     this.light = isLight(palette.bg) ? 1 : 0;
@@ -77,6 +77,9 @@ export class Live {
     });
     this.trim();
   }
+
+  /** Dessine moins de points, pour une carte graphique modeste. Efface la toile : à suivre d'une image. */
+  resize(k) { [this.canvas.width, this.canvas.height] = this.full.map((v) => Math.round(v * k)); }
 
   /** Ne garde de chaque plan que la bande visible : le reste est vide, ou caché par un plan opaque devant lui. */
   trim() {

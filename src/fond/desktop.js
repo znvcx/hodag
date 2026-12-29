@@ -74,6 +74,12 @@ function pathOf(h) {
   return ok ? String.fromCharCode(...buf.subarray(0, n[0])) : '';
 }
 
+const DESKTOP = ['Progman', 'WorkerW', 'XamlExplorerHostIslandWindow'];
+function classOf(h) {
+  const buf = new Uint16Array(64);
+  return String.fromCharCode(...buf.subarray(0, GetClassNameW(h, buf, 64)));
+}
+
 const within = (r, b) => r.left <= b.x && r.top <= b.y && r.right >= b.x + b.width && r.bottom >= b.y + b.height;
 
 /**
@@ -87,12 +93,43 @@ export function front(bounds) {
   const h = Number(GetForegroundWindow());
   const r = h && rectOf(h);
   if (!r) return none;
-  const buf = new Uint16Array(64);
-  const cls = String.fromCharCode(...buf.subarray(0, GetClassNameW(h, buf, 64)));
-  if (['Progman', 'WorkerW', 'XamlExplorerHostIslandWindow'].includes(cls)) return none;
+  if (DESKTOP.includes(classOf(h))) return none;
   const hidden = bounds.map((b) => within(r, b));
   const full = none.exclusive || hidden.includes(true);
   return { ...none, hidden, full, busy: state[0] === 2, path: full ? pathOf(h) : '' };
+}
+
+const GetWindow = f('intptr GetWindow(intptr h, uint32 what)');
+const GetTopWindow = f('intptr GetTopWindow(intptr h)');
+const IsIconic = f('bool IsIconic(intptr h)');
+const GetWindowTextLengthW = f('int GetWindowTextLengthW(intptr h)');
+const GetLayeredWindowAttributes = f('bool GetLayeredWindowAttributes(intptr h, _Out_ uint32 *key, _Out_ uint8 *alpha, _Out_ uint32 *flags)');
+const dwm = koffi.load('dwmapi.dll');
+const frameOf = f('int DwmGetWindowAttribute(intptr h, uint32 what, _Out_ RIZ_RECT *out, uint32 size)', dwm);
+const DwmCloaked = dwm.func('DwmGetWindowAttribute', 'int', ['intptr', 'uint32', koffi.out('int *'), 'uint32']);
+// Transparente aux clics, outil ou jamais active : une surimpression, qui ne cache rien.
+const OVERLAY = 0x20 | 0x80 | 0x8000000;
+
+/** Les fenêtres qui cachent ce qu'il y a derrière, tous écrans confondus. Dans le doute, une fenêtre ne cache rien : mieux vaut un fond animé pour rien qu'un fond figé. */
+export function opaque(seeThrough = () => false) {
+  const out = [];
+  let left = 500;
+  for (let h = Number(GetTopWindow(0)); h && left--; h = Number(GetWindow(h, 2))) {
+    if (!IsWindowVisible(h) || IsIconic(h) || !GetWindowTextLengthW(h)) continue;
+    const style = Number(GetWindowLongPtrW(h, -20));
+    if (style & OVERLAY) continue;
+    if (style & 0x80000) {
+      const [alpha, flags] = [[0], [0]];
+      if (!GetLayeredWindowAttributes(h, [0], alpha, flags) || flags[0] & 1 || (flags[0] & 2 && alpha[0] < 200)) continue;
+    }
+    const cloaked = [0];
+    DwmCloaked(h, 14, cloaked, 4);
+    const r = {};
+    if (cloaked[0] || frameOf(h, 9, r, 16)) continue;
+    const cls = classOf(h);
+    if (!DESKTOP.includes(cls) && !seeThrough(cls)) out.push(r);
+  }
+  return out;
 }
 
 /** Les écrans où le fond est invisible : inutile d'y dessiner. Pendant un jeu, tous, pour lui laisser la carte graphique. */
