@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Un changement ne te plaît pas ? « Annuler le dernier changement », dans « Mon bureau », remet ton bureau précédent en un clic.
 - Quand tu prends les couleurs d'une image, tu choisis entre plusieurs thèmes clairs ou sombres faits de ses vraies teintes, et un bouton accorde ton bureau à l'image que tu as en fond d'écran.
 - Six nouveaux éléments à ajouter à ta barre : micro (rouge quand il est coupé), Wi-Fi, Bluetooth, notifications, minuteur et liste de tâches.
 

@@ -267,7 +267,12 @@ export class Engine {
         if (added.length) await this.saveState({ fontsAdded: [...(st.fontsAdded || []), ...added] });
       });
     }
-    await this.saveState({ config, applied: true, paused: false, appliedVersion: this.version, appliedAt: new Date().toISOString() });
+    // Le bureau qu'on remplace reste à portée d'un clic. Réappliquer le même n'efface pas le précédent.
+    const was = await this.state();
+    const old = was.applied && was.config ? normalize(was.config) : null;
+    const same = (a, b) => JSON.stringify({ ...a, name: '' }) === JSON.stringify({ ...b, name: '' });
+    const previous = old && !same(old, config) ? old : was.previous || null;
+    await this.saveState({ config, previous, applied: true, paused: false, appliedVersion: this.version, appliedAt: new Date().toISOString() });
     await step('start', hot ? 'Mise à jour, sans rien redémarrer' : 'Démarrage', async () => {
       if (hot && (await this.reload(config).then(() => true, () => false))) return;
       if (hot) await this.stop(); // la relecture a échoué : on repart proprement

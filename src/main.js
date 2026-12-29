@@ -118,7 +118,7 @@ handle('start-info', async () => ({
 
 async function publicState() {
   const s = await engine.state();
-  return { applied: !!s.applied, paused: !!s.paused, config: s.config ? normalize(s.config) : null, hasBackup: !!s.backup, outdated: !!s.applied && s.appliedVersion !== app.getVersion() };
+  return { applied: !!s.applied, paused: !!s.paused, config: s.config ? normalize(s.config) : null, previous: s.applied && s.previous ? normalize(s.previous) : null, hasBackup: !!s.backup, outdated: !!s.applied && s.appliedVersion !== app.getVersion() };
 }
 
 // Fermer la fenêtre ou passer à autre chose pendant la saisie d'une touche ne doit pas laisser GlazeWM en pause.

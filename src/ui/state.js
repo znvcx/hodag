@@ -38,6 +38,13 @@ export function set(patch, { panel = true, replace = false } = {}) {
   changed(panel);
 }
 
+/** Un bureau complet, habitudes comprises, avec ses images. */
+export async function put(c) {
+  set(c, { replace: true });
+  await syncImage();
+  changed();
+}
+
 /** Le nom reçu à l'enregistrement. Ce n'est pas un choix à annuler. */
 export function rename(name) { config = { ...config, name }; changed(false); }
 

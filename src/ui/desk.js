@@ -3,7 +3,7 @@ import { keepHabits, resolvePalette } from '../shared/model.js';
 import { comboLabel, shortcuts } from '../shared/shortcuts.js';
 import { keysEl, picture } from './controls.js';
 import { ask, attempt, button, h, row, toast } from './dom.js';
-import { applyNow, isUndoing, repairNow, undoAll } from './install.js';
+import { applyNow, goBack, isUndoing, repairNow, undoAll } from './install.js';
 import { at, jump, renderPanel } from './nav.js';
 import { config, dress, info, rename, set, setInfo } from './state.js';
 
@@ -65,8 +65,10 @@ function health() {
       actionBtn('Réparer', repairNow, busy, !paused && bad ? 'main' : ''),
       actionBtn(acting === 'start' ? 'Relance…' : 'Relancer', control('start', 'Le bureau a redémarré.'), busy, paused ? 'main' : ''),
       actionBtn(acting === 'stop' ? 'Arrêt…' : 'Tout arrêter', control('stop', 'Tout est arrêté. «\u00a0Relancer\u00a0» le remet en route.'), busy),
+      info.state.previous && actionBtn('Annuler le dernier changement', goBack, busy),
       actionBtn(undoing ? 'Retour en arrière…' : 'Tout annuler', undoAll, busy),
     ),
+    info.state.previous && h('p', { class: 'dim small', style: { marginTop: '10px' } }, `«\u00a0Annuler le dernier changement\u00a0» remet ton bureau précédent, «\u00a0${info.state.previous.name}\u00a0». «\u00a0Tout annuler\u00a0» remet Windows comme avant Hodag.`),
   ];
 }
 

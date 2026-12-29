@@ -4,7 +4,7 @@ import { renderScreens } from '../shared/render.js';
 import { further, keysEl, toggle } from './controls.js';
 import { ask, attempt, button, h, link, row, toast } from './dom.js';
 import { at, hooks, jump, renderAll, renderPanel } from './nav.js';
-import { config, info, rename, setInfo } from './state.js';
+import { config, info, put, rename, setInfo } from './state.js';
 
 let job = null; // installation en cours ou terminée
 let checks = null; // ce que le PC a déjà, et ce qui gênerait
@@ -100,7 +100,7 @@ function jobPanel() {
       !repair && config.windows.tiling && [h('p', {}, 'Commence par ouvrir un terminal :'), big('terminal'), h('p', {}, 'Et si tu veux souffler, ceci arrête tout :'), big('exit')],
       job.name && h('p', {}, `Ce style est enregistré sous le nom « ${job.name} ». Tu le retrouves dans `, link('Mon bureau', leaveTo), '.'),
       h('p', { class: 'dim small' }, 'Les applis déjà ouvertes ne prennent parfois les nouvelles couleurs qu’à leur prochain démarrage.'),
-      row(button(repair ? 'Retour à mon bureau' : 'Continuer à personnaliser', leave, 'main'), !repair && button('Tout annuler', undoAll)),
+      row(button(repair ? 'Retour à mon bureau' : 'Continuer à personnaliser', leave, 'main'), !repair && (info.state.previous ? button('Revenir au bureau précédent', goBack) : button('Tout annuler', undoAll))),
     ],
   ];
 }
@@ -132,6 +132,14 @@ async function run(work, repair) {
 export const applyNow = () => run(() => riz.apply(config), false);
 /** Remet en route le rice déjà en place, sans tenir compte de celui qu'on compose. */
 export const repairNow = () => run(() => riz.repair(), true);
+
+/** Annule la dernière application : le bureau d'avant revient, et celui-ci devient à son tour le précédent. */
+export const goBack = attempt(async () => {
+  const { previous } = info.state;
+  if (!previous || installing()) return;
+  await put(previous);
+  await applyNow();
+});
 
 export const undoAll = attempt(async () => {
   if (undoing) return;

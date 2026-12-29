@@ -33,12 +33,16 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   assert.match(await fs.readFile(e.at('apps', 'btop', 'btop.conf'), 'utf8'), /color_theme = "hodag"/);
   await e.apply(fromAmbiance(AMBIANCES[2]), render);
   assert.equal((await e.state()).config.name, AMBIANCES[2].name);
+  assert.equal((await e.state()).previous.name, AMBIANCES[0].name, 'le bureau remplacé reste à portée d’un clic');
+  await e.apply({ ...fromAmbiance(AMBIANCES[2]), name: 'Autre nom' }, render);
+  assert.equal((await e.state()).previous.name, AMBIANCES[0].name, 'réappliquer le même ne le fait pas oublier');
 
   await e.undo({ removeTools: true });
   assert.equal(await fs.readFile(out.yasb, 'utf8'), 'config perso de quelqu’un', 'l’original d’avant la première fois revient');
   for (const k of ['glazewm', 'styles', 'terminal']) assert.ok(!existsSync(out[k]), k);
   assert.ok(!existsSync(e.at('apps')));
   assert.equal((await e.state()).applied, false);
+  assert.ok(!(await e.state()).previous);
 });
 
 test('un téléchargement falsifié est refusé', async (t) => {
