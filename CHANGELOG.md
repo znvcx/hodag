@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Ta barre est plus nette : ses icônes ont toutes le même trait et une taille adaptée à la hauteur, elles restent sobres (ou colorées, si tu préfères), et en pilules les éléments voisins d'une même famille partagent la même bulle.
+
 ## Version 1.8.3 (2026-12-29)
 
 - Quand tu tires une fenêtre avec Alt, les autres s'écartent et une zone colorée montre où elle va se ranger ; où que tu la lâches, elle prend la place la plus proche, sans message d'erreur ni fenêtre qui reste flottante.

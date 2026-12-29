@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-29",
+    "changes": [
+      "Ta barre est plus nette : ses icônes ont toutes le même trait et une taille adaptée à la hauteur, elles restent sobres (ou colorées, si tu préfères), et en pilules les éléments voisins d'une même famille partagent la même bulle."
+    ]
+  },
+  {
     "version": "1.8.3",
     "date": "2026-12-29",
     "changes": [

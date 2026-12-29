@@ -1,6 +1,6 @@
 // La fausse barre : mêmes mesures et mêmes couleurs que les styles écrits pour YASB.
 import { inkOn, mix, onColor, rgba } from '../shared/color.js';
-import { FONTS, SELF_DRAWN, TINT, WIDGETS, WORKSPACE_STYLES } from '../shared/model.js';
+import { FONTS, SELF_DRAWN, SHORT, TINT, WIDGETS, WORKSPACE_STYLES, iconSize, pills, vivid } from '../shared/model.js';
 import { h } from './dom.js';
 import { APPS } from './preview-apps.js';
 
@@ -25,23 +25,28 @@ export function bar(view, r) {
     const [t, bt] = b.position === 'top' ? [0, `${q}px`] : [`${q}px`, 0];
     el.append(h('div', {}, h('div', { style: { display: 'flex', alignItems: 'stretch', overflow: 'hidden', ...(i === 1 ? { justifyContent: 'center' } : {}), ...(isle ? {
       background: bg, padding: '0 10px', borderRadius: i === 0 ? `0 ${t} ${bt} 0` : i === 2 ? `${t} 0 0 ${bt}` : `${t} ${t} ${bt} ${bt}`,
-    } : {}) } }, b[z].map((id) => widget(view, id)))));
+    } : {}) } }, (b.shape === 'pills' ? pills(b[z]) : b[z].map((id) => [id])).map((ids) => (ids.length > 1 ? group(view, ids) : widget(view, ids[0]))))));
   }
   return el;
 }
 
-function widget(view, id) {
+/** Le contour d'une pilule. */
+const bubble = (b, p) => ({ background: rgba(p.bg, b.opacity / 100), borderRadius: `${Math.min(b.radius, (b.height - 4) / 2)}px`, margin: '2px 3px', boxShadow: `inset 0 0 0 1px ${rgba(p.raised, Math.max(0.35, (b.opacity / 100) * 0.7))}` });
+const group = (view, ids) => h('div', { style: { display: 'flex', alignItems: 'stretch', padding: '0 4px', ...bubble(view.config.bar, onColor(view.p, view.config.bar.color)) } }, ids.map((id) => widget(view, id, true)));
+
+function widget(view, id, inside = false) {
   const { config: c, wm } = view;
   const b = c.bar;
   const p = onColor(view.p, b.color);
   if (WIDGETS[id].needsTiling && !c.windows.tiling) return null;
   const color = p[TINT[id]];
   const solid = b.shape === 'blocks' && !SELF_DRAWN.includes(id);
-  const ink = solid ? inkOn(color, p) : color;
+  const quiet = { home: p.main, launcher: p.fg, help: p.fg, setup: p.fg, power: p.fg, systray: p.fg }[id] || mix(p.dim, p.fg, 0.35);
+  const ink = solid ? inkOn(color, p) : vivid(b) ? color : quiet;
   const inner = b.shape === 'pills' ? Math.min(b.radius, (b.height - 4) / 2) : Math.max(0, Math.min(b.radius, b.height / 2) - 4);
-  const box = { padding: `0 ${['pills', 'blocks'].includes(b.shape) ? 12 : 9}px`, ...(solid ? { background: color, color: ink } : {}), ...(b.shape === 'pills' ? { background: rgba(p.bg, b.opacity / 100), borderRadius: `${inner}px`, margin: '2px 3px', boxShadow: `inset 0 0 0 1px ${rgba(p.raised, Math.max(0.35, (b.opacity / 100) * 0.7))}` } : {}) };
+  const box = { padding: `0 ${inside ? 8 : ['pills', 'blocks'].includes(b.shape) ? 12 : 9}px`, ...(solid ? { background: color, color: ink } : {}), ...(b.shape === 'pills' && !inside ? bubble(b, p) : {}) };
   const glyph = `'${FONTS[c.font].propo}'`;
-  const icon = (g) => h('span', { class: 'i', style: { color: ink, fontFamily: glyph, fontWeight: 400 } }, g);
+  const icon = (g) => h('span', { class: 'i', style: { color: ink, fontFamily: glyph, fontWeight: 400, fontSize: `${iconSize(b)}px` } }, g);
   const text = { clock: new Date().toLocaleTimeString('fr', { hour: '2-digit', minute: '2-digit' }), weather: '4°', cpu: '17%', memory: '42%', gpu: '27%', volume: '60%', network: '3.2 MB/s', battery: '84%', media: 'Nightcall · Kavinsky' }[id];
   if (id === 'workspaces') {
     const { labels } = WORKSPACE_STYLES[b.workspaces];
@@ -58,7 +63,7 @@ function widget(view, id) {
         return glide(h('span', { class: 'ws', style: { height: `${d}px`, borderRadius: `${d / 2}px`, margin: '0 3px' } }), { width: `${d}px`, background: n ? p.dim : p.raised }, { width: `${d * 3}px`, background: p.main });
       }
       return glide(h('span', { class: 'ws', style: {
-        ...(b.workspaces === 'icons' ? { fontFamily: glyph } : {}), height: `${b.shape === 'blocks' ? b.height : b.height - 14}px`, borderRadius: `${chip}px`,
+        ...(b.workspaces === 'icons' ? { fontFamily: glyph, fontSize: `${iconSize(b)}px`, fontWeight: 400 } : {}), height: `${b.shape === 'blocks' ? b.height : b.height - 14}px`, borderRadius: `${chip}px`,
       } }, labels[i]), { padding: '0 9px', color: n ? p.fg : p.dim, background: 'transparent' }, { padding: '0 18px', color: inkOn(p.main, p), background: p.main });
     }));
   }
@@ -71,8 +76,9 @@ function widget(view, id) {
   const gauge = { cpu: 17, memory: 42, gpu: 27 }[id];
   if (gauge) {
     const s = Math.min(22, Math.round(b.height * 0.5)) - 4;
-    const ring = b.gauges !== 'number' && h('i', { class: 'ring', style: { width: `${s}px`, height: `${s}px`, background: `conic-gradient(${ink} ${gauge}%, ${solid ? mix(color, ink, 0.3) : p.raised} 0)` } });
-    return h('div', { class: 'w', style: box }, ring, icon(WIDGETS[id].icon), b.gauges === 'ring' ? null : h('span', { style: { minWidth: `${b.fontSize * 2.1}px` } }, text));
+    const ring = b.gauges !== 'number' && h('i', { class: 'ring', style: { width: `${s}px`, height: `${s}px`, background: `conic-gradient(${solid || vivid(b) ? ink : p.main} ${gauge}%, ${solid ? mix(color, ink, 0.3) : p.raised} 0)` } });
+    return h('div', { class: 'w', style: box }, ring, h('span', { style: { color: ink, fontSize: `${Math.max(10, b.fontSize - 2)}px`, fontWeight: 600 } }, SHORT[id]), b.gauges === 'ring' ? null : h('span', { style: { minWidth: `${b.fontSize * 2.1}px` } }, text));
   }
+  if (id === 'clock') return h('div', { class: 'w', style: { ...box, fontSize: `${b.fontSize + 2}px` } }, text);
   return h('div', { class: 'w', style: box }, icon(WIDGETS[id].icon), text);
 }

@@ -225,7 +225,7 @@ dialog h1 { font-size: 25px; }
 .dbar > div { display: flex; align-items: stretch; min-width: 0; position: relative; }
 .dbar > div:nth-child(3) { justify-content: flex-end; }
 .w { display: flex; align-items: center; gap: 6px; }
-.w .i { font-size: 1.15em; }
+.w .i { line-height: 1; }
 .ws { display: flex; align-items: center; justify-content: center; align-self: center; transition: all .32s cubic-bezier(.2, .9, .25, 1); }
 .ring { flex: none; border-radius: 50%; mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); }
 .viz { display: flex; align-items: flex-end; gap: 3px; }

@@ -31,32 +31,32 @@ export const WALLPAPER_GROUPS = {
 
 export const BAR_SHAPES = {
   floating: { name: 'Flottante', note: 'Un bandeau arrondi, détaché du bord' },
-  pills: { name: 'Pilules', note: 'Chaque élément dans sa bulle' },
+  pills: { name: 'Pilules', note: 'Des bulles séparées, par famille' },
   islands: { name: 'Îlots', note: 'Trois encoches accrochées au bord' },
   blocks: { name: 'Blocs', note: 'Des aplats de couleur vive' },
   solid: { name: 'Pleine', note: 'Bord à bord, sans décor' },
 };
 
 export const WIDGETS = {
-  home: { name: 'Menu', icon: '\uf17a', note: 'Remplace le menu Démarrer' },
+  home: { name: 'Menu', icon: '\u{f05b3}', note: 'Remplace le menu Démarrer' },
   workspaces: { name: 'Bureaux', icon: '\u{f0570}', note: 'Tes bureaux 1, 2, 3…', needsTiling: true },
-  title: { name: 'Titre', icon: '\uf2d0', note: 'Nom de la fenêtre active' },
+  title: { name: 'Titre', icon: '\u{f05af}', note: 'Nom de la fenêtre active' },
   taskbar: { name: 'Applis ouvertes', icon: '\u{f003b}', note: 'Les icônes des fenêtres' },
-  launcher: { name: 'Recherche', icon: '\uf002', note: 'Tape « chrome », puis Entrée. Sans ce bouton, son raccourci ne marche pas' },
-  clock: { name: 'Heure', icon: '\uf017', note: 'Clic : calendrier' },
-  weather: { name: 'Météo', icon: '\ue30d', note: 'Premier clic : choisis ta ville' },
-  media: { name: 'Musique', icon: '\uf001', note: 'Titre en cours et pause' },
-  visualizer: { name: 'Visualiseur', icon: '\uf080', note: 'Des barres qui dansent avec le son' },
-  volume: { name: 'Volume', icon: '\uf028', note: 'Molette pour régler' },
-  cpu: { name: 'Processeur', icon: '\uf4bc', note: 'Charge en %' },
-  memory: { name: 'Mémoire', icon: '\uefc5', note: 'RAM utilisée en %' },
+  launcher: { name: 'Recherche', icon: '\u{f0349}', note: 'Tape « chrome », puis Entrée. Sans ce bouton, son raccourci ne marche pas' },
+  clock: { name: 'Heure', icon: '\u{f0150}', note: 'Clic : calendrier' },
+  weather: { name: 'Météo', icon: '\u{f0595}', note: 'Premier clic : choisis ta ville' },
+  media: { name: 'Musique', icon: '\u{f075a}', note: 'Titre en cours et pause' },
+  visualizer: { name: 'Visualiseur', icon: '\u{f0ea2}', note: 'Des barres qui dansent avec le son' },
+  volume: { name: 'Volume', icon: '\u{f057e}', note: 'Molette pour régler' },
+  cpu: { name: 'Processeur', icon: '\u{f035b}', note: 'Charge en %' },
+  memory: { name: 'Mémoire', icon: '\u{f061a}', note: 'RAM utilisée en %' },
   gpu: { name: 'Carte graphique', icon: '\u{f08ae}', note: 'Charge en %' },
-  network: { name: 'Réseau', icon: '\u{f06f3}', note: 'Débit descendant' },
-  battery: { name: 'Batterie', icon: '\uf240', note: 'Pour les portables' },
-  systray: { name: 'Icônes système', icon: '\uf0d7', note: 'Celles près de l’horloge Windows' },
-  help: { name: 'Raccourcis', icon: '\uf11c', note: 'Affiche l’aide-mémoire des raccourcis' },
-  setup: { name: 'Configurer', icon: '\uf1de', note: 'Rouvre Hodag pour tout changer' },
-  power: { name: 'Éteindre', icon: '\uf011', note: 'Arrêt, veille, redémarrage' },
+  network: { name: 'Réseau', icon: '\u{f0045}', note: 'Débit descendant' },
+  battery: { name: 'Batterie', icon: '\u{f007e}', note: 'Pour les portables' },
+  systray: { name: 'Icônes système', icon: '\u{f0140}', note: 'Celles près de l’horloge Windows' },
+  help: { name: 'Raccourcis', icon: '\u{f097b}', note: 'Affiche l’aide-mémoire des raccourcis' },
+  setup: { name: 'Configurer', icon: '\u{f1542}', note: 'Rouvre Hodag pour tout changer' },
+  power: { name: 'Éteindre', icon: '\u{f0425}', note: 'Arrêt, veille, redémarrage' },
 };
 
 /** Couleur propre à chaque élément de la barre. */
@@ -66,6 +66,25 @@ export const TINT = {
 };
 /** Ceux-là dessinent eux-mêmes leurs boutons : ni aplat de couleur, ni réaction du bloc entier au survol. */
 export const SELF_DRAWN = ['workspaces', 'title', 'taskbar', 'visualizer', 'systray'];
+
+/** Dans la barre, ces trois-là portent leur nom : à cette taille, leurs icônes se confondent. */
+export const SHORT = { cpu: 'CPU', gpu: 'GPU', memory: 'RAM' };
+
+/** Un aplat de couleur ne s'accorde qu'avec des icônes de sa couleur ; ailleurs, elles sont sobres sauf demande contraire. */
+export const vivid = (bar) => bar.icons === 'color' || bar.shape === 'blocks';
+/** Les icônes suivent la hauteur de la barre, sans écraser le texte. */
+export const iconSize = (bar) => Math.round(Math.max(bar.fontSize + 3, Math.min(bar.height * 0.4, bar.fontSize * 1.45)));
+
+const FAMILY = { cpu: 'mesures', gpu: 'mesures', memory: 'mesures', network: 'mesures', launcher: 'outils', help: 'outils', setup: 'outils', systray: 'outils', power: 'outils' };
+/** Les pilules d'une zone : les voisins d'une même famille partagent la leur. */
+export function pills(ids) {
+  const out = [];
+  for (const id of ids) {
+    const last = out.at(-1);
+    if (last && FAMILY[id] && FAMILY[last[0]] === FAMILY[id]) last.push(id); else out.push([id]);
+  }
+  return out;
+}
 
 /** Distance réelle au bord : ces deux formes le touchent toujours. */
 export const barEdge = (bar) => (['solid', 'islands'].includes(bar.shape) ? 0 : bar.margin);
@@ -102,10 +121,12 @@ export const WORKSPACE_STYLES = {
   dots: { name: 'Points', labels: null },
   roman: { name: 'Romains', labels: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'] },
   kanji: { name: 'Kanji', labels: ['一', '二', '三', '四', '五', '六', '七', '八', '九'] },
-  icons: { name: 'Icônes', labels: ['\uf489', '\uf0ac', '\uf121', '\uf07b', '\uf001', '\uf11b', '\uf1fc', '\uf0e0', '\uf005'] },
+  icons: { name: 'Icônes', labels: ['\u{f018d}', '\u{f059f}', '\u{f0174}', '\u{f0256}', '\u{f075a}', '\u{f0eb7}', '\u{f0e0c}', '\u{f01f0}', '\u{f04d2}'] },
 };
 
 export const GAUGES = { both: 'Les deux', ring: 'Anneau', number: 'Chiffre' };
+
+export const ICONS = { plain: 'Sobres', color: 'Colorées' };
 
 export const PROMPTS = {
   arrow: { name: 'Flèche', note: 'Une ligne, rien de plus' },
@@ -128,7 +149,7 @@ export const DEFAULTS = {
   bar: {
     enabled: true, position: 'top', shape: 'floating', height: 38, margin: 10, radius: 14, opacity: 86,
     color: null, menuColor: null, menuOpacity: 92, // sans couleur : celle du thème
-    blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', autohide: false,
+    blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', icons: 'plain', autohide: false,
     left: ['home', 'workspaces', 'title'], center: ['clock'],
     right: ['visualizer', 'cpu', 'memory', 'volume', 'launcher', 'help', 'setup', 'power'],
     side: { position: 'top', left: ['workspaces'], center: ['clock'], right: ['volume'] }, // les autres écrans, si `others` vaut « own »
@@ -202,7 +223,7 @@ export function normalize(input) {
       opacity: num(bar.opacity, 0, 100, d.bar.opacity), blur: bool(bar.blur, false), fontSize: num(bar.fontSize, 10, 20, d.bar.fontSize),
       color: ink(bar.color), menuColor: ink(bar.menuColor), menuOpacity: num(bar.menuOpacity, 40, 100, d.bar.menuOpacity),
       workspaces: pick(bar.workspaces, WORKSPACE_STYLES, 'numbers'), others: oneOf(bar.others, ['same', 'light', 'own', 'none'], 'light'),
-      font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), autohide: bool(bar.autohide, false),
+      font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), icons: pick(bar.icons, ICONS, 'plain'), autohide: bool(bar.autohide, false),
       ...zones, side: { position: oneOf(side.position, ['top', 'bottom'], 'top'), ...readZones(side, d.bar.side) },
     },
     terminal: {

@@ -1,5 +1,5 @@
 import { inkOn, mix, onColor, rgba } from '../../shared/color.js';
-import { FONTS, SELF_DRAWN, TINT, WORKSPACE_STYLES, normalize, resolvePalette } from '../../shared/model.js';
+import { FONTS, SELF_DRAWN, TINT, WORKSPACE_STYLES, iconSize, normalize, resolvePalette, vivid } from '../../shared/model.js';
 import { barItems } from '../../shared/util.js';
 
 const CLASS = {
@@ -29,6 +29,8 @@ export function yasbStyles(config) {
   const used = barItems(bar);
   const inner = bar.shape === 'pills' ? Math.min(r, Math.floor((bar.height - 4) / 2)) : Math.max(0, r - 4);
   const chip = Math.min(inner, 10);
+  const big = iconSize(bar);
+  const plain = mix(p.dim, p.fg, 0.35);
   const dots = !WORKSPACE_STYLES[bar.workspaces].labels;
   const barCss = {
     floating: `background-color: ${rgba(p.bg, a)};\n  border-radius: ${r}px;\n  border: 1px solid ${rgba(p.raised, Math.max(0.3, a))};`,
@@ -57,13 +59,16 @@ export function yasbStyles(config) {
     : bar.shape === 'blocks' ? 'padding: 0 12px; margin: 0;' : `border-radius: ${chip}px; padding: 0 9px; margin: ${bar.shape === 'solid' ? 0 : 4}px 1px;`} transition: background-color ${HOVER}, border-color ${HOVER};`);
   const live = used.filter((id) => !SELF_DRAWN.includes(id));
   if (live.length) add(live.map((id) => `.${CLASS[id]}:hover`).join(', '), `background-color: ${lit};${bar.shape === 'pills' ? ` border-color: ${rgba(p.main, 0.55)};` : ''}`);
-  add('.icon', `${glyph} font-size: ${bar.fontSize + 2}px; font-weight: 400; padding-right: 6px;`);
+  add('.icon', `${glyph} font-size: ${big}px; font-weight: 400; padding-right: 6px;`);
+  add('.cpu-widget .icon, .memory-widget .icon, .gpu-widget .icon', `font-family: ${text}; font-size: ${Math.max(10, bar.fontSize - 2)}px; font-weight: 600;`);
+  add('.clock-widget .label', `font-size: ${bar.fontSize + 2}px;`);
   if (bar.gauges === 'ring') add('.cpu-widget .icon, .memory-widget .icon, .gpu-widget .icon', 'padding-right: 0;');
   add('.progress-container', 'padding-right: 6px;');
   add('.home-widget .icon, .quick-launch-widget .icon, .help-widget .icon, .setup-widget .icon', 'padding-right: 0;'); // une icône seule reste centrée
   // Largeur réservée : la barre ne tremble plus quand un chiffre s'ajoute.
   if (bar.gauges !== 'ring') add('.cpu-widget .label, .memory-widget .label, .gpu-widget .label', `min-width: ${Math.round(bar.fontSize * 2.1)}px;`);
   add('.volume-widget .label', `min-width: ${Math.round(bar.fontSize * 2.6)}px;`);
+  add('.traffic-widget .label', `min-width: ${Math.round(bar.fontSize * 5.4)}px;`);
   for (const id of ['cpu', 'memory', 'gpu', 'volume']) add(`.${CLASS[id]} .icon`, 'min-width: 0;');
 
   for (const id of used) {
@@ -74,7 +79,7 @@ export function yasbStyles(config) {
       add(cls, `background-color: ${col};`);
       add(`${cls}:hover`, `background-color: ${mix(col, p.fg, 0.28)};`);
       add(`${cls} .label, ${cls} .icon, ${cls} .btn`, `color: ${ink};`);
-    } else add(`${cls} .icon`, `color: ${col};`);
+    } else add(`${cls} .icon`, `color: ${vivid(bar) || id === 'home' ? col : ['launcher', 'help', 'setup'].includes(id) ? p.fg : plain};`);
   }
   const focusInk = inkOn(p.main, p);
   const flatWs = bar.shape === 'blocks';
@@ -89,7 +94,7 @@ export function yasbStyles(config) {
     add('.glazewm-workspaces .ws-btn.focused_populated, .glazewm-workspaces .ws-btn.focused_empty', `${width(d * 3)} background-color: ${p.main};`);
   } else {
     const icons = ['icons', 'kanji'].includes(bar.workspaces);
-    add('.glazewm-workspaces .ws-btn', `${bar.workspaces === 'icons' ? glyph : ''} color: ${p.dim}; background-color: transparent; padding: 0 ${icons ? 8 : 9}px; margin: ${flatWs ? 0 : 5}px 1px; border-radius: ${flatWs ? 0 : chip}px; transition: all ${MOVE};`);
+    add('.glazewm-workspaces .ws-btn', `${bar.workspaces === 'icons' ? `${glyph} font-size: ${big}px; font-weight: 400;` : ''} color: ${p.dim}; background-color: transparent; padding: 0 ${icons ? 8 : 9}px; margin: ${flatWs ? 0 : 5}px 1px; border-radius: ${flatWs ? 0 : chip}px; transition: all ${MOVE};`);
     add('.glazewm-workspaces .ws-btn.populated, .glazewm-workspaces .ws-btn.active_populated', `color: ${p.fg};`);
     add('.glazewm-workspaces .ws-btn:hover', `background-color: ${rgba(p.raised, 0.8)};`);
     add('.glazewm-workspaces .ws-btn.focused_populated, .glazewm-workspaces .ws-btn.focused_empty', `color: ${focusInk}; background-color: ${p.main}; padding: 0 ${flatWs ? 14 : 18}px;`);
@@ -98,10 +103,19 @@ export function yasbStyles(config) {
   add('.taskbar-widget .app-container', `padding: 0 6px; margin: 4px 1px; border-radius: ${chip}px; background-color: transparent; transition: background-color ${HOVER};`);
   add('.taskbar-widget .app-container:hover', `background-color: ${rgba(p.raised, 0.8)};`);
   add('.taskbar-widget .app-container.foreground', `background-color: ${rgba(p.main, 0.3)};`);
-  add('.media-widget .btn', `color: ${bar.shape === 'blocks' ? inkOn(p.magenta, p) : p.magenta}; font-family: 'Segoe Fluent Icons'; font-size: ${bar.fontSize}px; padding: 0 4px;`);
+  add('.media-widget .btn', `color: ${bar.shape === 'blocks' ? inkOn(p.magenta, p) : vivid(bar) ? p.magenta : p.fg}; ${glyph} font-size: ${big}px; font-weight: 400; padding: 0 3px;`);
+  add('.media-widget .label', 'padding-left: 8px;');
   add('.audio-visualizer-widget .audio-visualizer-canvas', `-qproperty-fillbrush: linear-gradient(to top, ${p.main}, ${p.second});`);
-  add('.power-menu-widget .label', `${glyph} font-size: ${bar.fontSize + 2}px; font-weight: 400; color: ${bar.shape === 'blocks' ? inkOn(p.red, p) : p.red};`);
-  add('.systray .unpinned-visibility-btn', glyph);
+  add('.power-menu-widget .label', `${glyph} font-size: ${big}px; font-weight: 400; color: ${bar.shape === 'blocks' ? inkOn(p.red, p) : vivid(bar) ? p.red : p.fg};`);
+  if (!vivid(bar)) add('.power-menu-widget .label:hover', `color: ${p.red};`);
+  add('.systray .unpinned-visibility-btn', `${glyph} font-size: ${big}px; font-weight: 400;${vivid(bar) ? '' : ` color: ${p.fg};`}`);
+  if (bar.shape === 'pills') {
+    // La pilule est celle du groupe : dedans, chaque élément garde seulement sa réaction au survol.
+    add('.group-widget', 'padding: 0 4px;');
+    add('.group-widget .widget', `background-color: transparent; border: none; border-radius: ${Math.max(0, inner - 4)}px; margin: 4px 0; padding: 0 8px;`);
+    const grouped = live.map((id) => `.group-widget .${CLASS[id]}:hover`);
+    if (grouped.length) add(grouped.join(', '), `background-color: ${rgba(p.raised, 0.8)};`);
+  }
   if (bar.shape !== 'blocks') {
     for (const id of ['cpu', 'memory', 'gpu']) if (used.includes(id)) add(`.${CLASS[id]} .label.status-critical`, `color: ${p.red};`);
   }

@@ -177,6 +177,20 @@ test('chaque écran peut avoir son fond et sa barre', () => {
   assert.deepEqual([y.widgets.launcher.options.keybindings.length, y.widgets.launcher_autre.options.keybindings.length], [1, 0]);
 });
 
+test('en pilules, les éléments voisins d’une même famille partagent la leur', () => {
+  const bar = { shape: 'pills', left: ['home', 'workspaces'], center: ['clock'], right: ['weather', 'cpu', 'memory', 'volume', 'launcher', 'power'], others: 'own', side: { left: ['cpu', 'gpu'], center: [], right: ['clock'] } };
+  const y = load(gen.yasbConfig(normalize({ v: 5, bar })));
+  assert.deepEqual(y.bars.principale.widgets, { left: ['home', 'workspaces'], center: ['clock'], right: ['weather', 'groupe_cpu', 'volume', 'groupe_launcher'] });
+  assert.deepEqual(y.widgets.groupe_launcher.options.widgets, ['launcher', 'power']);
+  assert.deepEqual([y.bars.secondaire.widgets.left, y.widgets.groupe_cpu_autre.options.widgets], [['groupe_cpu_autre'], ['cpu_autre', 'gpu_autre']]);
+  // Rien ne se perd, et aucun groupe ne pointe dans le vide.
+  for (const c of configs) {
+    const { bars, widgets } = load(gen.yasbConfig(c));
+    for (const b of Object.values(bars)) for (const id of Object.values(b.widgets).flat()) for (const x of widgets[id].options.widgets || [id]) assert.ok(widgets[x], x);
+  }
+  assert.ok(!gen.yasbConfig(normalize({ v: 5, bar: { ...bar, shape: 'floating' } })).includes('groupe_'));
+});
+
 test('l’export retire aussi le chemin d’image du deuxième écran', () => {
   const c = withoutLocalImages({
     wallpaper: { kind: 'image', image: 'C:\\Users\\Alice\\a.png', side: { kind: 'image', seed: 9, image: 'C:\\Users\\Alice\\b.png' } },
