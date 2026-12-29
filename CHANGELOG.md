@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.10.0 (2026-12-29)
 
 - Trop de styles enregistrés ? « Supprimer les anciens », dans « Mon bureau », fait le ménage en une fois : tu gardes les 10 derniers ou aucun, et ceux que tu as nommés restent.
 - Les sept étapes sont maintenant en colonne à gauche, toujours visibles : un clic sur « Barre » ou « Fond » t'y amène de n'importe où, sans passer par « Composer ».
