@@ -4,6 +4,7 @@ import { AMBIANCES } from '../shared/ambiances.js';
 import { keepHabits, normalize } from '../shared/model.js';
 import { isObj } from '../shared/util.js';
 import { readJson, write } from './files.js';
+import { AsyncLock } from './lock.js';
 
 const MAX = 40;
 const WORDS = `Ambre Anis Aube Azur Basalte Boussole Braise Brindille Brume Calanque Cannelle Cascade Cassis Cerisier Comète Corail Crépuscule Delta Dune Écume Embrun Fjord Fougère Galet Garrigue Givre
@@ -17,14 +18,10 @@ const low = (s) => s.toLowerCase();
 const look = (c, ref) => JSON.stringify(keepHabits({ ...c, name: '' }, ref));
 
 export class Styles {
-  constructor(file, random = Math.random) { this.file = file; this.random = random; this.queue = Promise.resolve(); }
+  constructor(file, random = Math.random) { this.file = file; this.random = random; this.lock = new AsyncLock(); }
 
   /** Une écriture à la fois : deux ajouts simultanés ne s'effacent pas. */
-  alone(body) {
-    const done = this.queue.then(body);
-    this.queue = done.catch(() => {});
-    return done;
-  }
+  alone(body) { return this.lock.acquire(body); }
 
   async list() {
     const raw = await readJson(this.file, []);

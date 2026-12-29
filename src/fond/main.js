@@ -6,24 +6,23 @@ import { watch as watchDir } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson, wait } from '../engine/files.js';
-import { run } from '../engine/windows.js';
+import { hodagPaths, resolveEnv } from '../engine/paths.js';
 import { needsCompanion, normalize, wallpaperFor } from '../shared/model.js';
 import { openWindow } from '../window.js';
 import { alive, covered, embed, front, ghost, handleOf, setAlpha } from './desktop.js';
-import { GameMode, isGame, knownGames } from './games.js';
+import { GameController } from './game-controller.js';
+import { followWorkspaces } from './glazewm.js';
 import { Oled } from './oled.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(process.env.LOCALAPPDATA, 'Hodag');
-const order = path.join(root, 'fond.json');
-const log = path.join(root, 'fond.log');
+const paths = hodagPaths(resolveEnv().root);
 /** Le journal repart de zéro au-delà de 100 Ko. */
 const note = async (text) => {
-  const { size } = await fs.stat(log).catch(() => ({ size: 0 }));
-  await fs.writeFile(log, `${new Date().toISOString()} ${text}\n`, { flag: size > 100000 ? 'w' : 'a' }).catch(() => {});
+  const { size } = await fs.stat(paths.log).catch(() => ({ size: 0 }));
+  await fs.writeFile(paths.log, `${new Date().toISOString()} ${text}\n`, { flag: size > 100000 ? 'w' : 'a' }).catch(() => {});
 };
 
-app.setPath('userData', path.join(root, 'fond'));
+app.setPath('userData', paths.at('fond'));
 // Une fenêtre logée dans le bureau passe pour cachée aux yeux de Chromium : c'est nous qui décidons des pauses.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -34,7 +33,7 @@ let scene = null;
 let leaving = false;
 let locked = false;
 
-const read = async () => { const o = await readJson(order, null); return o?.run ? normalize(o.config) : null; };
+const read = async () => { const o = await readJson(paths.order, null); return o?.run ? normalize(o.config) : null; };
 
 async function load(config) {
   const picture = async (primary) => {
@@ -65,7 +64,7 @@ async function leave() {
   if (leaving) return;
   leaving = true;
   oled.release();
-  await setGame(false);
+  await games.setGame(false);
   await fade(0);
   // Un nouvel ordre a pu arriver pendant le fondu (« Relancer » juste après « Pause »).
   const next = await read();
@@ -109,7 +108,7 @@ async function restart(why) {
   leaving = true;
   await note(`Relance : ${why}`);
   oled.release();
-  await setGame(false);
+  await games.setGame(false);
   // Pas de boucle folle si le problème revient aussitôt.
   await wait(Date.now() - startedAt < 60000 ? 15000 : 2500);
   app.relaunch();
@@ -118,86 +117,27 @@ async function restart(why) {
 
 // ------------------------------------------------- suivre les bureaux de GlazeWM
 
-let joined = false;
-function follow() {
-  const ws = new WebSocket('ws://127.0.0.1:6123');
-  ws.onopen = () => {
-    joined = true;
-    ws.send('sub -e workspace_activated');
-    ws.send('query monitors');
-  };
-  ws.onmessage = ({ data }) => {
-    let m;
-    try { m = JSON.parse(data); } catch { return; }
-    if (m.messageType === 'event_subscription') { ws.send('query monitors'); return; }
-    for (const mon of m.data?.monitors || []) {
-      const v = views.find((x) => Math.abs(x.bounds.x - mon.x) < 4 && Math.abs(x.bounds.y - mon.y) < 4);
-      const list = (mon.children || []).filter((c) => c.type === 'workspace').sort((a, b) => +a.name - +b.name);
-      const at = list.findIndex((c) => c.isDisplayed);
-      if (!v || at < 0) continue;
-      const pan = (at / Math.max(3, list.length - 1)) * 2 - 1;
-      if (pan !== v.pan) { v.pan = pan; v.win.webContents.send('pan', pan); }
-    }
-  };
-  ws.onerror = () => {};
-  ws.onclose = async () => {
-    await wait(2500);
-    // « Tout arrêter » au clavier ferme GlazeWM : le fond redevient fixe avec lui.
-    if (joined && scene.config.windows.tiling && !(await reachable())) return leave();
-    return follow();
-  };
+function updatePan(monitors) {
+  for (const mon of monitors) {
+    const v = views.find((x) => Math.abs(x.bounds.x - mon.x) < 4 && Math.abs(x.bounds.y - mon.y) < 4);
+    const list = (mon.children || []).filter((c) => c.type === 'workspace').sort((a, b) => +a.name - +b.name);
+    const at = list.findIndex((c) => c.isDisplayed);
+    if (!v || at < 0) continue;
+    const pan = (at / Math.max(3, list.length - 1)) * 2 - 1;
+    if (pan !== v.pan) { v.pan = pan; v.win.webContents.send('pan', pan); }
+  }
 }
-const reachable = () => new Promise((ok) => { const s = new WebSocket('ws://127.0.0.1:6123'); s.onopen = () => { s.close(); ok(true); }; s.onerror = () => ok(false); });
 
 // ------------------------------------------------------------------ mode jeu
 
-const games = new GameMode();
 const oled = new Oled();
-let known = new Set();
-let unknown = null; // le dernier programme en plein écran que Windows ne connaissait pas
-const gameFile = path.join(root, 'jeu.json');
-const tool = (...p) => path.join(root, 'apps', ...p);
-const glaze = async (...args) => (await run(tool('glazewm', 'cli', 'glazewm.exe'), args, { windowsHide: true, timeout: 6000 })).stdout;
-const paused = async () => JSON.parse(await glaze('query', 'paused')).data === true;
-const showBar = (on) => run(tool('yasb', 'yasbc.exe'), [on ? 'show-bar' : 'hide-bar'], { windowsHide: true, timeout: 10000 });
-
-/**
- * Pendant un jeu : raccourcis et rangement en pause, barres cachées. Ce qu'on a changé est noté dans un fichier,
- * pour pouvoir le défaire même si le compagnon s'arrête brutalement entre-temps.
- */
-let turning = Promise.resolve();
-function setGame(on) {
-  turning = turning.then(async () => {
-    const did = await readJson(gameFile, null);
-    if (on && !did) {
-      const { windows, bar } = scene.config;
-      const next = { paused: windows.tiling && !(await paused()), bar: bar.enabled };
-      await fs.writeFile(gameFile, JSON.stringify(next));
-      if (next.paused) await glaze('command', 'wm-toggle-pause');
-      if (next.bar) await showBar(false);
-    } else if (!on && did) {
-      await fs.rm(gameFile, { force: true });
-      if (did.bar) await showBar(true).catch(() => {});
-      if (did.paused && (await paused())) await glaze('command', 'wm-toggle-pause');
-    }
-  }).catch((e) => note(`Mode jeu : ${e.message}`));
-  return turning;
-}
-
-function watchGame(ahead) {
-  const { system, windows } = scene.config;
-  if (ahead.full && ahead.path && ahead.path !== unknown && !known.has(ahead.path.toLowerCase())) {
-    unknown = ahead.path; // un jeu tout juste installé : Windows vient peut-être de l'apprendre
-    knownGames().then((list) => { known = list; });
-  }
-  if (games.tick(system.games && isGame(ahead, known, windows.rules))) setGame(games.on);
-}
+const games = new GameController({ paths, getConfig: () => scene.config, onNote: note });
 
 function watch() {
   if (leaving) return;
   const { bar, system } = scene.config;
   const ahead = front(views.length ? views.map((v) => v.bounds) : screen.getAllDisplays().map((d) => screen.dipToScreenRect(null, d.bounds)));
-  watchGame(ahead);
+  games.tick(ahead);
   oled.tick({ enabled: system.oled && bar.enabled, autohide: bar.autohide, quiet: games.on });
   if (views.some((v) => !alive(v.handle))) { restart('l’explorateur a redémarré'); return; }
   const hidden = covered(ahead);
@@ -214,12 +154,12 @@ async function main() {
   await app.whenReady();
   const config = await read();
   if (!config || !needsCompanion(config)) return app.exit(0);
-  await fs.writeFile(path.join(root, 'compagnon.json'), JSON.stringify({ pid: process.pid })); // « Réparer » vérifie qu'il est vivant
+  await fs.writeFile(paths.companion, JSON.stringify({ pid: process.pid })); // « Réparer » vérifie qu'il est vivant
   await load(config);
-  await setGame(false); // un arrêt brutal en plein jeu a pu laisser la barre cachée
-  knownGames().then((list) => { known = list; });
+  await games.setGame(false); // un arrêt brutal en plein jeu a pu laisser la barre cachée
+  games.refreshKnown();
   await stage();
-  if (config.windows.tiling) follow();
+  if (config.windows.tiling) followWorkspaces({ onMonitors: updatePan, isTiling: () => scene.config.windows.tiling, onClosed: leave });
   setInterval(watch, 1000);
   powerMonitor.on('lock-screen', () => { locked = true; watch(); });
   powerMonitor.on('unlock-screen', () => { locked = false; watch(); });
@@ -236,7 +176,7 @@ async function main() {
     return stage();
   };
   let soon;
-  watchDir(root, (_e, name) => { if (name === path.basename(order)) { clearTimeout(soon); soon = setTimeout(obey, 60); } }).on('error', () => {});
+  watchDir(paths.root, (_e, name) => { if (name === path.basename(paths.order)) { clearTimeout(soon); soon = setTimeout(obey, 60); } }).on('error', () => {});
   await obey(); // l'ordre a pu changer pendant le démarrage
   return undefined;
 }

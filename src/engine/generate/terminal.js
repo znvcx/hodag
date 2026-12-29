@@ -1,7 +1,7 @@
 // Windows Terminal, l'invite PowerShell, fastfetch et btop.
 import { inkOn, isLight, mix, toRgb } from '../../shared/color.js';
 import { FONTS, LOGOS, normalize, resolvePalette } from '../../shared/model.js';
-import { APP, PROFILE, PROFILE_MONITOR } from './names.js';
+import { APP, APP_DIR, PROFILE, PROFILE_MONITOR } from './names.js';
 
 export function terminalFragment(config) {
   const c = normalize(config);
@@ -69,7 +69,7 @@ ${bodies[c.terminal.prompt]}
 }
 $Host.UI.RawUI.WindowTitle = 'Terminal'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-${c.terminal.fetch ? "$riz = Join-Path $env:LOCALAPPDATA 'Hodag'\n& \"$riz\\apps\\fastfetch\\fastfetch.exe\" -c \"$riz\\fastfetch.jsonc\"" : ''}
+${c.terminal.fetch ? `$riz = Join-Path $env:LOCALAPPDATA '${APP_DIR}'\n& "$riz\\apps\\fastfetch\\fastfetch.exe" -c "$riz\\fastfetch.jsonc"` : ''}
 `;
 }
 

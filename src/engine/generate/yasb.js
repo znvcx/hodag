@@ -1,7 +1,7 @@
 import { inkOn, isLight, mix } from '../../shared/color.js';
 import { TINT, WIDGETS, WORKSPACE_STYLES, barEdge, lightZones, normalize, resolvePalette } from '../../shared/model.js';
 import { shortcuts } from '../../shared/shortcuts.js';
-import { APP, HELP, SETUP } from './names.js';
+import { APP, APP_HOME, HELP, SETUP } from './names.js';
 import { doc } from './yaml.js';
 
 const span = (icon) => `<span>${icon}</span>`;
@@ -32,7 +32,7 @@ function widgets(c, p, bottom, magic) {
     home: () => ({ type: 'yasb.home.HomeWidget', options: {
       label: span('\uf17a'),
       menu_list: [
-        { title: 'Configurer mon bureau', path: `~\\AppData\\Local\\Hodag\\${SETUP}` }, { title: 'Raccourcis clavier', path: `~\\AppData\\Local\\Hodag\\${HELP}` }, { separator: true },
+        { title: 'Configurer mon bureau', path: `${APP_HOME}\\${SETUP}` }, { title: 'Raccourcis clavier', path: `${APP_HOME}\\${HELP}` }, { separator: true },
         { title: 'Mes fichiers', path: '~' }, { title: 'Téléchargements', path: '~\\Downloads' }, { separator: true },
         { title: 'Réglages Windows', uri: 'ms-settings:' }, { title: 'Son', uri: 'ms-settings:sound' }, { title: 'Bluetooth', uri: 'ms-settings:bluetooth' },
       ],

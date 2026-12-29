@@ -89,9 +89,6 @@ $Registry = @(
   @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'), @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
   @('HKCU:\Control Panel\Desktop', 'AutoColorization')
 )
-$Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Hodag.lnk'
-$ShortcutFond = Join-Path ([Environment]::GetFolderPath('Startup')) 'Hodag fond.lnk'
-$ActionsDir = Join-Path ([Environment]::GetFolderPath('Programs')) 'Hodag - actions'
 $FontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
 
 function Get-Reg($path, $name) {
@@ -127,6 +124,9 @@ function Try-Step($label, [scriptblock]$body) {
   try { & $body } catch { $script:result.warnings += "$label : $($_.Exception.Message)" }
 }
 $data = (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
+$Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) $(if ($data.shortcut) { $data.shortcut } else { 'Hodag.lnk' })
+$ShortcutFond = Join-Path ([Environment]::GetFolderPath('Startup')) $(if ($data.shortcutFond) { $data.shortcutFond } else { 'Hodag fond.lnk' })
+$ActionsDir = Join-Path ([Environment]::GetFolderPath('Programs')) $(if ($data.actionsDir) { $data.actionsDir } else { 'Hodag - actions' })
 
 $null = . { switch ($Action) { # rien d'autre que la réponse ne doit sortir
   'monitors' { $result.monitors = @([Riz.Win]::Monitors()) }

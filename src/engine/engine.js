@@ -6,8 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { FONTS, needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { barItems } from '../shared/util.js';
-import { readJson, wait, write } from './files.js';
+import { captureBackup, keepOriginal, readOriginal, readState, saveState } from './backup.js';
+import { readJson, write } from './files.js';
 import * as gen from './generate.js';
+import { AsyncLock } from './lock.js';
+import { hodagPaths } from './paths.js';
+import { canReloadProcesses, hushWm, isCompanionAlive, reloadProcesses, runWm, setPlayerOrder, startPlayer, startProcesses, startTools, stopProcesses } from './processes.js';
 import { TOOLS, install, isInstalled, neededTools } from './tools.js';
 import * as realWindows from './windows.js';
 
@@ -21,15 +25,18 @@ export class Engine {
     this.player = player; // { exe, args } : la commande qui anime le fond
     this.app = app; // { exe, args } : la commande qui rouvre l'application
     this.version = version; // affichée à l'ouverture du terminal
-    this.root = path.join(local, 'Hodag');
-    this.busy = false;
+    this.paths = hodagPaths(path.join(local, gen.APP_DIR));
+    this.root = this.paths.root;
+    this.lock = new AsyncLock();
     this.screens = null; // les écrans, demandés d'avance : voir preflight()
   }
 
-  at(...p) { return path.join(this.root, ...p); }
+  get busy() { return this.lock.locked; }
+  at(...p) { return this.paths.at(...p); }
   exe(id) { return this.at('apps', id, TOOLS[id].exe); }
+  processCtx() { return { paths: this.paths, outside: this.outside(), system: this.system, windows: this.windows, player: this.player, exe: (id) => this.exe(id) }; }
   /** Parle à GlazeWM en cours d'exécution. */
-  wm(...args) { return this.windows.run(this.at('apps', 'glazewm', 'cli', 'glazewm.exe'), args, { windowsHide: true, timeout: 6000 }); }
+  wm(...args) { return runWm(this.processCtx(), ...args); }
 
   /** Fichiers écrits hors de notre dossier : on garde l'original de chacun. */
   outside() {
@@ -41,13 +48,8 @@ export class Engine {
     };
   }
 
-  state() { return readJson(this.at('state.json'), {}); }
-
-  async saveState(patch) {
-    const next = { ...(await this.state()), ...patch };
-    await write(this.at('state.json'), JSON.stringify(next, null, 2));
-    return next;
-  }
+  state() { return readState(this.paths); }
+  saveState(patch) { return saveState(this.paths, patch); }
 
   /** Les écrans vus par Windows. La réponse demandée d'avance ne sert qu'une fois. */
   async monitors() {
@@ -84,40 +86,11 @@ export class Engine {
   // ------------------------------------------------------------- sauvegarde
 
   /** Photographie l'ordinateur avant la toute première modification, jamais ensuite. */
-  async backup() {
-    const known = await this.original();
-    if (known) return this.keep(known);
-    const dir = this.at('sauvegarde');
-    await fs.mkdir(dir, { recursive: true });
-    const files = {};
-    for (const [k, f] of Object.entries(this.outside())) {
-      if (existsSync(f)) {
-        await fs.copyFile(f, path.join(dir, `${k}-${path.basename(f)}`));
-        files[k] = `${k}-${path.basename(f)}`;
-      } else files[k] = null;
-    }
-    let before = null;
-    if (this.system) {
-      before = (await this.windows.powershell('snapshot')).snapshot;
-      for (const [i, m] of before.monitors.entries()) {
-        // Windows réutilise le même fichier temporaire : il faut une vraie copie.
-        if (m.wallpaper && existsSync(m.wallpaper)) {
-          const copy = path.join(dir, `fond-${i}${path.extname(m.wallpaper) || '.jpg'}`);
-          await fs.copyFile(m.wallpaper, copy);
-          m.wallpaper = copy;
-        }
-      }
-    }
-    return this.keep({ date: new Date().toISOString(), files, system: before });
-  }
+  backup() { return captureBackup({ paths: this.paths, outside: this.outside(), system: this.system, windows: this.windows }); }
 
   /** Le bureau d'origine. Gardé en double : si state.json s'abîme, on ne prendra pas le rice en place pour l'original. */
-  async original() { return (await this.state()).backup || readJson(this.at('sauvegarde', 'origine.json'), null); }
-  async keep(backup) {
-    await write(this.at('sauvegarde', 'origine.json'), JSON.stringify(backup, null, 2));
-    await this.saveState({ backup });
-    return backup;
-  }
+  original() { return readOriginal(this.paths); }
+  keep(backup) { return keepOriginal(this.paths, backup); }
 
   // --------------------------------------------------------------- écriture
 
@@ -160,7 +133,7 @@ export class Engine {
       if (!applied || !saved) return;
       const config = normalize(saved);
       if (config.terminal.fetch) await this.writeSummary(config);
-      const order = await readJson(this.at('fond.json'), null);
+      const order = await readJson(this.paths.order, null);
       if (this.system && this.player && needsCompanion(config) && order?.run) this.windows.launch(this.player);
     });
     if (failure) throw failure; // le bureau est remis en route avant de le signaler
@@ -168,7 +141,7 @@ export class Engine {
 
   /** Le fond animé peut tourner depuis le fichier à remplacer : on l'éteint le temps de `body`, puis on remet son ordre. */
   async withoutPlayer(body) {
-    const order = await readJson(this.at('fond.json'), null);
+    const order = await readJson(this.paths.order, null);
     if (order?.run) await this.setPlayer(null);
     try { await body(); } finally { if (order?.run) await this.setPlayer(order.config); }
   }
@@ -181,13 +154,17 @@ export class Engine {
       name: `${v ? font.propo : font.mono}${w === 'Bold' ? ' Bold' : ''} (TrueType)`,
     })));
     const line = ({ exe, args }) => ({ exe, args: args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ') });
-    const plan = { fonts, wallpapers, autostart: '', autostartFond: '', links: this.app ? [
-      { ...line(this.app), file: this.at(gen.SETUP) },
-      { ...line({ ...this.app, args: [...this.app.args, '--raccourcis'] }), file: this.at(gen.HELP) },
-      { ...line({ ...this.app, args: [...this.app.args, '--style=suivant'] }), file: this.at(gen.NEXT) },
-    ] : [] };
+    const plan = {
+      fonts, wallpapers, autostart: '', autostartFond: '',
+      shortcut: gen.STARTUP_LINK, shortcutFond: gen.STARTUP_FOND_LINK, actionsDir: gen.ACTIONS_DIR,
+      links: this.app ? [
+        { ...line(this.app), file: this.at(gen.SETUP) },
+        { ...line({ ...this.app, args: [...this.app.args, '--raccourcis'] }), file: this.at(gen.HELP) },
+        { ...line({ ...this.app, args: [...this.app.args, '--style=suivant'] }), file: this.at(gen.NEXT) },
+      ] : [],
+    };
     plan.actions = config.bar.enabled && barItems(config.bar).includes('launcher') ? gen.ACTIONS : [];
-    if (config.system.accent) plan.registry = realWindows.accentRegistry(p);
+    if (config.system.accent) plan.registry = this.windows.accentRegistry(p);
     if (config.system.hideTaskbar) plan.taskbar = 1;
     plan.iconsHidden = config.system.hideIcons ? true : undefined;
     if (config.system.autostart) {
@@ -201,91 +178,14 @@ export class Engine {
   // --------------------------------------------------------- arrêt et départ
 
   /** Le lecteur de fond surveille ce fichier : il change de scène, ou s'éteint en fondu, sans qu'on ait à le tuer. */
-  async setPlayer(config) {
-    const file = this.at('fond.json');
-    if (config || existsSync(file)) await write(file, JSON.stringify(config ? { run: true, config } : { run: false }));
-  }
-
-  async stop() {
-    if (!this.system) return;
-    await this.setPlayer(null);
-    const kill = (exe, ...how) => this.windows.run(this.windows.BIN.taskkill, ['/IM', exe, ...how], { windowsHide: true }).catch(() => {});
-    if (this.windows.processes().has('glazewm.exe')) {
-      // Sortie propre d'abord : elle rend visibles les fenêtres rangées sur les autres bureaux.
-      await this.wm('command', 'wm-exit').catch(() => {});
-      if (!(await this.windows.until((names) => !names.has('glazewm.exe'), 4000))) await kill('glazewm.exe');
-    }
-    if (this.windows.processes().has('yasb.exe')) {
-      await kill('yasb.exe', '/F');
-      await this.windows.until((names) => !names.has('yasb.exe'), 3000);
-    }
-  }
-
-  async start(config) {
-    if (!this.system) return;
-    await this.startTools(config);
-    if (needsCompanion(config)) await this.startPlayer(config);
-  }
-
-  async startPlayer(config) {
-    if (!this.player) return;
-    await this.setPlayer(config);
-    // Déjà lancé ? Le second s'efface de lui-même et le premier relit le fichier.
-    this.windows.launch(this.player);
-  }
-
-  async startTools(config) {
-    // Sans sa config, GlazeWM en crée une d'exemple et réclame Zebar : mieux vaut s'arrêter avant.
-    if (config.windows.tiling && !existsSync(this.outside().glazewm)) throw new Error('Les réglages des fenêtres ont disparu. Applique à nouveau ton rice pour les réécrire.');
-    // GlazeWM porte le droit « uiAccess » : Windows refuse de le lancer directement (EACCES), il faut passer par « start ».
-    const go = (exe) => this.windows.run(this.windows.BIN.cmd, ['/d', '/s', '/c', `"start "" /d "${path.dirname(exe)}" "${exe}""`], { windowsHide: true, windowsVerbatimArguments: true, timeout: 15000 });
-    if (config.windows.tiling) await go(this.exe('glazewm')); // GlazeWM lance lui-même la barre
-    else if (config.bar.enabled) await go(this.exe('yasb'));
-    else return;
-    const want = [config.windows.tiling && 'glazewm.exe', config.bar.enabled && 'yasb.exe'].filter(Boolean);
-    const up = await this.windows.until((names) => want.every((n) => names.has(n)), 12000);
-    if (up && !config.windows.tiling) return;
-    for (let i = 0; up && i < 30; i++) {
-      if (await this.wm('query', 'monitors').then(() => true, () => false)) return;
-      await wait(200);
-    }
-    throw new Error('Les programmes ont été installés mais ne démarrent pas. Un antivirus peut les bloquer : autorise le dossier Hodag, puis réessaie.');
-  }
-
-  /**
-   * Tout tourne déjà et rien d'essentiel ne change : les programmes peuvent relire leurs réglages sans s'arrêter.
-   * Les fenêtres restent en place, au lieu de se défaire puis se ranger à nouveau.
-   */
-  async canReload(config) {
-    if (!this.system) return false;
-    const st = await this.state();
-    if (!st.applied || !st.config) return false;
-    const old = normalize(st.config);
-    if (!old.windows.tiling || !config.windows.tiling || old.bar.enabled !== config.bar.enabled) return false;
-    const names = this.windows.processes();
-    return names.has('glazewm.exe') && (!config.bar.enabled || names.has('yasb.exe'));
-  }
-
-  async reload(config) {
-    // La barre ne voit pas un fichier remplacé, seulement un fichier retouché. Si le contenu est le même, elle l'ignore.
-    const { styles, yasb } = this.outside();
-    if (config.bar.enabled) for (const f of [styles, yasb]) await fs.utimes(f, new Date(), new Date());
-    await this.wm('command', 'wm-reload-config');
-    if (needsCompanion(config)) await this.startPlayer(config);
-    else await this.setPlayer(null);
-  }
-
-  /**
-   * Pendant qu'on choisit une touche, GlazeWM l'attraperait avant l'application : on le met en pause, puis on le relance.
-   * Rend vrai si la pause vient de nous.
-   */
-  async hush(on) {
-    if (!this.system || !this.windows.processes().has('glazewm.exe')) return false;
-    const paused = JSON.parse((await this.wm('query', 'paused')).stdout).data === true;
-    if (paused === on) return false;
-    await this.wm('command', 'wm-toggle-pause');
-    return true;
-  }
+  setPlayer(config) { return setPlayerOrder(this.paths, config); }
+  stop() { return stopProcesses(this.processCtx()); }
+  start(config) { return startProcesses(this.processCtx(), config); }
+  startPlayer(config) { return startPlayer(this.processCtx(), config); }
+  startTools(config) { return startTools(this.processCtx(), config); }
+  async canReload(config) { return canReloadProcesses(this.processCtx(), await this.state(), config); }
+  reload(config) { return reloadProcesses(this.processCtx(), config); }
+  hush(on) { return hushWm(this.processCtx(), on); }
 
   // ------------------------------------------------------------- opérations
 
@@ -401,16 +301,12 @@ export class Engine {
     if (c.bar.enabled) check('yasb', 'Barre', names.has('yasb.exe'), 'Arrêtée');
     if (this.player && needsCompanion(c)) check('companion', 'Fond animé et mode jeu', await this.companionAlive(), 'Arrêtés');
     if (c.system.autostart && process.env.APPDATA && (c.windows.tiling || c.bar.enabled)) {
-      check('autostart', 'Démarrage avec Windows', has(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Hodag.lnk')), 'Désactivé dans Windows');
+      check('autostart', 'Démarrage avec Windows', has(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', gen.STARTUP_LINK)), 'Désactivé dans Windows');
     }
     return checks;
   }
 
-  async companionAlive() {
-    const { pid } = await readJson(this.at('compagnon.json'), {});
-    if (!Number.isInteger(pid) || pid <= 0) return false;
-    try { return process.kill(pid, 0); } catch (e) { return e.code === 'EPERM'; } // signal 0 : ne fait que vérifier
-  }
+  companionAlive() { return isCompanionAlive(this.paths); }
 
   /** Remet en route le rice déjà en place, tel quel. */
   repair(renderWallpapers, progress = () => {}) {
@@ -446,7 +342,7 @@ export class Engine {
         }
       }
       if (this.system && backup.system) {
-        const res = await this.windows.powershell('restore', { ...backup.system, fontsAdded: st.fontsAdded || [] });
+        const res = await this.windows.powershell('restore', { ...backup.system, fontsAdded: st.fontsAdded || [], shortcut: gen.STARTUP_LINK, shortcutFond: gen.STARTUP_FOND_LINK, actionsDir: gen.ACTIONS_DIR });
         warnings.push(...[res.warnings || []].flat());
         if (warnings.length) return { warnings }; // la sauvegarde reste : on peut réessayer
         if (backup.system.backgroundType === 2) warnings.push('Ton fond était un diaporama : relance-le dans Paramètres, Personnalisation.');
@@ -463,9 +359,7 @@ export class Engine {
     });
   }
 
-  async exclusive(body) {
-    if (this.busy) throw new Error('Une opération est déjà en cours. Attends qu’elle se termine.');
-    this.busy = true;
-    try { return await body(); } finally { this.busy = false; }
+  exclusive(body, { wait = false } = {}) {
+    return wait ? this.lock.acquire(body) : this.lock.tryAcquire(body);
   }
 }

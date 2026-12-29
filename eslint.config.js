@@ -5,7 +5,7 @@ export default [
   { ignores: ['dist/'] },
   js.configs.recommended,
   { rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }], 'no-empty': ['error', { allowEmptyCatch: true }], eqeqeq: 'error', 'no-shadow': ['error', { hoist: 'functions' }], 'prefer-const': ['error', { destructuring: 'all' }], 'no-var': 'error', 'no-irregular-whitespace': ['error', { skipTemplates: true }] } },
-  { files: ['src/*.js', 'src/engine/**', 'src/*/main.js', 'src/fond/desktop.js', 'test/**', 'scripts/**', '*.js'], languageOptions: { globals: globals.node } },
+  { files: ['src/*.js', 'src/engine/**', 'src/*/main.js', 'src/fond/desktop.js', 'src/fond/glazewm.js', 'src/fond/game-controller.js', 'test/**', 'scripts/**', '*.js'], languageOptions: { globals: globals.node } },
   { files: ['src/ui/**', 'src/shared/**', 'src/rendu/**', 'src/*/page.js'], languageOptions: { globals: { ...globals.browser, riz: 'readonly', aide: 'readonly', fond: 'readonly' } } },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node } },
 ];

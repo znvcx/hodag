@@ -1,5 +1,11 @@
 // Noms partagés entre les fichiers de configuration et Windows.
-export const APP = '%LOCALAPPDATA%\\Hodag';
+export const APP_DIR = 'Hodag';
+export const APP = `%LOCALAPPDATA%\\${APP_DIR}`;
+export const APP_HOME = `~\\AppData\\Local\\${APP_DIR}`;
+/** Raccourcis du menu Démarrer créés et retirés par system.ps1. */
+export const STARTUP_LINK = 'Hodag.lnk';
+export const STARTUP_FOND_LINK = 'Hodag fond.lnk';
+export const ACTIONS_DIR = 'Hodag - actions';
 /** Raccourci vers l'application, réécrit à chaque application : son adresse à lui ne change jamais. */
 export const SETUP = 'Configurer.lnk';
 export const HELP = 'Raccourcis.lnk';

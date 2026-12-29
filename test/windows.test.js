@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
 import { TOOLS } from '../src/engine/tools.js';
-import { BIN, processes } from '../src/engine/windows.js';
+import { BIN, accentRegistry, processes } from '../src/engine/windows.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
 
 const monitors = [{ id: 'A', x: 0, y: 0, w: 3440, h: 1440, wallpaper: '' }, { id: 'B', x: -1440, y: 0, w: 1440, h: 2560, wallpaper: '' }];
@@ -20,7 +20,7 @@ async function setup(t, { snapshot = {}, warnings = [] } = {}) {
   const up = new Set();
   const log = [];
   const windows = {
-    BIN, processes: () => new Set(up),
+    BIN, accentRegistry, processes: () => new Set(up),
     until: async (ok) => ok(new Set(up)),
     launch: (p) => log.push(['launch', p.exe]),
     async powershell(action, data) {

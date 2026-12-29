@@ -3,7 +3,8 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Engine } from './engine/engine.js';
-import { wait } from './engine/files.js';
+import { AsyncLock } from './engine/lock.js';
+import { resolveEnv } from './engine/paths.js';
 import { Styles } from './engine/styles.js';
 import { TOOLS, neededTools } from './engine/tools.js';
 import { fetchUpdate, findUpdate, placeInstaller, placePortable, replaced, sweep, takePlace } from './engine/update.js';
@@ -16,13 +17,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // Dans le paquet, les polices sont hors de l'archive : PowerShell doit pouvoir les copier.
 const assets = path.join(here, '..', 'assets').replace('app.asar', 'app.asar.unpacked');
 // « npm run essai » : tout se passe dans un dossier à part, Windows n'est pas touché.
-const dry = process.env.HODAG_ESSAI;
+const env = resolveEnv();
 // Version portable : le fichier lancé par l'utilisateur. Juste après une mise à jour, c'est encore l'ancien.
 const self = process.env.PORTABLE_EXECUTABLE_FILE;
 const old = self ? replaced(process.argv) : null;
 const portable = old || self;
 if (old) process.env.PORTABLE_EXECUTABLE_FILE = old; // les raccourcis doivent viser ce fichier-là, pas le provisoire
-const engine = new Engine({ assets, version: app.getVersion(), app: command(app), player: command(app, '--fond'), ...(dry ? { home: path.join(dry, 'home'), local: path.join(dry, 'local'), system: false } : {}) });
+const engine = new Engine({ assets, version: app.getVersion(), app: command(app), player: command(app, '--fond'), ...(env.dry ? { home: env.home, local: env.local, system: false } : {}) });
 const LINKS = {
   nouveautes: 'https://github.com/znvcx/hodag/releases/latest', projet: 'https://github.com/znvcx/hodag', souci: 'https://github.com/znvcx/hodag/issues/new', licence: 'https://github.com/znvcx/hodag/blob/main/LICENSE',
   glazewm: 'https://github.com/glzr-io/glazewm', yasb: 'https://github.com/amnweb/yasb',
@@ -47,8 +48,6 @@ function open() {
   });
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
-  // Écran branché ou débranché : ce que le moteur savait des écrans est périmé.
-  for (const e of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(e, () => { engine.screens = null; });
   win.on('close', (e) => {
     if (!engine.busy) return;
     e.preventDefault();
@@ -66,7 +65,11 @@ else {
   });
   Menu.setApplicationMenu(null);
   const resumed = engine.resume(old && (() => takePlace(self, old))).catch((e) => { if (old) app.whenReady().then(() => dialog.showMessageBox({ type: 'warning', message: e.message })); });
-  app.whenReady().then(() => (switching(process.argv) ? resumed.then(nextStyle) : open()));
+  app.whenReady().then(() => {
+    // Écran branché ou débranché : ce que le moteur savait des écrans est périmé.
+    for (const e of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(e, () => { engine.screens = null; });
+    return switching(process.argv) ? resumed.then(nextStyle) : open();
+  });
   if (app.isPackaged && !old) sweep(engine.at('maj'));
   app.on('window-all-closed', async () => { await hush(false); app.quit(); });
 }
@@ -120,15 +123,12 @@ async function publicState() {
 
 // Fermer la fenêtre ou passer à autre chose pendant la saisie d'une touche ne doit pas laisser GlazeWM en pause.
 let hushed = false;
-let hushing = Promise.resolve();
-const hush = (on) => {
-  hushing = hushing.then(async () => {
-    if (on ? hushed : !hushed) return;
-    const did = await engine.hush(on);
-    hushed = on && did;
-  }).catch(() => {});
-  return hushing;
-};
+const hushLock = new AsyncLock();
+const hush = (on) => hushLock.acquire(async () => {
+  if (on ? hushed : !hushed) return;
+  const did = await engine.hush(on);
+  hushed = on && did;
+}).catch(() => {});
 handle('hush', (on) => hush(on === true));
 
 handle('changelog', async () => JSON.parse(await fs.readFile(path.join(here, 'changelog.json'), 'utf8')));
@@ -142,8 +142,7 @@ handle('find-update', async () => {
 handle('update', async () => {
   if (!update) throw new Error('Aucune mise à jour à installer.');
   const data = await fetchUpdate(update, (pct) => win?.webContents.send('update-progress', pct));
-  while (engine.busy) await wait(300); // un rice s'applique : on le laisse finir
-  const next = await engine.exclusive(() => (portable ? placePortable(data, engine.at('maj'), portable) : placeInstaller(data, engine.at('maj'))));
+  const next = await engine.exclusive(() => (portable ? placePortable(data, engine.at('maj'), portable) : placeInstaller(data, engine.at('maj'))), { wait: true });
   await hush(false);
   app.releaseSingleInstanceLock(); // la nouvelle version doit pouvoir s'ouvrir pendant que celle-ci se ferme
   launch(next);
