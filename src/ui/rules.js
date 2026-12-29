@@ -18,9 +18,12 @@ export function rulesEditor() {
   const add = () => {
     const app = name.value.trim();
     if (!app) return toast('Écris le nom d’une application, ou choisis-la dans la liste.');
-    const before = rules.length;
-    save([...rules.filter((r) => r.app.toLowerCase() !== app.replace(/\.exe$/i, '').toLowerCase()), { app, do: what.value }]);
-    return config.windows.rules.length < before ? toast('Ce nom ne peut pas servir.') : undefined;
+    const kept = rules.filter((r) => r.app.toLowerCase() !== app.replace(/\.exe$/i, '').toLowerCase());
+    save([...kept, { app, do: what.value }]);
+    if (config.windows.rules.length <= kept.length) {
+      return toast(kept.length >= 40 ? 'Tu as déjà 40 règles. Retire-en une avant d’en ajouter.' : 'Ce nom ne peut pas servir.');
+    }
+    return undefined;
   };
   return h('div', { class: 'field' },
     h('h2', {}, 'Règles par application'),
