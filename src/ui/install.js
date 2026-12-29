@@ -119,11 +119,13 @@ async function run(work, repair) {
     if (res.name) { job.name = res.name; rename(res.name); }
   } catch (e) {
     job.error = e.message;
-    setInfo({ state: (await riz.startInfo()).state });
+    const latest = await riz.startInfo().catch(() => null);
+    if (latest) setInfo({ state: latest.state });
     if (![...job.steps.values()].some((s) => s.status === 'error')) job.steps.set('x', { label: 'Erreur', status: 'error', detail: e.message });
+  } finally {
+    checks = null;
+    renderAll();
   }
-  checks = null;
-  renderAll();
 }
 
 /** Applique le rice affiché. */

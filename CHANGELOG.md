@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Si la vérification de ton bureau échoue, l’écran se met quand même à jour au lieu de rester bloqué.
 - Tu vois maintenant un message clair quand une règle d’application est refusée ou que tu as déjà 40 règles.
 - Tes boutons de style des bureaux et d’étapes affichent maintenant leur nom au survol et pour les lecteurs d’écran
 - L’export d’un rice ne garde plus le chemin de l’image de ton deuxième écran.
