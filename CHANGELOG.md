@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Quand tu as beaucoup de fenêtres, tu peux les répartir sur deux lignes : quatre fenêtres forment une grille de deux sur deux (réglage « Disposition », à l’étape Fenêtres).
+
 ## Version 1.7.2 (2026-12-29)
 
 - Tes terminaux se rangent de nouveau à côté de tes autres fenêtres, au lieu de flotter par-dessus.

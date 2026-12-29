@@ -81,11 +81,11 @@ export const RULES = {
   ...Object.fromEntries([...'123456789'].map((n) => [n, `Sur le bureau ${n}`])),
 };
 
-/** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux et protège l'écran. */
-export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled);
+/** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux, protège l'écran et répartit les fenêtres sur deux lignes. */
+export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled) || (c.windows.tiling && c.windows.layout === 'grid');
 
-/** Changer de décor ne change pas les habitudes : touches, règles et options de Windows restent. */
-export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules }, system: now.system });
+/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres et options de Windows restent. */
+export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout }, system: now.system });
 
 export const WORKSPACE_STYLES = {
   numbers: { name: 'Chiffres', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
@@ -127,7 +127,7 @@ export const DEFAULTS = {
   font: 'jetbrains',
   wallpaper: { kind: 'terraces', seed: 7, image: null, tint: 0.35, dim: 0, animate: true, speed: 100, deep: false, side: null },
   windows: {
-    tiling: true, gap: 14, outer: 14, border: true, corners: 'rounded', opacity: 100,
+    tiling: true, layout: 'row', gap: 14, outer: 14, border: true, corners: 'rounded', opacity: 100,
     follow: false, hideTitle: false, rules: [],
   },
   bar: {
@@ -190,7 +190,7 @@ export function normalize(input) {
       side: isObj(w.side) ? scene(w.side) : null,
     },
     windows: {
-      tiling: bool(win.tiling, true), gap: num(win.gap, 0, 60, d.windows.gap), outer: num(win.outer, 0, 80, d.windows.outer),
+      tiling: bool(win.tiling, true), layout: oneOf(win.layout, ['row', 'grid'], 'row'), gap: num(win.gap, 0, 60, d.windows.gap), outer: num(win.outer, 0, 80, d.windows.outer),
       border: bool(win.border, true), corners: oneOf(win.corners, ['rounded', 'small_rounded', 'square'], 'rounded'),
       opacity: num(win.opacity, 50, 100, 100), follow: bool(win.follow, false), hideTitle: bool(win.hideTitle, false), rules,
     },

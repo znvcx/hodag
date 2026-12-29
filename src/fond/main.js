@@ -68,7 +68,7 @@ async function leave() {
   await fade(0);
   // Un nouvel ordre a pu arriver pendant le fondu (« Relancer » juste après « Pause »).
   const next = await read();
-  if (next) { leaving = false; await load(next); await stage(); await fade(1); return; }
+  if (next) { leaving = false; await load(next); await stage(); await fade(1); follow(); return; }
   app.exit(0);
 }
 
@@ -128,6 +128,16 @@ function updatePan(monitors) {
   }
 }
 
+let follower = null;
+function follow() {
+  if (!scene.config.windows.tiling) return;
+  follower ??= followWorkspaces({
+    onMonitors: updatePan, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
+    onClosed: () => { follower = null; leave(); },
+  });
+  follower.refresh();
+}
+
 // ------------------------------------------------------------------ mode jeu
 
 const oled = new Oled();
@@ -159,7 +169,7 @@ async function main() {
   await games.setGame(false); // un arrêt brutal en plein jeu a pu laisser la barre cachée
   games.refreshKnown();
   await stage();
-  if (config.windows.tiling) followWorkspaces({ onMonitors: updatePan, isTiling: () => scene.config.windows.tiling, onClosed: leave });
+  follow();
   setInterval(watch, 1000);
   powerMonitor.on('lock-screen', () => { locked = true; watch(); });
   powerMonitor.on('unlock-screen', () => { locked = false; watch(); });
@@ -173,6 +183,7 @@ async function main() {
     if (!next || !needsCompanion(next)) return leave();
     if (JSON.stringify(next) === JSON.stringify(scene.config)) return undefined;
     await load(next);
+    follow();
     return stage();
   };
   let soon;

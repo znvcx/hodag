@@ -66,11 +66,13 @@ Les touches citées dans cette page sont celles d'origine.
 
 Les versions sont figées et leur empreinte SHA-256 est vérifiée. Tout va dans `%LOCALAPPDATA%\Hodag`, sans droits administrateur. Les réglages sont écrits aux emplacements habituels (`~/.glzr/glazewm`, `~/.config/yasb`) après sauvegarde de ce qui s'y trouvait.
 
-## Le compagnon : fond animé, mode jeu, écran OLED
+## Le compagnon : fond animé, mode jeu, écran OLED, fenêtres sur deux lignes
 
 `Hodag.exe --fond` reste en arrière-plan. Il dessine le fond en continu, entre l'image fixe et les icônes du bureau. Il lit `%LOCALAPPDATA%\Hodag\fond.json`, suit les bureaux de GlazeWM pour faire glisser le décor, et se met en pause quand une fenêtre couvre tout l'écran (sur tous les écrans si c'est un jeu ou une vidéo en plein écran), quand la session est verrouillée ou sur batterie. En cas de panne il s'efface et l'image fixe reste ; la raison est notée dans `fond.log`.
 
 **Mode jeu.** Quand un jeu passe en plein écran, GlazeWM se met en pause, les barres se cachent et le fond s'arrête ; tout revient quand tu en sors. Un jeu est reconnu s'il est connu de Windows, s'il est rangé par une boutique (Steam, Epic, EA…) ou si une règle le dit. Seul le nom du programme est lu.
+
+**Fenêtres sur deux lignes.** En option (« Composer », étape Fenêtres). GlazeWM ne sait qu'aligner : le compagnon écoute ses événements et déplace les fenêtres pour en mettre deux par colonne (`src/shared/arrange.js`, partagé avec l'aperçu). Il n'intervient que si une fenêtre arrive ou part, ce que tu déplaces à la main reste en place.
 
 **Écran OLED.** En option, la barre se décale d'un pixel par minute et s'éteint après 5 minutes sans clavier ni souris.
 

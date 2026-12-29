@@ -81,6 +81,9 @@ export const fenetres = () => [
   toggle('windows.tiling', 'Ranger les fenêtres automatiquement', 'Désactivé, tu gardes les fenêtres classiques et seulement le décor.'),
   toggle('system.games', 'Mode jeu', 'Quand un jeu passe en plein écran, les raccourcis, la barre et le fond se mettent en pause. Tout revient quand tu en sors.'),
   config.windows.tiling && [
+    segment('windows.layout', 'Disposition', [['row', 'Une ligne'], ['grid', 'Deux lignes']], { hint: config.windows.layout === 'grid'
+      ? 'À partir de trois fenêtres, elles se rangent par deux, l’une au-dessus de l’autre. Quatre fenêtres font une grille de deux sur deux. Tu peux toujours les déplacer à la main.'
+      : 'Chaque nouvelle fenêtre se met à côté des autres. Si tu en ouvres beaucoup, choisis deux lignes : elles resteront plus larges.' }),
     slider('windows.gap', 'Écart entre les fenêtres', 0, 60, ' px'),
     slider('windows.outer', 'Écart avec le bord de l’écran', 0, 80, ' px'),
     segment('windows.corners', 'Coins', [['rounded', 'Ronds'], ['small_rounded', 'Adoucis'], ['square', 'Carrés']]),

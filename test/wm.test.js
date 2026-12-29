@@ -44,6 +44,7 @@ test('des milliers de touches au hasard ne cassent rien', () => {
     if (k === 6) wm.toggleFloat();
     if (k === 7) wm.goto(r(3));
     if (k === 8) wm.send(r(3));
+    if (i % 500 === 0) wm.setGrid(!wm.grid);
     assert.equal(sane(wm), n);
   }
 });

@@ -37,14 +37,15 @@ export class Preview {
 
   reset() {
     const portrait = this.display.h > this.display.w;
-    this.wm = new Wm({ portrait });
+    this.wm = new Wm({ portrait, grid: this.grid });
     this.nodes.clear();
     this.wm.open('terminal');
     this.wm.open('editor');
-    this.wm.toggleSplit();
     this.wm.open('btop');
     this.wm.focus(portrait ? 'up' : 'left');
   }
+
+  get grid() { return this.config?.windows.layout === 'grid'; }
 
   setDisplay(d) { this.display = d; this.reset(); }
 
@@ -115,6 +116,7 @@ export class Preview {
     const wallpaper = wallpaperFor(rice.wallpaper, this.display.primary);
     const config = { ...rice, wallpaper, bar: barFor(rice.bar, this.display.primary) || { ...rice.bar, enabled: false } };
     Object.assign(this, { config, p: palette, image: imageOf(wallpaper) });
+    this.wm.setGrid(this.grid);
     this.paint();
     this.fit();
     const { w, h: hh } = this.size;

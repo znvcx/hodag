@@ -1,10 +1,15 @@
+import { nextStep } from '../shared/arrange.js';
+
 // Un gestionnaire de fenêtres en miniature, qui suit les règles de GlazeWM :
 // chaque bureau est un arbre de rangées et de colonnes. Sans DOM, donc testable.
 let nextId = 1;
 const area = (r) => ({ cx: r.x + r.w / 2, cy: r.y + r.h / 2 });
 
 export class Wm {
-  constructor({ portrait = false } = {}) {
+  /** `grid` : répartir les fenêtres sur deux lignes. */
+  constructor({ portrait = false, grid = false } = {}) {
+    this.portrait = portrait;
+    this.grid = grid;
     this.rootDir = portrait ? 'v' : 'h';
     this.spaces = Array.from({ length: 9 }, () => ({ root: this.split(this.rootDir), floating: [], focus: null, full: null }));
     this.current = 0;
@@ -29,7 +34,35 @@ export class Wm {
     this.space.full = null;
     this.insert(win);
     this.space.focus = win;
+    this.arrange(win);
     return win;
+  }
+
+  /** Changer de disposition range tout une fois. Revenu sur une ligne, on ne défait plus ce qui est empilé à la main. */
+  setGrid(grid) {
+    if (grid === this.grid) return;
+    this.grid = grid;
+    const { current } = this;
+    this.spaces.forEach((_, i) => { this.current = i; this.spread(grid ? 2 : 1); });
+    this.current = current;
+  }
+
+  arrange(newest = null) { if (this.grid) this.spread(2, newest); }
+
+  spread(deep, newest = null) {
+    const { root } = this.space;
+    const name = { h: 'horizontal', v: 'vertical' };
+    const view = (n) => (n.type === 'win' ? { type: 'window', id: n.id } : { type: 'split', tilingDirection: name[n.dir], children: n.children.map(view) });
+    for (let i = 0; i < 60; i++) {
+      const step = nextStep({ ...view(root), id: 'root', width: this.portrait ? 1 : 2, height: this.portrait ? 2 : 1 }, deep, newest?.id);
+      if (!step) return;
+      for (const s of step) {
+        const win = this.tiled().find((w) => w.id === s.id);
+        if (s.id === 'root') root.dir = s.set[0];
+        else if (s.set) this.toggleSplit(win);
+        else this.move(s.move, win);
+      }
+    }
   }
 
   detach(win, space = this.space) {
@@ -61,6 +94,7 @@ export class Wm {
     const at = list.indexOf(win);
     this.detach(win);
     this.space.focus = this.windows()[Math.max(0, at - 1)] || null;
+    this.arrange();
     return true;
   }
 
@@ -103,9 +137,9 @@ export class Wm {
     return true;
   }
 
-  move(dir) {
-    const win = this.focused;
+  move(dir, win = this.focused) {
     if (!win || win.floating) return false;
+    if (win.parent.children.length === 1) this.tidy(win.parent, this.space); // seule dans son groupe : elle en sort d'abord
     const axis = dir === 'left' || dir === 'right' ? 'h' : 'v';
     const step = dir === 'left' || dir === 'up' ? -1 : 1;
     const { root } = this.space;
@@ -153,8 +187,7 @@ export class Wm {
     return true;
   }
 
-  toggleSplit() {
-    const win = this.focused;
+  toggleSplit(win = this.focused) {
     if (!win || win.floating) return false;
     const { parent } = win;
     const other = parent.dir === 'h' ? 'v' : 'h';
@@ -174,6 +207,7 @@ export class Wm {
     win.floating = !win.floating;
     if (win.floating) this.space.floating.push(win);
     else { this.space.focus = this.tiled().at(-1) || null; this.insert(win); this.space.focus = win; }
+    this.arrange(win);
     return true;
   }
 
@@ -194,9 +228,11 @@ export class Wm {
     if (!win || i === this.current) return false;
     this.detach(win);
     this.space.focus = this.windows().at(-1) || null;
+    this.arrange();
     this.current = i;
     if (win.floating) this.space.floating.push(win); else this.insert(win);
     this.space.focus = win;
+    this.arrange(win);
     return true;
   }
 }
