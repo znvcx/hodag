@@ -68,7 +68,7 @@ Les versions sont figées et leur empreinte SHA-256 est vérifiée. Tout va dans
 
 ## Le compagnon : fond animé, mode jeu, écran OLED, fenêtres sur deux lignes ou à la souris
 
-`Hodag.exe --fond` reste en arrière-plan. Il dessine le fond en continu, entre l'image fixe et les icônes du bureau. Il lit `%LOCALAPPDATA%\Hodag\fond.json`, suit les bureaux de GlazeWM pour faire glisser le décor, et se met en pause quand une fenêtre couvre tout l'écran (sur tous les écrans si c'est un jeu ou une vidéo en plein écran), quand la session est verrouillée ou sur batterie. En cas de panne il s'efface et l'image fixe reste ; la raison est notée dans `fond.log`.
+`Hodag.exe --fond` reste en arrière-plan. Il dessine le fond en continu, entre l'image fixe et les icônes du bureau. Il lit `%LOCALAPPDATA%\Hodag\fond.json`, suit les bureaux de GlazeWM pour faire glisser le décor, dessine moitié moins d'images quand tes fenêtres n'en laissent voir que des bandes, baisse sa finesse si la carte graphique peine, et se met en pause quand des fenêtres couvrent tout l'écran (sur tous les écrans si c'est un jeu ou une vidéo en plein écran), quand la session est verrouillée ou sur batterie. En cas de panne il s'efface et l'image fixe reste ; la raison est notée dans `fond.log`.
 
 **Mode jeu.** Quand un jeu passe en plein écran, GlazeWM se met en pause, les barres se cachent et le fond s'arrête ; tout revient quand tu en sors. Un jeu est reconnu s'il est connu de Windows, s'il est rangé par une boutique (Steam, Epic, EA…) ou si une règle le dit. Seul le nom du programme est lu.
 
