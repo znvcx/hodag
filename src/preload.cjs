@@ -6,7 +6,7 @@ const call = (name) => async (...args) => {
 };
 contextBridge.exposeInMainWorld('riz', {
   startInfo: call('start-info'), preflight: call('preflight'), tools: call('tools'), apply: call('apply'), undo: call('undo'), repair: call('repair'), diagnose: call('diagnose'),
-  styles: call('styles'), saveStyle: call('save-style'), removeStyle: call('remove-style'), runningApps: call('running-apps'),
+  styles: call('styles'), saveStyle: call('save-style'), removeStyle: call('remove-style'), tidyStyles: call('tidy-styles'), runningApps: call('running-apps'),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
   start: call('start'), stop: call('stop'), pickImage: call('pick-image'), readImage: call('read-image'),
   exportRice: call('export'), importRice: call('import'), open: call('open'),

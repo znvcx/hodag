@@ -89,6 +89,24 @@ const drop = attempt(async (s) => {
   styles = await riz.removeStyle(s.id);
   again();
 });
+const LAST = 10;
+/** Ce que le ménage peut retirer : les styles enregistrés tout seuls, sauf celui en place. */
+const loose = () => (styles || []).filter((s) => s.auto && !s.current);
+const tidy = attempt(async () => {
+  const n = loose().length;
+  const many = n > LAST;
+  const body = [`${n} styles ont été enregistrés tout seuls, à chaque application. Le style en place et ceux que tu as enregistrés sous un nom restent.`, 'Un style supprimé ne peut pas être récupéré.'];
+  // Trois réponses quand il y en a beaucoup : true garde les derniers, false retire tout, null ne fait rien.
+  const answer = many
+    ? await ask('Faire le ménage dans tes styles ?', body, `Garder les ${LAST} derniers`, 'Tout supprimer', 'Annuler')
+    : (await ask('Supprimer les anciens styles ?', body, 'Tout supprimer')) ? false : null;
+  if (answer === null) return;
+  const before = styles.length;
+  styles = await riz.tidyStyles(answer ? LAST : 0);
+  const gone = before - styles.length;
+  toast(`${gone} style${gone > 1 ? 's supprimés' : ' supprimé'}.`);
+  again();
+});
 const wear = (s) => { set(dress(s.config), { replace: true }); };
 
 function gallery() {
@@ -100,6 +118,7 @@ function gallery() {
     next?.binds.length > 0 && h('p', {}, keysEl(comboLabel(next)), ' passe au style suivant, à tout moment.'),
     h('div', { class: 'rule save' }, name, button('Enregistrer sous ce nom', () => keep(name.value))),
     stylesError && h('div', { class: 'note bad' }, h('p', {}, h('b', {}, 'Impossible de lire tes styles. '), stylesError), row(button('Réessayer', loadDesk))),
+    loose().length > 1 && h('div', { class: 'row tidy' }, h('span', { class: 'dim small' }, `${styles.length} styles`), button('Supprimer les anciens…', tidy)),
     styles?.length === 1 && h('p', { class: 'dim small' }, 'Applique un deuxième style pour pouvoir alterner.'),
     h('div', { class: 'cards' }, (styles || []).map((s) => h('div', { class: 'style' },
       h('button', { class: 'card', title: 'Voir dans l’aperçu', onclick: () => { wear(s); toast(`«\u00a0${s.config.name}\u00a0» est chargé. Ctrl + Z pour revenir à ta composition.`); } }, picture(`style-${JSON.stringify(s.config)}`, s.config, resolvePalette(s.config)), h('b', {}, s.config.name)),

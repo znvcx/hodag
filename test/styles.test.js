@@ -50,3 +50,20 @@ test('un style appliqué est enregistré, une seule fois, sous un nom à lui', a
   const full = await names();
   assert.deepEqual([full.length, full.includes('Travail'), new Set(full).size], [40, true, 40], 'pleine : les noms choisis restent');
 });
+
+test('le ménage retire les anciens styles d’un coup, sauf les nommés et celui en place', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'riz styles '));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const styles = new Styles(path.join(dir, 'styles.json'));
+  const a = fromAmbiance(AMBIANCES[0]);
+  const at = (gap) => ({ ...a, windows: { ...a.windows, gap } });
+  const gaps = (list) => list.map((s) => s.config.windows.gap);
+  await styles.keep(at(1));
+  await styles.add({ ...at(2), name: 'Travail' });
+  for (let gap = 3; gap < 9; gap++) await styles.keep(at(gap));
+  const current = (await styles.list())[0].id;
+  assert.deepEqual(gaps(await styles.tidy(10, current)), [1, 2, 3, 4, 5, 6, 7, 8], 'moins que la limite : rien ne part');
+  assert.deepEqual(gaps(await styles.tidy(2, current)), [1, 2, 7, 8], 'les plus récents restent');
+  assert.deepEqual(gaps(await styles.tidy(0, current)), [1, 2]);
+  assert.deepEqual(gaps(await styles.tidy(0)), [2], 'rien en place : seul le style nommé reste');
+});

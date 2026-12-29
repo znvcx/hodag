@@ -22,7 +22,7 @@ La colonne « Composer », à gauche, avance en sept étapes : ambiance, couleur
 
 **Mises à jour :** à l'ouverture, l'application demande à GitHub s'il existe une version plus récente (rien d'autre n'est envoyé) et propose de l'installer. Le téléchargement est vérifié par son empreinte SHA-256, l'installation se fait sans fenêtre, puis l'application se rouvre. « Plus tard » laisse un bouton en haut de la fenêtre.
 
-**Garder plusieurs styles :** chaque style appliqué est enregistré tout seul dans « Mon bureau », sous un nom au hasard que tu peux changer, et `Alt + Maj + N` passe au suivant. Tes touches, tes règles et tes options de Windows ne changent pas.
+**Garder plusieurs styles :** chaque style appliqué est enregistré tout seul dans « Mon bureau », sous un nom au hasard que tu peux changer, et `Alt + Maj + N` passe au suivant. « Supprimer les anciens » fait le ménage en une fois, sans toucher au style en place ni à ceux que tu as nommés. Tes touches, tes règles et tes options de Windows ne changent pas.
 
 **Si quelque chose ne marche plus :** « Mon bureau » montre ce qui ne va pas, et « Réparer » le remet en route.
 

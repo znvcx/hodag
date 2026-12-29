@@ -194,6 +194,12 @@ handle('remove-style', async (id) => {
   return allStyles();
 });
 
+handle('tidy-styles', async (last) => {
+  if (!Number.isInteger(last) || last < 0) throw new Error('Demande refusée.');
+  await styles.tidy(last, (await allStyles()).find((s) => s.current)?.id);
+  return allStyles();
+});
+
 // Pour choisir une application dans une liste plutôt que de deviner son nom.
 const SYSTEM_APPS = /^(\[|system$|registry$|svchost|conhost|csrss|smss|lsass|lsaiso|winlogon|wininit|services|fontdrvhost|dwm$|sihost|taskhostw|ctfmon|runtimebroker|dllhost|wudfhost|audiodg|spoolsv|searchindexer|searchhost|startmenu|shellexperience|textinput|securityhealth|msmpeng|nissrv|wmiprvse|hodag|yasb|glazewm|crashpad|unsecapp|memory compression|secure system|ngciso|applicationframehost|systemsettings|lockapp|useroobe|smartscreen|backgroundtask|widgets|explorer$)/i;
 handle('running-apps', () => [...processes()].map((n) => n.replace(/\.exe$/i, '')).filter((n) => !SYSTEM_APPS.test(n)).sort((a, b) => a.localeCompare(b)));

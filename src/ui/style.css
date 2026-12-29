@@ -204,6 +204,7 @@ ul.plain { margin: 0 0 14px; padding-left: 18px; } ul.plain li { margin: 4px 0; 
 .rule.save { grid-template-columns: 1fr auto; margin-bottom: 16px; }
 select { width: 100%; background: var(--bg); border: 1px solid var(--raised); border-radius: var(--rs); padding: 9px 8px; cursor: pointer; }
 select option { background: var(--surface); color: var(--fg); }
+.tidy { justify-content: space-between; margin-bottom: 14px; } .tidy .btn { padding: 6px 11px; font-size: 13.5px; }
 .style .row { margin: 4px 0 10px; } .style .btn { padding: 6px 11px; font-size: 13.5px; }
 
 /* L'écran */

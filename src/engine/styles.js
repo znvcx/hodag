@@ -83,6 +83,16 @@ export class Styles {
 
   remove(id) { return this.alone(async () => this.save((await this.list()).filter((s) => s.id !== id))); }
 
+  /** Retire d'un coup les styles enregistrés tout seuls, sauf les `last` plus récents. Ceux que l'utilisateur a nommés et celui en place restent. */
+  tidy(last, current) {
+    return this.alone(async () => {
+      const list = await this.list();
+      const loose = list.filter((s) => s.auto && s.id !== current);
+      const gone = new Set(loose.slice(0, Math.max(0, loose.length - last)));
+      return this.save(list.filter((s) => !gone.has(s)));
+    });
+  }
+
   /** Le style qui suit celui en place, avec les habitudes actuelles. Null s'il n'y a rien d'autre à montrer. */
   async after(now) {
     const list = await this.list();
