@@ -1,7 +1,7 @@
 {
   "name": "hodag",
   "productName": "Hodag",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Transforme un bureau Windows 11 en rice, sans écrire une ligne de configuration.",
   "private": true,
   "license": "MIT",

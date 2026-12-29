@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.8.1 (2026-12-29)
 
 - Tu as maintenant plus de cent thèmes de couleurs, sombres ou clairs : des classiques comme Kanagawa, One Dark ou Solarized, et de nouveaux thèmes doux créés pour Hodag.
 - Clique sur n’importe quelle couleur de ton thème pour la changer, sans toucher aux autres.
