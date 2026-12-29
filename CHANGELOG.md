@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Tu as le choix entre 30 fonds d'écran au lieu de 9, tous animés et à tes couleurs : constellation, dunes, galaxie, lucioles, fond marin…
 - Ton terminal peut s'ouvrir sur 47 nouveaux dessins en ASCII art : fusée, hibou, cassette, château, sphère, flamme…
 
 ## Version 1.8.1 (2026-12-29)

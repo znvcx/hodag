@@ -8,17 +8,8 @@ export const FX = ['plain', 'sky', 'glow', 'mist', 'water', 'city', 'grid', 'aur
 export const VERT = `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }`;
 
-export const FRAG = `#version 300 es
-precision highp float; precision highp int;
-uniform sampler2D tex;
-uniform int fx, seed;
-uniform vec2 res, shift;      // taille en pixels ; décalage du plan, en largeurs d'écran
-uniform vec2 crop;            // début et hauteur de la bande gardée dans la texture
-uniform float t, dim, y0, starry, light, phase;
-uniform vec3 black, color, ink0, ink1, ink2, at;
-out vec4 frag;
-
-// Le même bruit que wallpaper.js, au bit près : les effets suivent exactement le dessin.
+/** Bruit et étoiles, communs à tous les programmes. Il leur faut `seed`, `res` et `t`. */
+export const NOISE = `// Le même bruit que wallpaper.js, au bit près : les effets suivent exactement le dessin.
 float hash(ivec2 p) {
   uint h = uint(p.x) * 374761393u ^ uint(p.y) * 668265263u ^ uint(seed + 1) * 1274126177u;
   h = (h ^ (h >> 13)) * 1274126177u;
@@ -30,14 +21,6 @@ float one(vec2 p) {
 }
 float noise(vec2 p) { return (one(p) + one(p * 2.) * .5) / 1.5; }
 float noise3(vec2 p) { return (one(p) + one(p * 2.) * .5 + one(p * 4.) * .25) / 1.75; }
-// Bruit qui se transforme sur place : fondu entre deux tranches éloignées.
-float morph(vec2 p, float z) {
-  float k = floor(z), f = z - k; f = f * f * (3. - 2. * f);
-  return mix(noise3(p + k * 17.31), noise3(p + (k + 1.) * 17.31), f);
-}
-
-vec4 tap(vec2 uv) { return texture(tex, vec2(uv.x, (uv.y - crop.x) / crop.y)); }
-
 float stars(vec2 q) {
   float sum = 0.;
   for (int l = 0; l < 2; l++) {
@@ -50,7 +33,26 @@ float stars(vec2 q) {
     sum += smoothstep(r + px, r * .3, length(o)) * (.35 + .65 * (.5 + .5 * sin(t * (.4 + a * 1.7) + b * 40.))) * (.35 + b * .65);
   }
   return sum;
+}`;
+
+export const FRAG = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D tex;
+uniform int fx, seed;
+uniform vec2 res, shift;      // taille en pixels ; décalage du plan, en largeurs d'écran
+uniform vec2 crop;            // début et hauteur de la bande gardée dans la texture
+uniform float t, dim, y0, starry, light, phase;
+uniform vec3 black, color, ink0, ink1, ink2, at;
+out vec4 frag;
+
+${NOISE}
+// Bruit qui se transforme sur place : fondu entre deux tranches éloignées.
+float morph(vec2 p, float z) {
+  float k = floor(z), f = z - k; f = f * f * (3. - 2. * f);
+  return mix(noise3(p + k * 17.31), noise3(p + (k + 1.) * 17.31), f);
 }
+
+vec4 tap(vec2 uv) { return texture(tex, vec2(uv.x, (uv.y - crop.x) / crop.y)); }
 
 float rain(vec2 q, float size, float speed, float k) {
   q.x += q.y * .18; q *= size;

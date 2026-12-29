@@ -6,7 +6,7 @@ Transforme un bureau Windows 11 en « rice » : fenêtres rangées en mosaïque,
 
 *A guided app that turns a Windows 11 desktop into a full rice (GlazeWM, YASB, Windows Terminal, animated wallpapers) with a live preview. No config files, no admin rights, one-click undo. The interface is in French.*
 
-![Quatre des neuf fonds animés](docs/fonds.gif)
+![Quatre des trente fonds animés](docs/fonds.gif)
 
 | Dix ambiances complètes | Une barre à composer |
 | --- | --- |
@@ -76,7 +76,7 @@ Les versions sont figées et leur empreinte SHA-256 est vérifiée. Tout va dans
 
 **Écran OLED.** En option, la barre se décale d'un pixel par minute et s'éteint après 5 minutes sans clavier ni souris.
 
-Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` et `shader.js` (mouvement).
+Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` et `shader.js` (mouvement). Les autres fonds sont calculés en direct par la carte graphique, une petite fonction par scène, dans `src/shared/patterns.js`.
 
 ## Limites connues
 

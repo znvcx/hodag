@@ -1,14 +1,15 @@
 // Le fond animé : les plans dessinés par wallpaper.js, recomposés et mis en mouvement par la carte graphique.
 // Sert au lecteur de fond (src/fond) comme à l'aperçu de l'application : le mouvement est le même.
-import { isLight, toRgb } from './color.js';
-import { FRAG, FX, VERT, ZOOM } from './shader.js';
+import { isLight } from './color.js';
+import { Patterns, program, vec } from './gl.js';
+import { PATTERNS } from './patterns.js';
+import { FRAG, FX, ZOOM } from './shader.js';
 import { blackPoint, drawLayers } from './wallpaper.js';
 
 /** Images par seconde suffisantes quand rien ne glisse : la pluie ou la grille en demandent plus que la brume. */
-export const calmRate = (wallpaper) => (['city', 'sunset', 'flow', 'terraces'].includes(wallpaper.kind) ? 60 : 30);
+export const calmRate = (wallpaper) => (['city', 'sunset', 'flow', 'terraces'].includes(wallpaper.kind) || PATTERNS[wallpaper.kind]?.fast ? 60 : 30);
 
 const UNIFORMS = ['tex', 'fx', 'seed', 'res', 'shift', 'crop', 't', 'dim', 'y0', 'starry', 'light', 'phase', 'black', 'color', 'ink0', 'ink1', 'ink2', 'at'];
-const vec = (hex) => (hex ? toRgb(hex).map((v) => v / 255) : [0, 0, 0]);
 
 function texture(gl) {
   const tex = gl.createTexture();
@@ -39,18 +40,8 @@ export class Live {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
     if (!gl) throw new Error('WebGL 2 est indisponible.');
     this.gl = gl;
-    const prog = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'Shader refusé.');
-      gl.attachShader(prog, s);
-    }
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'Shader refusé.');
-    gl.useProgram(prog);
-    this.u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(prog, n)]));
+    Object.assign(this, program(gl, FRAG, UNIFORMS));
+    this.patterns = new Patterns(gl);
     gl.bindVertexArray(gl.createVertexArray());
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -60,11 +51,15 @@ export class Live {
 
   set(wallpaper, palette, w, h, image = null) {
     const { gl, canvas } = this;
-    Object.assign(canvas, { width: w, height: h });
+    this.kind = wallpaper.kind; // la scène prête à jouer : tune() peut déjà connaître la suivante
+    const pattern = PATTERNS[wallpaper.kind];
+    const k = pattern?.soft ? 0.5 : 1; // la page étire la toile à la taille de l'écran
+    Object.assign(canvas, { width: Math.round(w * k), height: Math.round(h * k) });
     this.layers.forEach((l) => gl.deleteTexture(l.tex));
     this.layers = [];
     this.light = isLight(palette.bg) ? 1 : 0;
     this.tune(wallpaper, palette);
+    if (pattern) { this.patterns.use(wallpaper.kind, palette); return; }
     const probe = new OffscreenCanvas(256, 512).getContext('2d', { willReadFrequently: true });
     drawLayers(w, h, ZOOM, wallpaper, palette, image, (source, fx, depth, o) => {
       const tex = texture(gl);
@@ -113,6 +108,14 @@ export class Live {
     const { gl, u, canvas, wallpaper: w } = this;
     // Le bruit perd sa finesse avec de très grands nombres : on repart de zéro toutes les six heures.
     const t = (time % 21600) * (w.speed / 100);
+    // Une lente dérive : rien ne reste allumé au même endroit, ce qui ménage aussi les écrans OLED.
+    const [dx, dy] = [Math.sin(time / 47) * 0.006, Math.sin(time / 31) * 0.006];
+    if (PATTERNS[this.kind]) {
+      gl.disable(gl.SCISSOR_TEST);
+      this.patterns.draw({ w: canvas.width, h: canvas.height, seed: w.seed, t, dim: w.dim, black: this.black, shift: [(pan * 0.036 + dx) * 0.6, dy * 0.6] });
+      return;
+    }
+    gl.useProgram(this.prog);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1f(u.t, t);
     gl.uniform2f(u.res, canvas.width, canvas.height);
@@ -120,8 +123,6 @@ export class Live {
     gl.uniform1f(u.dim, w.dim);
     gl.uniform1f(u.light, this.light);
     gl.uniform3fv(u.black, this.black);
-    // Une lente dérive : rien ne reste allumé au même endroit, ce qui ménage aussi les écrans OLED.
-    const [dx, dy] = [Math.sin(time / 47) * 0.006, Math.sin(time / 31) * 0.006];
     gl.enable(gl.SCISSOR_TEST);
     for (const l of this.layers) {
       gl.bindTexture(gl.TEXTURE_2D, l.tex);

@@ -3,6 +3,7 @@
 // à écrire dans un fichier de configuration (les fichiers .riz importés viennent d'inconnus).
 import { isHex } from './color.js';
 import { LOGOS, cleanMosaic } from './logos.js';
+import { PATTERNS } from './patterns.js';
 import { FREE, HUES, PALETTES, derivePalette } from './palettes.js';
 import { MODS, cleanKeys } from './shortcuts.js';
 import { barItems, isObj } from './util.js';
@@ -18,6 +19,14 @@ export const FONTS = {
 export const WALLPAPERS = {
   terraces: 'Rizières', ridges: 'Montagnes', city: 'Ville la nuit', sunset: 'Soleil synthwave',
   aurora: 'Aurore', contours: 'Carte de niveaux', waves: 'Vagues', orbits: 'Planète', flow: 'Courants',
+  ...Object.fromEntries(Object.entries(PATTERNS).map(([id, p]) => [id, p.name])),
+};
+/** Les mêmes, rangés pour la liste de l'application. */
+export const WALLPAPER_GROUPS = {
+  'Paysages': ['terraces', 'ridges', 'dunes', 'nuages', 'aurora', 'neige', 'lucioles', 'petales', 'sunset', 'city'],
+  'Espace': ['orbits', 'galaxie', 'nebuleuse', 'hyperespace', 'constellation'],
+  'Eau et feu': ['waves', 'abysses', 'etang', 'braises', 'bulles'],
+  'Lignes et motifs': ['diagonales', 'soie', 'encre', 'flow', 'contours', 'labyrinthe', 'hexagones', 'vitrail', 'houle', 'code'],
 };
 
 export const BAR_SHAPES = {

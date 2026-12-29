@@ -1,5 +1,6 @@
 // Fonds d'écran dessinés aux couleurs de la palette, à la taille exacte de chaque écran.
 import { isLight, mix, rgba, toRgb } from './color.js';
+import { stillPattern } from './gl.js';
 import { noise2, rng, scenes } from './scenes.js';
 
 /** Grain très léger : évite les bandes dans les dégradés sombres. */
@@ -53,7 +54,9 @@ function paint(ctx, w, h, wallpaper, palette, image, cut) {
     cut('photo', 0.6);
     return;
   }
-  (scenes[wallpaper.kind] || scenes.terraces)(ctx, w, h, palette, rng(wallpaper.seed), noise2(wallpaper.seed), isLight(palette.bg), cut);
+  if (stillPattern(ctx, w, h, wallpaper, palette)) return;
+  // Sans carte graphique, une scène calculée laisse la place à une scène dessinée.
+  (scenes[wallpaper.kind] || scenes.contours)(ctx, w, h, palette, rng(wallpaper.seed), noise2(wallpaper.seed), isLight(palette.bg), cut);
 }
 
 /** Image fixe, complète. */

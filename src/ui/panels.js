@@ -2,7 +2,7 @@
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS, logo } from '../shared/logos.js';
-import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
+import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
@@ -75,8 +75,8 @@ export const fond = () => {
     aside && !main.side ? null : [
     toggle('wallpaper.animate', 'Fond animé', 'Brume, pluie, étoiles, eau qui brille. Le décor glisse quand tu changes de bureau, et se met en pause pendant les jeux.'),
     w.animate && slider('wallpaper.speed', 'Vitesse', 25, 200, ' %', { step: 25 }),
-    h('div', { class: 'cards three' }, Object.entries(WALLPAPERS).map(([kind, name]) => h('button', { class: 'card', ariaPressed: String(w.kind === kind), onclick: () => paint({ kind }) },
-      picture(`${kind}-${w.seed}-${look}`, { ...config, wallpaper: { kind, seed: w.seed, tint: 0, dim: 0 } }, palette, false), h('b', {}, name)))),
+    scroller('walls', 'walls', Object.entries(WALLPAPER_GROUPS).flatMap(([group, kinds]) => [h('h3', {}, group), h('div', { class: 'cards three' }, kinds.map((kind) => h('button', { class: 'card', ariaPressed: String(w.kind === kind), onclick: () => paint({ kind }) },
+      picture(`${kind}-${w.seed}-${look}`, { ...config, wallpaper: { kind, seed: w.seed, tint: 0, dim: 0 } }, palette, false), h('b', {}, WALLPAPERS[kind]))))])),
     h('div', { class: 'row', style: { margin: '16px 0 22px' } },
       w.kind !== 'image' && button('Redessiner autrement', () => paint({ seed: Math.floor(Math.random() * 99999) })),
       button(w.kind === 'image' ? 'Changer d’image' : 'Utiliser mon image', () => ownImage(paint))),
