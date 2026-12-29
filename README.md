@@ -74,7 +74,7 @@ Les versions sont figées et leur empreinte SHA-256 est vérifiée. Tout va dans
 
 **Fenêtres sur deux lignes.** En option (« Composer », étape Fenêtres). GlazeWM ne sait qu'aligner : le compagnon écoute ses événements et déplace les fenêtres pour en mettre deux par colonne (`src/shared/arrange.js`, partagé avec l'aperçu). Il n'intervient que si une fenêtre arrive ou part, ce que tu déplaces à la main reste en place.
 
-**Fenêtres à la souris.** Touche principale (`Alt`) enfoncée, un clic n'importe où dans une fenêtre permet de la tirer ; elle se range là où tu la lâches, y compris sur un autre écran. Le compagnon annonce à GlazeWM le même geste que par la barre de titre (`src/fond/drag.js`). Il n'écoute la souris que tant que la touche est tenue, jamais pendant un jeu. Se désactive à l'étape Fenêtres.
+**Fenêtres à la souris.** Touche principale (`Alt`) enfoncée, un clic n'importe où dans une fenêtre permet de la tirer ; les autres font de la place et une zone colorée montre où elle ira. Où que tu lâches, elle se range à la place la plus proche, y compris sur un autre écran. Près d'un bord, elle prend tout ce côté. Une fenêtre flottante reste où tu la poses. Le compagnon calcule les places possibles d'après les règles de GlazeWM (`src/shared/tiling.js`), puis lui demande celle que tu as choisie (`src/fond/drop.js`). Il n'écoute la souris que tant que la touche est tenue, jamais pendant un jeu. Se désactive à l'étape Fenêtres.
 
 **Écran OLED.** En option, la barre se décale d'un pixel par minute et s'éteint après 5 minutes sans clavier ni souris.
 

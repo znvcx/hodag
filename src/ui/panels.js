@@ -98,7 +98,7 @@ export const fenetres = () => [
     segment('windows.layout', 'Disposition', [['row', 'Une ligne'], ['grid', 'Deux lignes']], { hint: config.windows.layout === 'grid'
       ? 'À partir de trois fenêtres, elles se rangent par deux, l’une au-dessus de l’autre. Quatre fenêtres font une grille de deux sur deux. Tu peux toujours les déplacer à la main.'
       : 'Chaque nouvelle fenêtre se met à côté des autres. Si tu en ouvres beaucoup, choisis deux lignes : elles resteront plus larges.' }),
-    toggle('windows.drag', 'Déplacer les fenêtres à la souris', `Garde ${MODS[config.mod]} enfoncé, clique n’importe où dans une fenêtre et tire-la : elle se range là où tu la lâches.`),
+    toggle('windows.drag', 'Déplacer les fenêtres à la souris', `Garde ${MODS[config.mod]} enfoncé, clique n’importe où dans une fenêtre et tire-la : les autres s’écartent et une zone colorée montre où elle va se ranger.`),
     slider('windows.gap', 'Écart entre les fenêtres', 0, 60, ' px'),
     slider('windows.outer', 'Écart avec le bord de l’écran', 0, 80, ' px'),
     segment('windows.corners', 'Coins', [['rounded', 'Ronds'], ['small_rounded', 'Adoucis'], ['square', 'Carrés']]),

@@ -7,14 +7,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson, wait } from '../engine/files.js';
 import { hodagPaths, resolveEnv } from '../engine/paths.js';
-import { needsCompanion, normalize, wallpaperFor } from '../shared/model.js';
+import { needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { openWindow } from '../window.js';
 import { alive, covered, embed, front, ghost, handleOf, mouseApi, opaque, setAlpha } from './desktop.js';
 import { WindowDrag } from './drag.js';
+import { DropPlanner } from './drop.js';
 import { GameController } from './game-controller.js';
 import { followWorkspaces } from './glazewm.js';
 import { Oled } from './oled.js';
 import { exposed, paceFor } from './view.js';
+import { Zone } from './zone.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const paths = hodagPaths(resolveEnv().root);
@@ -150,7 +152,12 @@ function follow() {
 const oled = new Oled();
 const games = new GameController({ paths, getConfig: () => scene.config, onNote: note });
 
+const planner = new DropPlanner({
+  ask: (text) => follower?.ask(text) ?? Promise.resolve({ success: false }), gap: () => scene.config.windows.gap, rectOf: mouseApi.rectOf, place: mouseApi.place,
+});
+const zone = new Zone(() => ({ color: resolvePalette(scene.config).accent, corners: scene.config.windows.corners }));
 const drag = new WindowDrag({
+  planner, zone, onError: (e) => note(e.stack || e.message),
   api: mouseApi, mods: () => scene.config.mod.split('+'), owns: (h) => owned.has(h), onHold: (on) => follower?.hold(on),
   ready: () => !leaving && !locked && !games.on && scene.config.windows.tiling && scene.config.windows.drag,
 });

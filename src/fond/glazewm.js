@@ -79,7 +79,7 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
     };
   };
 
-  /** Pendant un déplacement à la souris, la fenêtre est détachée un instant : ce n'est pas un départ. */
+  /** Pendant un déplacement à la souris, GlazeWM reçoit plusieurs demandes à la suite : on ne range rien entre deux. */
   const hold = async (on) => {
     if (!on) await arranger.accept();
     held = on;
@@ -87,5 +87,5 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
   };
 
   connect();
-  return { refresh, hold, stop: () => { stopped = true; socket?.close(); } };
+  return { refresh, hold, ask, stop: () => { stopped = true; socket?.close(); } };
 }

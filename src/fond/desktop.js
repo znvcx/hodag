@@ -34,9 +34,9 @@ export const alive = (h) => IsWindow(h);
 
 export function setAlpha(h, a) { SetLayeredWindowAttributes(h, 0, Math.round(Math.min(1, Math.max(0, a)) * 255), 2); }
 
-/** Avant l'affichage : transparente, sans activation, absente de la barre des tâches. */
-export function ghost(h) {
-  SetWindowLongPtrW(h, -20, Number(GetWindowLongPtrW(h, -20)) | 0x80000 | 0x8000000 | 0x80);
+/** Avant l'affichage : transparente, sans activation, absente de la barre des tâches. `through` : les clics passent au travers. */
+export function ghost(h, through = false) {
+  SetWindowLongPtrW(h, -20, Number(GetWindowLongPtrW(h, -20)) | 0x80000 | 0x8000000 | 0x80 | (through ? 0x20 : 0));
   setAlpha(h, 0);
 }
 
@@ -144,6 +144,22 @@ export function barWindows() {
 /** Déplace sans redimensionner, ni activer, ni changer l'ordre des fenêtres. */
 export const moveTo = (h, x, y) => SetWindowPos(h, 0, x, y, 0, 0, 0x4000 | NOACTIVATE | 0x5);
 
+/** Déplace et redimensionne, sans activer ni changer l'ordre des fenêtres. */
+const place = (h, { x, y, width, height }) => SetWindowPos(h, 0, x, y, width, height, 0x4000 | NOACTIVATE | 0x4);
+
+// ------------------------------------------------- la zone de destination (zone.js)
+
+/** Affiche au-dessus de tout, sans prendre la main. */
+export const float = (h, { x, y, width, height }) => SetWindowPos(h, -1, x, y, width, height, NOACTIVATE | 0x40);
+export const hide = (h) => SetWindowPos(h, 0, 0, 0, 0, 0, NOACTIVATE | 0x80 | 0x7);
+const setFrame = dwm.func('DwmSetWindowAttribute', 'int', ['intptr', 'uint32', koffi.pointer('uint32'), 'uint32']);
+/** Les coins et le bord, comme les fenêtres du rice. Sans effet avant Windows 11. */
+export function dress(h, color, corners) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  setFrame(h, 33, [{ square: 1, rounded: 2, small_rounded: 3 }[corners] ?? 2], 4);
+  setFrame(h, 34, [r | (g << 8) | (b << 16)], 4);
+}
+
 // ------------------------------------------------ déplacer à la souris (drag.js)
 
 koffi.struct('RIZ_POINT', { x: 'int', y: 'int' });
@@ -159,7 +175,6 @@ const GetAncestor = f('intptr GetAncestor(intptr h, uint32 what)');
 const GetCursorPos = f('bool GetCursorPos(_Out_ RIZ_POINT *p)');
 const IsZoomed = f('bool IsZoomed(intptr h)');
 const SetForegroundWindow = f('bool SetForegroundWindow(intptr h)');
-const NotifyWinEvent = f('void NotifyWinEvent(uint32 event, intptr h, int object, int child)');
 const keybd_event = f('void keybd_event(uint8 vk, uint8 scan, uint32 flags, uintptr extra)');
 
 const pressed = (vk) => (GetAsyncKeyState(vk) & 0x8000) !== 0;
@@ -168,7 +183,7 @@ const [SHIFT, CTRL, LCTRL, LALT, RALT, LWIN, RWIN] = [0x10, 0x11, 0xa2, 0xa4, 0x
 const calm = () => { keybd_event(0xe8, 0, 0, 0); keybd_event(0xe8, 0, 2, 0); };
 
 export const mouseApi = {
-  rectOf, moveTo, calm,
+  rectOf, moveTo, place, calm,
   /** Exactement ces touches, et pas une de plus. AltGr vaut Ctrl + Alt : seules les touches de gauche comptent alors. */
   holds: (mods) => pressed(LALT) && !pressed(RALT) && !pressed(SHIFT) && (mods.includes('ctrl') ? pressed(LCTRL) : !pressed(CTRL)) && (mods.includes('lwin') ? pressed(LWIN) : !pressed(LWIN) && !pressed(RWIN)),
   hookMouse(onMouse) {
@@ -189,6 +204,4 @@ export const mouseApi = {
   cursor: () => { const p = {}; GetCursorPos(p); return p; },
   /** Windows ne laisse passer devant que le programme qui vient de recevoir une touche : `calm` en est une. */
   activate: (h) => { calm(); SetForegroundWindow(h); },
-  /** Les événements que Windows émet quand on tire une fenêtre par sa barre de titre. */
-  announce: (h, start) => NotifyWinEvent(start ? 0xa : 0xb, h, 0, 0),
 };

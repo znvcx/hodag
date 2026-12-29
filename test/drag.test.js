@@ -12,28 +12,55 @@ const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 function desk() {
   const log = [];
-  const w = { log, held: true, hooked: 0, at: { x: 0, y: 0 }, big: false, ready: true };
+  const w = { log, held: true, hooked: 0, at: { x: 0, y: 0 }, big: false, ready: true, plan: {} };
   w.drag = new WindowDrag({
     api: {
       holds: () => w.held, hookMouse: () => { w.hooked++; return () => { w.hooked--; }; }, windowAt: (x) => (x < 500 ? 7 : 8), isMaximized: () => w.big,
       rectOf: () => ({ left: 100, top: 50 }), cursor: () => w.at, activate: (h) => log.push(`devant ${h}`), calm: () => {},
-      moveTo: (h, x, y) => log.push(`${h} en ${x},${y}`), announce: (h, start) => log.push(start ? 'début' : 'fin'),
+      moveTo: (h, x, y) => log.push(`${h} en ${x},${y}`),
     },
+    planner: {
+      begin: async () => w.plan, show: (_p, spot) => log.push(`place pour ${spot.key}`), finish: async (_p, spot) => { log.push(`ranger ${spot.key}`); },
+      aim: (_p, at) => ({ key: at.x < 280 ? 'gauche' : 'droite', rect: at.x < 280 ? 'zone gauche' : 'zone droite' }),
+    },
+    zone: { show: (r) => log.push(r), hide: () => log.push('zone cachée') },
     ready: () => w.ready, mods: () => ['alt'], owns: (h) => h === 7, onHold: (on) => log.push(on ? 'retenir' : 'rendre'),
   });
   return w;
 }
 
-test('tirer une fenêtre l’amène sous la souris, puis la confie à GlazeWM', async () => {
+test('tirer une fenêtre l’amène sous la souris, montre la destination, puis l’y range', async () => {
   const w = desk();
   assert.equal(w.drag.mouse(DOWN, 200, 200), true, 'l’application ne reçoit pas le clic');
   w.at = { x: 260, y: 230 };
-  await pause(30);
+  await pause(40);
+  assert.ok(w.log.includes('zone gauche'), 'la destination se voit pendant le geste');
   w.at = { x: 300, y: 240 };
   assert.equal(w.drag.mouse(UP, 300, 240), true);
   await pause(400);
-  assert.deepEqual([w.log[0], w.log[1], w.log[2]], ['devant 7', 'retenir', 'début']);
-  assert.deepEqual(w.log.slice(-3), ['7 en 200,90', 'fin', 'rendre']);
+  assert.deepEqual(w.log.slice(0, 2), ['devant 7', 'retenir']);
+  assert.deepEqual(w.log.slice(-6), ['7 en 200,90', 'place pour droite', 'zone droite', 'ranger droite', 'zone cachée', 'rendre']);
+});
+
+test('lâchée avant que GlazeWM ait répondu, la fenêtre se range quand même', async () => {
+  const w = desk();
+  w.drag.mouse(DOWN, 200, 200);
+  w.at = { x: 300, y: 240 };
+  w.drag.mouse(UP, 300, 240);
+  await pause(50);
+  assert.ok(w.log.includes('ranger droite'));
+});
+
+test('si GlazeWM ne répond pas, la fenêtre revient à sa place ; une flottante reste où on la pose', async () => {
+  for (const [plan, last] of [[null, '7 en 100,50'], [{ free: true }, '7 en 200,90']]) {
+    const w = Object.assign(desk(), { plan });
+    w.drag.mouse(DOWN, 200, 200);
+    w.at = { x: 300, y: 240 };
+    await pause(30);
+    w.drag.mouse(UP, 300, 240);
+    await pause(50);
+    assert.deepEqual(w.log.slice(-3), [last, 'zone cachée', 'rendre']);
+  }
 });
 
 test('un simple clic passe la fenêtre devant, sans la bouger', async () => {
@@ -44,7 +71,7 @@ test('un simple clic passe la fenêtre devant, sans la bouger', async () => {
   await pause(20);
   w.drag.mouse(UP, 202, 201);
   await pause(80);
-  assert.deepEqual(w.log, ['devant 7']);
+  assert.deepEqual(w.log, ['devant 7', 'zone cachée']);
 });
 
 test('tout le reste garde son clic', () => {
