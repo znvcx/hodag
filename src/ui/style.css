@@ -120,8 +120,9 @@ input[type=color]::-webkit-color-swatch { border: 1px solid var(--raised); borde
 .logos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .logo { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-width: 76px; padding: 8px 4px 6px; border-radius: var(--rs); background: var(--bg); box-shadow: inset 0 0 0 1px var(--raised); text-align: center; }
 .logo:hover { box-shadow: inset 0 0 0 1px var(--dim); } .logo[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--main); }
-.logo span { height: 54px; display: grid; place-items: center; white-space: pre; font: 5px/1.25 var(--mono); }
-.logo span canvas { width: auto !important; height: 52px !important; max-width: 68px; object-fit: contain; }
+.logo > span { height: 54px; display: grid; place-items: center; white-space: pre; font: 5px/1.25 var(--mono); }
+.logo > span canvas { width: auto !important; height: 52px !important; max-width: 68px; object-fit: contain; }
+.logos.wide { grid-template-columns: repeat(3, 1fr); } .wide .logo > span { height: 88px; font-weight: 700; }
 .logo small { font-size: 12px; line-height: 1.2; color: var(--dim); }
 .mosaic { display: block; image-rendering: pixelated; }
 

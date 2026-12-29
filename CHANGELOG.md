@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Ton terminal peut s'ouvrir sur 47 nouveaux dessins en ASCII art : fusée, hibou, cassette, château, sphère, flamme…
+
 ## Version 1.8.1 (2026-12-29)
 
 - Tu as maintenant plus de cent thèmes de couleurs, sombres ou clairs : des classiques comme Kanagawa, One Dark ou Solarized, et de nouveaux thèmes doux créés pour Hodag.

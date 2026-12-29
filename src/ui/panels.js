@@ -1,7 +1,7 @@
 // Le contenu des étapes de composition, de l'ambiance au terminal.
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight } from '../shared/color.js';
-import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
+import { LOGOS, LOGO_GROUPS, logo } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
@@ -140,13 +140,15 @@ export const barre = () => {
   ];
 };
 
+/** Un dessin en caractères réduit pour tenir dans sa vignette. */
+const fit = (id) => { const l = id === 'image' ? {} : logo({ logo: id }, palette); return l.lines ? Math.min(6, 84 / (l.h * 1.25), 120 / (l.w * 0.6)) : 5; };
 const logoCard = (id, name, onclick = () => set({ terminal: { logo: id } })) => h('button', { class: 'logo', title: name, ariaPressed: String(config.terminal.logo === id), onclick },
-  h('span', {}, id === 'image' && !config.terminal.mosaic ? h('i', { class: 'g' }, '\uf03e') : logoView({ ...config.terminal, logo: id }, palette)), h('small', {}, name));
+  h('span', { style: { fontSize: `${fit(id)}px` } }, id === 'image' && !config.terminal.mosaic ? h('i', { class: 'g' }, '\uf03e') : logoView({ ...config.terminal, logo: id }, palette)), h('small', {}, name));
 
 const logoPicker = () => [
   h('div', { class: 'lab' }, 'Dessin'),
   scroller('logos', 'logolist', [
-    ...Object.entries(LOGO_GROUPS).flatMap(([group, title]) => [h('h3', {}, title), h('div', { class: 'logos' }, Object.entries(LOGOS).filter(([, l]) => l.group === group).map(([id, l]) => logoCard(id, l.name)))]),
+    ...Object.entries(LOGO_GROUPS).flatMap(([group, title]) => [h('h3', {}, title), h('div', { class: `logos${['texte', 'relief'].includes(group) ? ' wide' : ''}` }, Object.entries(LOGOS).filter(([, l]) => l.group === group).map(([id, l]) => logoCard(id, l.name)))]),
   ]),
   h('div', { class: 'row', style: { margin: '10px 0 22px' } },
     config.terminal.mosaic && logoCard('image', 'Mon image'),

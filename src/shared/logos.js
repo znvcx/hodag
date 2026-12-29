@@ -1,5 +1,6 @@
 // Les dessins affichés à l'ouverture du terminal. Trois sortes : des caractères, des pixels posés à la main, des scènes calculées.
 // Tous prennent les couleurs de la palette. Deux pixels tiennent dans un caractère : « ▀ » a une couleur de texte et une de fond.
+import { ASCII, drawAscii } from './ascii.js';
 import { isLight, mix } from './color.js';
 
 /** Chaque lettre est une couleur de la palette ; en majuscule, la même en plus sombre. */
@@ -287,9 +288,10 @@ export const LOGOS = {
     .pwpppppppPpppp. ppppppPpwpppppPp PpppwppppppPppp. .PppnpPppnppPP..
     ...PnnPPnnPP.... ..p..nnnn....p.. ......nnN....... ..p...nnN.p.....
     .p....nnN....... .....nnnN..p.... ..ggggnnNggggg.. .GGGGGGGGGGGGGG.`),
+  ...ASCII,
 };
 
-export const LOGO_GROUPS = { pixels: 'Pixels', scenes: 'Paysages et espace', texte: 'Caractères' };
+export const LOGO_GROUPS = { pixels: 'Pixels', scenes: 'Paysages et espace', texte: 'ASCII art', relief: 'ASCII en relief' };
 
 /** Une image rapportée par l'utilisateur, réduite à quelques pixels : 6 chiffres par pixel, ou 6 points si rien. */
 const MAX_MOSAIC = 40;
@@ -300,12 +302,12 @@ export function cleanMosaic(o) {
 }
 
 /**
- * Le dessin choisi, prêt à peindre : { w, h, px } en pixels (couleur ou null), ou { w, h, lines } en caractères.
+ * Le dessin choisi, prêt à peindre : { w, h, px } en pixels (couleur ou null), ou { w, h, lines, tint } en caractères.
  */
 export function logo({ logo: id, mosaic }, p) {
   if (id === 'image' && mosaic) return { w: mosaic.w, h: mosaic.h, px: Array.from({ length: mosaic.w * mosaic.h }, (_, i) => { const c = mosaic.data.slice(i * 6, i * 6 + 6); return c[0] === '.' ? null : `#${c}`; }) };
   const l = LOGOS[id] || LOGOS.bowl;
-  if (l.art) return { w: Math.max(...l.art.map((x) => x.length)), h: l.art.length, lines: l.art };
+  if (l.art || l.shade) return drawAscii(l, p);
   if (l.rows) {
     const ink = inks(p);
     return { w: l.rows[0].length, h: l.rows.length, px: l.rows.flatMap((r) => [...r].map((k) => ink[k] || null)) };

@@ -1,5 +1,6 @@
 // Windows Terminal, l'invite PowerShell, fastfetch et btop.
 import { inkOn, isLight, mix, toRgb } from '../../shared/color.js';
+import { runs } from '../../shared/ascii.js';
 import { logo } from '../../shared/logos.js';
 import { FONTS, normalize, resolvePalette } from '../../shared/model.js';
 import { APP, APP_DIR, PROFILE, PROFILE_MONITOR } from './names.js';
@@ -105,7 +106,7 @@ export function logoFile(config) {
   const l = logo(c.terminal, p);
   const esc = (code) => `\x1b[${code}m`;
   const ink = (h, on = 38) => `${on};2;${toRgb(h).join(';')}`;
-  if (l.lines) return l.lines.map((x) => `${esc(ink(p.main))}${x}${esc(0)}\n`).join('');
+  if (l.lines) return l.lines.map((x, y) => `${runs(x, l.tint[y]).map(([s, col]) => `${esc(ink(col))}${s}`).join('')}${esc(0)}\n`).join('');
   const cell = (up, down) => {
     if (!up && !down) return `${esc(0)} `;
     if (!up || !down) return `${esc(`0;${ink(up || down)}`)}${up ? '▀' : '▄'}`; // l'autre moitié laisse voir le terminal

@@ -37,3 +37,14 @@ test('une image personnelle devient une mosaïque, et rien d’autre', () => {
     assert.deepEqual([n.logo, n.mosaic], ['bowl', null]);
   }
 });
+
+test('l’ASCII art n’emploie que des caractères simples, chacun avec sa couleur', () => {
+  const p = resolvePalette(normalize({}));
+  const ascii = Object.entries(LOGOS).filter(([, l]) => l.art || l.shade);
+  assert.ok(ascii.length >= 45);
+  for (const [id] of ascii) {
+    const d = logo({ logo: id }, p);
+    assert.ok(d.w <= 34 && d.h <= 17, `${id} : ${d.w} × ${d.h}`);
+    assert.ok(d.lines.every((x, y) => /^[ -~]*$/.test(x) && d.tint[y].length === x.length && d.tint[y].every(isHex)), id);
+  }
+});

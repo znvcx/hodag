@@ -1,11 +1,12 @@
 // Le dessin du terminal, dans l'aperçu et dans la liste où on le choisit.
+import { runs } from '../shared/ascii.js';
 import { logo } from '../shared/logos.js';
 import { h } from './dom.js';
 
 /** En pixels, une toile étirée à la taille d'un vrai terminal : une colonne par pixel, une ligne pour deux. */
 export function logoView(choice, p) {
   const l = logo(choice, p);
-  if (l.lines) return h('div', { style: { color: p.main } }, l.lines.join('\n'));
+  if (l.lines) return h('div', {}, l.lines.map((s, y) => [runs(s, l.tint[y]).map(([t, color]) => h('span', { style: { color } }, t)), '\n']));
   const c = h('canvas', { width: l.w, height: l.h, class: 'mosaic', style: { width: `${l.w}ch`, height: `${l.h / 2}lh` } });
   const ctx = c.getContext('2d');
   l.px.forEach((ink, i) => { if (ink) { ctx.fillStyle = ink; ctx.fillRect(i % l.w, Math.floor(i / l.w), 1, 1); } });
