@@ -2,33 +2,85 @@
 
 [![Tests](https://github.com/znvcx/hodag/actions/workflows/tests.yml/badge.svg)](https://github.com/znvcx/hodag/actions/workflows/tests.yml) [![Dernière version](https://img.shields.io/github/v/release/znvcx/hodag?label=version)](https://github.com/znvcx/hodag/releases/latest)
 
-Transforme un bureau Windows 11 en « rice » : fenêtres rangées en mosaïque, barre sur mesure, terminal décoré, fond animé à tes couleurs. Tout se choisit avec un aperçu en direct, sans ouvrir un fichier de configuration.
+**Ton bureau Windows 11, méconnaissable en quelques clics.** Des fenêtres qui se rangent toutes seules, une barre à ton goût, un fond animé, et les mêmes couleurs partout. Tu choisis en images, tu vois le résultat avant de l'appliquer, et un bouton remet ton bureau d'avant.
+
+![Un même bureau, découpé en cinq ambiances : ville sous la pluie, soleil synthwave, rizières, courants orange et carte claire](docs/hodag.webp)
+
+### [Télécharger Hodag pour Windows 11](https://github.com/znvcx/hodag/releases/latest/download/Hodag-installation.exe)
+
+Gratuit, libre, sans compte ni droits administrateur. Il existe aussi une [version portable](https://github.com/znvcx/hodag/releases/latest/download/Hodag-portable.exe), sans installation.
 
 *A guided app that turns a Windows 11 desktop into a full rice (GlazeWM, YASB, Windows Terminal, animated wallpapers) with a live preview. No config files, no admin rights, one-click undo. The interface is in French.*
 
-![Quatre des trente fonds animés](docs/fonds.gif)
+## De quoi ton bureau peut avoir l'air
 
-| Dix ambiances complètes | Une barre à composer |
+| | |
 | --- | --- |
-| ![Choix d'une ambiance, avec aperçu](docs/ambiances.png) | ![Réglage de la barre, avec aperçu](docs/barre.png) |
+| ![Soleil synthwave, barre en blocs de couleur](docs/bureau-arcade.webp) | ![Galaxie en spirale, barre en îlots](docs/bureau-galaxie.webp) |
+| ![Planète à anneaux rouges sur fond noir](docs/bureau-vide.webp) | ![Pluie de pétales, barre en pilules](docs/bureau-petales.webp) |
+| ![Ville sous la pluie, la nuit](docs/bureau-averse.webp) | ![Montagnes dans la brume, barre en bas](docs/bureau-refuge.webp) |
 
-## Installer
+Ces images viennent de l'aperçu de l'application, avec des données d'exemple. L'aperçu suit les mêmes tailles, les mêmes couleurs et les mêmes règles que le bureau installé.
 
-Il faut Windows 11. Télécharge `Hodag-installation.exe` (ou `Hodag-portable.exe`, sans installation) depuis la [dernière version](https://github.com/znvcx/hodag/releases/latest). Windows peut afficher « éditeur inconnu », car l'application n'est pas signée : clique sur « Informations complémentaires », puis « Exécuter quand même ».
+Un bureau entièrement personnalisé s'appelle un « rice ». D'habitude, il demande des heures et des fichiers de réglages obscurs. Avec Hodag, tu pars d'une des dix ambiances et tu changes ce que tu veux. En panne d'idées ? « Surprends-moi » en tire une au hasard.
 
-La colonne « Composer », à gauche, avance en sept étapes : ambiance, couleurs, fond, fenêtres, barre, terminal, installation. Elle reste là partout : un clic sur un numéro ouvre l'étape. En haut, les autres pages : « Mon bureau », « Raccourcis », « Nouveautés » et « À propos ». Rien ne change sur le PC avant « Appliquer à mon PC ».
+## Ce que tu peux faire
 
-**Pour tout changer ensuite :** le bouton « Configurer » de la barre, ou `Alt + Maj + C`, rouvre l'assistant. Les nouveaux réglages s'appliquent sans redémarrer la mosaïque : tes fenêtres restent où elles sont.
+### Partir d'un bureau complet
 
-**Mises à jour :** à l'ouverture, l'application demande à GitHub s'il existe une version plus récente (rien d'autre n'est envoyé) et propose de l'installer. Le téléchargement est vérifié par son empreinte SHA-256, l'installation se fait sans fenêtre, puis l'application se rouvre. « Plus tard » laisse un bouton en haut de la fenêtre.
+![L'étape Ambiance, avec l'aperçu du bureau à droite](docs/etape-ambiance.webp)
 
-**Garder plusieurs styles :** chaque style appliqué est enregistré tout seul dans « Mon bureau », sous un nom au hasard que tu peux changer, et `Alt + Maj + N` passe au suivant. « Supprimer les anciens » fait le ménage en une fois, sans toucher au style en place ni à ceux que tu as nommés. Tes touches, tes règles et tes options de Windows ne changent pas.
+Dix ambiances prêtes à l'emploi, puis sept étapes numérotées : ambiance, couleurs, fond, fenêtres, barre, terminal, installation. L'aperçu réagit à chaque choix. Rien ne change sur ton PC avant « Appliquer à mon PC ».
 
-**Si quelque chose ne marche plus :** « Mon bureau » montre ce qui ne va pas, et « Réparer » le remet en route.
+### Choisir tes couleurs, ou les prendre dans une image
 
-**Si tu es perdu :** `Alt + Maj + E` arrête tout. Le bouton « Tout annuler » remet le bureau d'avant.
+![L'étape Couleurs, avec un thème japonais](docs/etape-couleurs.webp)
 
-**Températures dans la barre :** si [HWCTRL](https://github.com/znvcx/HWCTRL) est présent sur le PC, l'étape Barre propose d'afficher la température du processeur et de la carte graphique à côté de leur utilisation. Hodag ne les lit pas lui-même, car il faut des droits administrateur ; si HWCTRL est fermé, un tiret les remplace.
+- Plus de cent thèmes, sombres ou clairs : Catppuccin, Tokyo Night, Gruvbox, Nord, Kanagawa, et d'autres créés pour Hodag.
+- Chaque couleur se change d'un clic, sans toucher aux autres.
+- Donne une photo : Hodag en tire plusieurs thèmes, faits de ses vraies teintes.
+- Le thème s'applique d'un coup au fond, à la barre, au terminal, aux bordures et à Windows.
+
+### Animer ton fond d'écran
+
+![Les trente fonds de Hodag](docs/fonds.webp)
+
+Trente fonds dessinés à la taille de ton écran et avec tes couleurs : dunes, aurore, galaxie, lucioles, fond marin, vitrail… Tous bougent. Tu peux aussi garder ta propre image.
+
+![Quatre fonds en mouvement](docs/fonds.gif)
+
+Le fond ménage ton PC : il s'arrête quand tes fenêtres le cachent, pendant un jeu, quand la session est verrouillée ou sur batterie.
+
+### Laisser tes fenêtres se ranger
+
+- Chaque nouvelle fenêtre prend sa place à côté des autres, sur une ou deux lignes.
+- Neuf bureaux, accessibles avec `Alt + 1` à `Alt + 9`.
+- `Alt` et la souris suffisent pour déplacer une fenêtre : les autres s'écartent, et une zone colorée montre où elle ira.
+- Des règles par application : toujours détachée, toujours sur le bureau 3, laissée tranquille…
+- Tu préfères tes fenêtres classiques ? Désactive le rangement et garde seulement le décor.
+
+### Composer ta barre
+
+![L'étape Barre, avec une barre en pilules en bas de l'écran](docs/etape-barre.webp)
+
+Cinq formes et 25 éléments à glisser où tu veux : bureaux, applis ouvertes, musique, visualiseur, météo, volume, micro, Wi-Fi, Bluetooth, notifications, minuteur, tâches, processeur, mémoire, carte graphique, réseau, batterie… Tu règles sa place, sa couleur et sa transparence. Un deuxième écran peut avoir sa propre barre et son propre fond.
+
+### Décorer ton terminal
+
+![L'étape Terminal, avec un trou noir en pixels](docs/etape-terminal.webp)
+
+Le terminal s'ouvre sur une fiche de ton PC et un dessin à choisir parmi 81 : renard, planète, torii, fusée, manette… ou sur ta propre image, changée en mosaïque de pixels. Ajoute la transparence, ou l'effet écran cathodique.
+
+### Changer d'avis
+
+- **Plusieurs styles :** chaque style appliqué est enregistré tout seul dans « Mon bureau », et `Alt + Maj + N` passe au suivant. Tes touches, tes règles et tes options de Windows ne changent pas. « Supprimer les anciens » fait le ménage en une fois, sans toucher au style en place ni à ceux que tu as nommés.
+- **Annuler le dernier changement** remet ton bureau précédent.
+- **Tout annuler** remet Windows comme avant Hodag. Ton bureau d'origine est sauvegardé avant la première modification.
+- **Partager :** exporte ton style dans un fichier `.riz`, ou ouvre celui d'un ami.
+
+### Jouer tranquille
+
+Quand un jeu passe en plein écran, les raccourcis, la barre et le fond se mettent en pause. Tout revient quand tu en sors. Pour un écran OLED, la barre peut se décaler peu à peu et s'éteindre en ton absence.
 
 ## La barre magique
 
@@ -46,16 +98,34 @@ Avec un préfixe et une espace : `/` cherche un fichier, `!` ferme un programme,
 
 ## Les raccourcis
 
-![L'aide-mémoire des raccourcis](docs/raccourcis.png)
+![L'aide-mémoire des raccourcis](docs/raccourcis.webp)
 
 `Alt + F1`, ou le bouton clavier de la barre, affiche l'aide-mémoire. Le même geste, `Échap` ou un clic à côté le referme.
 
-Toutes les touches se changent dans l'onglet « Raccourcis » :
+Toutes les touches se changent dans la page « Raccourcis » :
 
 - **la touche principale**, qui emmène tous les raccourcis d'un coup : `Alt`, `Ctrl + Alt` (les touches de gauche, AltGr continue d'écrire) ou `Windows + Alt` ;
 - **chaque raccourci**, d'un clic, puis en appuyant sur les nouvelles touches. Deux raccourcis ne peuvent pas partager les mêmes.
 
 Les touches citées dans cette page sont celles d'origine.
+
+## Installer
+
+1. Télécharge [Hodag-installation.exe](https://github.com/znvcx/hodag/releases/latest/download/Hodag-installation.exe). Il faut Windows 11.
+2. Lance-le. Windows peut afficher « éditeur inconnu », car l'application n'est pas signée : clique sur « Informations complémentaires », puis « Exécuter quand même ». Les empreintes SHA-256 sont dans les [notes de version](https://github.com/znvcx/hodag/releases/latest).
+3. Choisis une ambiance, change ce que tu veux, puis « Appliquer à mon PC » à la dernière étape.
+
+**Pour tout changer ensuite :** le bouton « Configurer » de la barre, ou `Alt + Maj + C`, rouvre Hodag. Les nouveaux réglages s'appliquent sans déranger tes fenêtres.
+
+**Mises à jour :** à l'ouverture, l'application demande à GitHub s'il existe une version plus récente (rien d'autre n'est envoyé) et propose de l'installer. Le téléchargement est vérifié par son empreinte SHA-256.
+
+**Si quelque chose ne marche plus :** « Mon bureau » montre ce qui ne va pas, et « Réparer » le remet en route.
+
+**Si tu es perdu :** `Alt + Maj + E` arrête tout et te rend des fenêtres normales. « Tout annuler » remet le bureau d'avant.
+
+**Tes données :** ni compte, ni publicité, ni statistiques. La météo et la recherche web passent par leurs propres services, seulement si tu t'en sers.
+
+**Températures dans la barre :** si [HWCTRL](https://github.com/znvcx/HWCTRL) est présent sur le PC, l'étape Barre propose d'afficher la température du processeur et de la carte graphique à côté de leur utilisation. Hodag ne les lit pas lui-même, car il faut des droits administrateur ; si HWCTRL est fermé, un tiret les remplace.
 
 ## Ce que l'application installe
 
