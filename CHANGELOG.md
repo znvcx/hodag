@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.8.4 (2026-12-29)
 
 - Ta barre est plus nette : ses icônes ont toutes le même trait et une taille adaptée à la hauteur, elles restent sobres (ou colorées, si tu préfères), et en pilules les éléments voisins d'une même famille partagent la même bulle.
 
