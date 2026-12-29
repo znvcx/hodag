@@ -33,5 +33,5 @@
     "npm test",
     "npm test:*"
   ],
-  "branch": "v1.7"
+  "branch": "main"
 }
