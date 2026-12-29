@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.7.2 (2026-12-29)
 
 - Tes terminaux se rangent de nouveau à côté de tes autres fenêtres, au lieu de flotter par-dessus.
 - Ton navigateur s’ouvre maintenant à sa place sous la barre, au lieu de la recouvrir.
