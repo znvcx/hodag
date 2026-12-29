@@ -142,7 +142,7 @@ function resolveProviderBin() {
 function codexArgs(readOnly) {
   const [model, effort = EFFORT] = MODEL.split(':');
   return ['exec', '--json', '--ephemeral', '--sandbox', readOnly ? 'read-only' : 'workspace-write', '--model', model,
-    '-c', `model_reasoning_effort=${effort}`, '-c', 'approval_policy=never', '-'];
+    '--effort', effort, '-c', 'approval_policy=never', '-'];
 }
 
 // Claude Code ignore les réglages d'un dossier qu'il n'a pas approuvé (.claude/settings.json) : on le signale avant de lancer.
@@ -730,7 +730,7 @@ function ghOrThrow(ghArgs) {
 }
 
 function readPendingFindings() {
-  let text;
+  let text = '';
   try {
     text = fs.readFileSync(PENDING_FILE, 'utf8');
   } catch {
@@ -747,7 +747,7 @@ function readPendingFindings() {
 // Reprend les constats déjà consignés dans constats.md (passages antérieurs) et les publie en issues.
 // constats.md n'est supprimé qu'une fois la publication terminée ; les blocs en échec restent dans le fichier en attente.
 function importFindings() {
-  let legacy;
+  let legacy = '';
   try {
     legacy = fs.readFileSync(LEGACY_FILE, 'utf8');
   } catch {
@@ -1552,7 +1552,17 @@ ${failOutput}`);
             const email = { claude: 'noreply@anthropic.com', agy: 'noreply@antigravity.google', codex: 'noreply@openai.com' }[PROVIDER];
             const coAuthor = `${PROVIDER_NAMES[PROVIDER]} (${MODEL}) <${email}>`;
             const message = `${subject}\n\n${body ? `${body}\n\n` : ''}${task.issue ? `Fixes #${task.issue}\n\n` : ''}Sous-agent automatique : ${task.id}\n\nCo-Authored-By: ${coAuthor}`;
-            CHANGELOG?.update((releases) => CHANGELOG.addEntry(releases, note || 'Petites améliorations en coulisses.'));
+            if (CHANGELOG) {
+              const entry = note || 'Petites améliorations en coulisses.';
+              if (typeof CHANGELOG.update === 'function') {
+                CHANGELOG.update((releases) => CHANGELOG.addEntry(releases, entry));
+              } else {
+                const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'changelog.mjs'), entry], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
+                if (res.status !== 0) {
+                  throw new Error(`Mise à jour du changelog en échec : ${(res.stderr || res.stdout || '').trim()}`);
+                }
+              }
+            }
             git('add', '-A');
             if (git('diff', '--cached', '--name-only', '--', '.auto-improve').trim()) {
               git('reset', '-q', '--', '.auto-improve');
@@ -1561,7 +1571,7 @@ ${failOutput}`);
               git('commit', '-m', message);
             } catch (err) {
               if (!CHANGELOG && /changelog/i.test(err.message || '')) {
-                throw new Error(`${err.message}\n\nAstuce : ce projet exige un changelog à chaque commit. Passe "changelog": true dans scripts/auto-improve/config.json.`, { cause: err });
+                throw new Error(`${err.message}\n\nAstuce : ce projet exige un changelog à chaque commit. Passe "changelog": true dans scripts/auto-improve/config.json.`);
               }
               throw err;
             }
