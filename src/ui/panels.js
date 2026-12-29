@@ -1,0 +1,167 @@
+// Le contenu des étapes de composition, de l'ambiance au terminal.
+import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
+import { isHex, isLight } from '../shared/color.js';
+import { BAR_SHAPES, FONTS, GAUGES, LOGOS, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
+import { HUES, HUE_NAMES, PALETTES, derivePalette, paletteFromPixels } from '../shared/palettes.js';
+import { mainBarEditor, sideBarEditor } from './bar-editor.js';
+import { choice, further, picture, segment, slider, toggle } from './controls.js';
+import { ask, attempt, button, h, link, toast } from './dom.js';
+import { renderPanel } from './nav.js';
+import { rulesEditor } from './rules.js';
+import { lookAt, preview } from './stage.js';
+import { config, decode, dress, info, palette, set, useImage } from './state.js';
+
+export const ambiance = () => [
+  h('h1', {}, 'Choisis un point de départ'),
+  h('p', {}, 'Chaque ambiance est un bureau complet. Prends celle qui te plaît le plus : tu pourras tout changer ensuite, et rien n’est installé avant la dernière étape.'),
+  h('div', { class: 'cards' }, AMBIANCES.map((a) => {
+    const c = dress(fromAmbiance(a));
+    return h('button', { class: 'card', ariaPressed: String(JSON.stringify({ ...config, name: '' }) === JSON.stringify({ ...c, name: '' })), onclick: () => set(c, { replace: true }) },
+      picture(`amb-${a.id}`, c, resolvePalette(c)), h('b', {}, a.name), h('small', {}, a.note));
+  })),
+  h('p', { class: 'dim small', style: { marginTop: '22px' } }, 'Ce que tu fais là s’appelle du « ricing ». Pour chercher des idées, ', link('r/unixporn', () => riz.open('unixporn')), ' rassemble les bureaux les plus fous.'),
+];
+
+export const style = () => {
+  const custom = config.palette === 'custom';
+  const dots = (p) => h('span', { class: 'dots' }, [p.bg, p.raised, p.fg, ...HUES.map((k) => p[k])].map((c) => h('i', { style: { background: c } })));
+  return [
+    h('h1', {}, 'Donne-lui des couleurs'),
+    h('p', {}, 'La palette s’applique partout à la fois : fond, barre, terminal, bordures, et même Windows.'),
+    h('div', { class: 'choices pals' }, Object.entries(PALETTES).map(([id, p]) => h('button', { class: 'choice', ariaPressed: String(config.palette === id), onclick: () => set({ palette: id, accent: null }) }, h('b', {}, p.name), dots(p))),
+      h('button', { class: 'choice', ariaPressed: String(custom), onclick: () => set({ palette: 'custom', accent: null, custom: custom ? {} : { bg: palette.bg, fg: palette.fg, accent: palette.main } }) }, h('b', {}, 'La mienne'), dots(custom ? palette : derivePalette(config.custom)))),
+    custom && [h('h2', {}, 'Tes trois couleurs'), h('div', { class: 'mix3' }, [['bg', 'Fond'], ['fg', 'Texte'], ['accent', 'Accent']].map(([k, name]) => h('label', {}, h('input', { type: 'color', value: config.custom[k], oninput: (e) => isHex(e.target.value) && set({ custom: { [k]: e.target.value } }, { panel: false }), onchange: () => renderPanel() }), name))),
+      h('p', { class: 'dim small' }, 'Les autres teintes sont calculées. Si un texte devient illisible, il est corrigé tout seul.')],
+    h('div', { class: 'row', style: { marginTop: '12px' } }, button('Prendre les couleurs d’une image', fromImage)),
+    h('h2', {}, 'Couleur dominante'),
+    h('div', { class: 'hues' }, HUES.map((k) => h('button', { class: 'hue', title: HUE_NAMES[k], ariaLabel: HUE_NAMES[k], ariaPressed: String(palette.main === palette[k]), style: { background: palette[k] }, onclick: () => set({ accent: k }) }))),
+    h('h2', {}, 'Police de la barre et du terminal'),
+    h('div', { class: 'choices' }, Object.entries(FONTS).map(([id, f]) => choice(config.font === id, () => set({ font: id }), f.name, f.note, h('span', { style: { font: `400 17px '${f.mono}'` } }, '0O 1l => {riz}')))),
+  ];
+};
+
+const others = () => (info.displays.length > 2 ? 'Autres écrans' : 'Autre écran');
+/** Deux boutons : l'écran principal, ou les autres. */
+const which = (on) => h('div', { class: 'seg', role: 'group', ariaLabel: 'Écran à régler', style: { marginBottom: '16px' } },
+  [[false, 'Écran principal'], [true, others()]].map(([v, name]) => h('button', { ariaPressed: String(on === v), onclick: () => { lookAt(!v); renderPanel(); } }, name)));
+
+export const fond = () => {
+  const main = config.wallpaper;
+  const many = info.displays.length > 1;
+  const aside = many && !preview.display?.primary;
+  const w = aside && main.side ? { ...main, ...main.side } : main;
+  const paint = (patch) => set({ wallpaper: aside ? { side: patch } : patch });
+  const look = JSON.stringify(palette);
+  const shared = [
+    w.kind === 'image' && slider('wallpaper.tint', 'Teinter avec ma palette', 0, 100, ' %', { scale: 100, hint: 'À fond, n’importe quelle photo s’accorde au reste.' }),
+    !isLight(palette.bg) && toggle('wallpaper.deep', 'Noirs profonds', 'Fait pour les écrans OLED : le plus sombre devient un vrai noir, pixels éteints.'),
+    slider('wallpaper.dim', 'Atténuer', 0, 80, ' %', { scale: 100, hint: 'Utile si le fond distrait ou gêne la lecture.' }),
+  ].filter(Boolean);
+  return [
+    h('h1', {}, 'Dessine ton fond d’écran'),
+    h('p', {}, 'Ces fonds sont dessinés avec ta palette, à la taille exacte de chacun de tes écrans.'),
+    many && which(aside),
+    aside && h('button', { class: 'switch', role: 'switch', ariaChecked: String(!!main.side), onclick: () => set({ wallpaper: { side: main.side ? null : { kind: main.kind, seed: main.seed + 1, image: main.image } } }) }, h('span', {}, 'Un fond différent ici', h('small', {}, 'Sinon, le même que sur l’écran principal.')), h('i')),
+    aside && !main.side ? null : [
+    toggle('wallpaper.animate', 'Fond animé', 'Brume, pluie, étoiles, eau qui brille. Le décor glisse quand tu changes de bureau, et se met en pause pendant les jeux.'),
+    w.animate && slider('wallpaper.speed', 'Vitesse', 25, 200, ' %', { step: 25 }),
+    h('div', { class: 'cards three' }, Object.entries(WALLPAPERS).map(([kind, name]) => h('button', { class: 'card', ariaPressed: String(w.kind === kind), onclick: () => paint({ kind }) },
+      picture(`${kind}-${w.seed}-${look}`, { ...config, wallpaper: { kind, seed: w.seed, tint: 0, dim: 0 } }, palette, false), h('b', {}, name)))),
+    h('div', { class: 'row', style: { margin: '16px 0 22px' } },
+      w.kind !== 'image' && button('Redessiner autrement', () => paint({ seed: Math.floor(Math.random() * 99999) })),
+      button(w.kind === 'image' ? 'Changer d’image' : 'Utiliser mon image', () => ownImage(paint))),
+    ],
+    shared.length > 0 && [many && h('h2', {}, 'Pour tous les écrans'), shared],
+  ];
+};
+
+export const fenetres = () => [
+  h('h1', {}, 'Range tes fenêtres'),
+  h('p', {}, 'C’est ce qui change tout. Tu n’empiles plus les fenêtres : elles se partagent l’écran toutes seules, et tu les déplaces au clavier.'),
+  toggle('windows.tiling', 'Ranger les fenêtres automatiquement', 'Désactivé, tu gardes les fenêtres classiques et seulement le décor.'),
+  toggle('system.games', 'Mode jeu', 'Quand un jeu passe en plein écran, les raccourcis, la barre et le fond se mettent en pause. Tout revient quand tu en sors.'),
+  config.windows.tiling && [
+    slider('windows.gap', 'Écart entre les fenêtres', 0, 60, ' px'),
+    slider('windows.outer', 'Écart avec le bord de l’écran', 0, 80, ' px'),
+    segment('windows.corners', 'Coins', [['rounded', 'Ronds'], ['small_rounded', 'Adoucis'], ['square', 'Carrés']]),
+    toggle('windows.border', 'Entourer la fenêtre active', 'Un liseré coloré montre où tu écris.'),
+    rulesEditor(),
+    further(
+      slider('windows.opacity', 'Opacité des fenêtres en retrait', 50, 100, ' %', { hint: 'En dessous de 100 %, le fond se devine derrière elles.' }),
+      toggle('windows.follow', 'Activer la fenêtre sous la souris', 'Plus besoin de cliquer pour changer de fenêtre.'),
+      toggle('windows.hideTitle', 'Cacher les barres de titre', 'Très épuré, mais quelques applis s’affichent mal. À essayer en dernier.'),
+    ),
+  ],
+];
+
+export const barre = () => {
+  const b = config.bar;
+  return [
+    h('h1', {}, 'Compose ta barre'),
+    h('p', {}, 'Elle remplace la barre des tâches. Glisse les éléments d’une zone à l’autre, ou clique dessus.'),
+    toggle('bar.enabled', 'Afficher la barre'),
+    b.enabled && [
+      h('div', { class: 'choices', style: { marginBottom: '18px' } }, Object.entries(BAR_SHAPES).map(([id, s]) => choice(b.shape === id, () => set({ bar: { shape: id } }), s.name, s.note))),
+      segment('bar.position', 'Place', [['top', 'En haut'], ['bottom', 'En bas']]),
+      h('h2', {}, 'Éléments'),
+      mainBarEditor(),
+      info.displays.length > 1 && [
+        h('h2', {}, others()),
+        segment('bar.others', 'Barre', [['light', 'Allégée'], ['same', 'Identique'], ['own', 'Sur mesure'], ['none', 'Aucune']]),
+        b.others === 'own' && [segment('bar.side.position', 'Place', [['top', 'En haut'], ['bottom', 'En bas']]), sideBarEditor()],
+        b.others !== 'none' && link('Voir cet écran dans l’aperçu', () => lookAt(false)),
+        h('h2', {}, 'Détails'),
+      ],
+      segment('bar.workspaces', 'Style des bureaux', Object.entries(WORKSPACE_STYLES).map(([id, s]) => [id, s.labels ? s.labels.slice(0, 3).join(' ') : '\uf111 \uf10c \uf10c']), { glyph: true }),
+      segment('bar.gauges', 'Processeur, mémoire, carte graphique', Object.entries(GAUGES)),
+      segment('bar.font', 'Texte de la barre', [['ui', 'Police de Windows'], ['rice', FONTS[config.font].name]]),
+      toggle('system.oled', 'Protéger un écran OLED', 'La barre se décale d’un pixel chaque minute, et s’éteint après 5 minutes sans clavier ni souris.'),
+      further(
+        toggle('bar.autohide', 'Cacher la barre quand elle ne sert pas', 'Elle revient quand la souris touche le bord.'),
+        slider('bar.height', 'Hauteur', 24, 60, ' px'), slider('bar.fontSize', 'Taille du texte', 10, 20, ' px'), slider('bar.opacity', 'Opacité', 0, 100, ' %'),
+        !['solid', 'islands'].includes(b.shape) && slider('bar.margin', 'Distance au bord', 0, 40, ' px'),
+        ['floating', 'pills'].includes(b.shape) && slider('bar.radius', 'Arrondi', 0, 30, ' px'),
+        ['floating', 'solid'].includes(b.shape) && toggle('bar.blur', 'Flouter derrière la barre', 'Effet verre dépoli, visible si l’opacité est basse.'),
+      ),
+    ],
+  ];
+};
+
+export const terminal = () => [
+  h('h1', {}, 'Habille le terminal'),
+  h('p', {}, 'La fenêtre où l’on tape des commandes, celle de toutes les captures d’écran. Même sans rien y connaître, elle s’ouvre sur une fiche de ton PC.'),
+  toggle('terminal.fetch', 'Montrer la fiche du PC à l’ouverture'),
+  config.terminal.fetch && segment('terminal.logo', 'Dessin', Object.entries(LOGOS).map(([id, l]) => [id, l.name])),
+  h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Ligne de commande'), h('div', { class: 'choices' }, Object.entries(PROMPTS).map(([id, p]) => choice(config.terminal.prompt === id, () => set({ terminal: { prompt: id } }), p.name, p.note)))),
+  slider('terminal.opacity', 'Opacité', 30, 100, ' %', { hint: 'Vers 85 %, le fond d’écran se devine sans gêner.' }),
+  toggle('terminal.retro', 'Écran cathodique', 'Lignes de balayage et halo, comme sur un vieux moniteur.'),
+  further(
+    slider('terminal.fontSize', 'Taille du texte', 8, 24, ' pt'), slider('terminal.padding', 'Marge intérieure', 0, 60, ' px'),
+    segment('terminal.cursor', 'Curseur', [['bar', 'Barre'], ['filledBox', 'Bloc'], ['underscore', 'Trait'], ['vintage', 'Rétro']]),
+    toggle('terminal.frameless', 'Sans barre de titre', 'Le terminal n’est plus qu’un rectangle de texte.'),
+    toggle('system.monitor', 'Ajouter le moniteur système', 'btop : des graphiques du processeur, de la mémoire et du réseau, à tes couleurs.'),
+  ),
+];
+
+// ------------------------------------------------------------- images
+
+const fromImage = attempt(async () => {
+  const file = await riz.pickImage();
+  if (!file) return;
+  const bmp = await decode(file);
+  const c = new OffscreenCanvas(160, 100).getContext('2d', { willReadFrequently: true });
+  c.drawImage(bmp, 0, 0, 160, 100);
+  const found = paletteFromPixels(c.getImageData(0, 0, 160, 100).data);
+  const use = await ask('Palette trouvée', ['Les couleurs viennent de ton image. Veux-tu aussi en faire ton fond d’écran ?'], 'Oui, les deux', 'Seulement les couleurs', 'Annuler');
+  if (use === null) return;
+  if (use) useImage(file, bmp);
+  set({ palette: 'custom', accent: null, custom: { ...found, fg: derivePalette({ ...found }).fg }, ...(use ? { wallpaper: { kind: 'image', image: file, tint: 0 } } : {}) });
+});
+
+const ownImage = attempt(async (paint) => {
+  const file = await riz.pickImage();
+  if (!file) return;
+  useImage(file, await decode(file));
+  paint({ kind: 'image', image: file });
+  if (![config.wallpaper, config.wallpaper.side].some((w) => w?.image === file)) toast('Cette image doit être rangée sur ce PC, avec un nom simple.');
+});

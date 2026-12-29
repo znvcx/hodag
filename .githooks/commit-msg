@@ -1,0 +1,16 @@
+#!/bin/sh
+# Un commit qui change l'application doit venir avec son entrée dans le journal des nouveautés.
+# Activation (une fois par copie du dépôt) : git config core.hooksPath .githooks
+# Sans effet pour l'utilisateur ? Commence le message par refactor, test, docs, chore, build, ci ou style.
+case "$(head -n1 "$1")" in
+  refactor*|test*|docs*|chore*|build*|ci*|style*|Merge*|Revert*) exit 0 ;;
+esac
+staged=$(git diff --cached --name-only)
+echo "$staged" | grep -qE '^(src|assets)/' || exit 0
+echo "$staged" | grep -qx 'src/changelog.json' && echo "$staged" | grep -qx 'CHANGELOG.md' && exit 0
+cat >&2 <<'MSG'
+Commit refusé : ajoute l'entrée du journal des nouveautés dans ce même commit.
+  node scripts/changelog.mjs "Résumé simple du changement, à la deuxième personne"
+  git add src/changelog.json CHANGELOG.md
+MSG
+exit 1

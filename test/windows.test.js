@@ -1,0 +1,180 @@
+// Le déroulé complet face à un faux Windows : aucun programme lancé, aucun réglage touché.
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import * as fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { Engine } from '../src/engine/engine.js';
+import { TOOLS } from '../src/engine/tools.js';
+import { BIN, processes } from '../src/engine/windows.js';
+import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
+
+const monitors = [{ id: 'A', x: 0, y: 0, w: 3440, h: 1440, wallpaper: '' }, { id: 'B', x: -1440, y: 0, w: 1440, h: 2560, wallpaper: '' }];
+const render = async (m) => m.map((x) => ({ id: x.id, data: Buffer.from('png') }));
+const rice = fromAmbiance(AMBIANCES[0]);
+
+async function setup(t, { snapshot = {}, warnings = [] } = {}) {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'riz faux '));
+  t.after(() => fs.rm(base, { recursive: true, force: true, maxRetries: 5 }));
+  const up = new Set();
+  const log = [];
+  const windows = {
+    BIN, processes: () => new Set(up),
+    until: async (ok) => ok(new Set(up)),
+    launch: (p) => log.push(['launch', p.exe]),
+    async powershell(action, data) {
+      log.push([action, data]);
+      if (action === 'monitors') return { monitors };
+      if (action === 'snapshot') return { snapshot: { monitors: structuredClone(monitors), registry: [{ path: 'x', name: 'y', exists: false }], taskbar: 2, iconsHidden: false, backgroundType: 0, ...snapshot } };
+      return { ok: true, warnings, fontsAdded: action === 'apply' ? [{ name: 'f', file: 'f.ttf' }] : undefined };
+    },
+    async run(exe, args) {
+      log.push([path.basename(exe), args.join(' ')]);
+      if (exe === BIN.cmd) { up.add('glazewm.exe'); up.add('yasb.exe'); }
+      if (args.includes('wm-exit')) up.clear();
+      if (exe === BIN.taskkill) up.delete(args[1]);
+      return { stdout: '{"data":false}' };
+    },
+  };
+  const local = path.join(base, 'local');
+  for (const [id, tool] of Object.entries(TOOLS)) {
+    const dir = path.join(local, 'Hodag', 'apps', id);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, tool.exe), '');
+    await fs.writeFile(path.join(dir, '.version'), tool.version);
+  }
+  const engine = new Engine({ assets: 'a', home: path.join(base, 'home'), local, windows, app: { exe: 'R.exe', args: [] }, player: { exe: 'R.exe', args: ['--fond'] } });
+  const did = (name) => log.filter(([n]) => n === name);
+  return { engine, up, log, did };
+}
+
+test('première application, retouche sans redémarrer, puis retour à l’original', async (t) => {
+  const { engine, up, log, did } = await setup(t);
+  assert.deepEqual((await engine.apply(rice, render)).warnings, []);
+  assert.deepEqual([did('snapshot').length, did('monitors').length, did('apply').length, did('launch').length], [1, 1, 1, 1]);
+  assert.equal(did('apply')[0][1].wallpapers.length, 2);
+  assert.ok(up.has('glazewm.exe'));
+
+  await engine.preflight();
+  log.length = 0;
+  let drawn = 0;
+  const next = structuredClone(rice);
+  next.windows.gap = 30;
+  await engine.apply(next, (m) => { drawn++; return render(m); });
+  assert.equal(drawn, 0, 'le fond n’a pas changé : pas de nouveau dessin');
+  assert.equal(did('monitors').length, 0, 'les écrans ont été demandés d’avance');
+  assert.ok(log.some(([, a]) => a === 'command wm-reload-config'));
+  assert.ok(!log.some(([, a]) => /wm-exit|IM/.test(a)), 'rien n’est arrêté');
+
+  assert.deepEqual((await engine.undo()).warnings, []);
+  const sent = did('restore')[0][1];
+  assert.equal(sent.taskbar, 2);
+  assert.equal(sent.fontsAdded.length, 2);
+  assert.equal(up.size, 0);
+  assert.ok(!existsSync(engine.at('sauvegarde', 'origine.json')));
+});
+
+test('un état abîmé ne fait pas oublier le bureau d’origine', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  const { backup } = await engine.state();
+  await fs.writeFile(engine.at('state.json'), '\0\0\0');
+  await engine.apply(rice, render);
+  assert.equal(did('snapshot').length, 1, 'pas de seconde photo');
+  assert.deepEqual((await engine.state()).backup, backup);
+  await fs.writeFile(engine.at('state.json'), '{');
+  await engine.undo();
+  assert.equal(did('restore').length, 1);
+});
+
+test('un simple conseil n’empêche pas l’annulation, un échec garde la sauvegarde', async (t) => {
+  const slides = await setup(t, { snapshot: { backgroundType: 2 } });
+  await slides.engine.apply(rice, render);
+  assert.equal((await slides.engine.undo()).warnings.length, 1);
+  assert.equal((await slides.engine.state()).applied, false);
+
+  const broken = await setup(t, { warnings: ['Polices : refus'] });
+  await broken.engine.apply(rice, render);
+  assert.equal((await broken.engine.undo()).warnings.length, 1);
+  assert.equal((await broken.engine.state()).applied, true, 'on peut réessayer');
+});
+
+test('deux demandes à la fois : la seconde est refusée sans rien relancer', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  await engine.stop();
+  const starts = did('cmd.exe').length;
+  let release;
+  const first = engine.exclusive(() => new Promise((ok) => { release = ok; }));
+  await assert.rejects(engine.apply(rice, render), /déjà en cours/);
+  assert.equal(did('cmd.exe').length, starts);
+  release();
+  await first;
+});
+
+test('un échec en route relance le rice qui tournait', async (t) => {
+  const { engine, up } = await setup(t);
+  await engine.apply(rice, render);
+  const next = { ...structuredClone(rice), bar: { ...rice.bar, enabled: false }, palette: 'nord' };
+  await assert.rejects(engine.apply(next, async () => { up.clear(); throw new Error('dessin raté'); }), /dessin raté/);
+  assert.ok(up.has('glazewm.exe'));
+  assert.equal((await engine.state()).config.palette, rice.palette);
+});
+
+test('la liste des programmes vient bien de Windows', () => {
+  assert.ok(processes().has('explorer.exe') || processes().has('svchost.exe'));
+  assert.ok(processes().has('node.exe'));
+  assert.ok(Object.values(BIN).every((f) => path.isAbsolute(f) && existsSync(f)));
+});
+
+test('après une mise à jour, le terminal montre la nouvelle version et le fond repart, sauf en pause', async (t) => {
+  const { engine, log, did } = await setup(t);
+  await engine.resume(); // rien d'appliqué : rien à faire
+  assert.equal(existsSync(engine.at('fastfetch.jsonc')), false);
+  engine.version = '1.6.0';
+  await engine.apply(rice, render);
+  const shown = async () => JSON.parse(await fs.readFile(engine.at('fastfetch.jsonc'), 'utf8')).modules.find((m) => m.key?.endsWith('Hodag')).format;
+  assert.equal(await shown(), '1.6.0');
+  engine.version = '1.7.0';
+  log.length = 0;
+  await engine.resume();
+  assert.equal(await shown(), '1.7.0');
+  assert.equal(did('launch').length, 1);
+  await engine.stop();
+  log.length = 0;
+  await engine.resume();
+  assert.equal(did('launch').length, 0);
+});
+
+test('le fond animé s’éteint le temps de remplacer la version portable, puis repart', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  const order = async () => JSON.parse(await fs.readFile(engine.at('fond.json'), 'utf8')).run;
+  const before = did('launch').length;
+  let during;
+  await engine.resume(async () => { during = await order(); });
+  assert.deepEqual([during, await order(), did('launch').length - before], [false, true, 1]);
+  await assert.rejects(engine.resume(async () => { throw new Error('occupé'); }), /occupé/);
+  assert.deepEqual([await order(), did('launch').length - before], [true, 2], 'le fond revient même si le remplacement échoue');
+});
+
+test('« Réparer » trouve ce qui manque et le remet en route', async (t) => {
+  const { engine, up, did } = await setup(t);
+  assert.deepEqual(await engine.diagnose(), [], 'rien en place, rien à vérifier');
+  await assert.rejects(engine.repair(render), /Applique d’abord/);
+  await engine.apply(rice, render);
+  await fs.writeFile(engine.at('compagnon.json'), JSON.stringify({ pid: process.pid }));
+  for (const f of ['Configurer.lnk', 'Raccourcis.lnk', 'Suivant.lnk']) await fs.writeFile(engine.at(f), '');
+  const bad = async () => (await engine.diagnose()).filter((c) => !c.ok && c.id !== 'autostart').map((c) => c.id);
+  assert.deepEqual(await bad(), []);
+
+  up.clear();
+  await fs.rm(engine.outside().yasb);
+  await fs.writeFile(engine.at('compagnon.json'), JSON.stringify({ pid: 2 ** 30 }));
+  assert.deepEqual(await bad(), ['files', 'glazewm', 'yasb', 'companion']);
+  const launches = did('launch').length;
+  const { checks } = await engine.repair(render);
+  assert.deepEqual(checks.filter((c) => !c.ok && c.id !== 'autostart').map((c) => c.id), ['companion'], 'le faux compagnon ne démarre pas');
+  assert.ok(did('launch').length > launches && up.has('yasb.exe') && existsSync(engine.outside().yasb));
+});

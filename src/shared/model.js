@@ -1,0 +1,224 @@
+// Le « rice » : un objet JSON qui décrit tout le bureau.
+// normalize() est la seule porte d'entrée : tout ce qui en sort est borné et sûr
+// à écrire dans un fichier de configuration (les fichiers .riz importés viennent d'inconnus).
+import { isHex } from './color.js';
+import { HUES, PALETTES, derivePalette } from './palettes.js';
+import { MODS, cleanKeys } from './shortcuts.js';
+import { barItems, isObj } from './util.js';
+
+export const FONTS = {
+  jetbrains: { name: 'JetBrains Mono', note: 'nette, très lisible', mono: 'JetBrainsMono NF', propo: 'JetBrainsMono NFP', file: 'JetBrainsMonoNerdFont', bold: true },
+  cascadia: { name: 'Cascadia Cove', note: 'ronde, celle de Microsoft', mono: 'CaskaydiaCove NF', propo: 'CaskaydiaCove NFP', file: 'CaskaydiaCoveNerdFont', bold: true },
+  victor: { name: 'Victor Mono', note: 'fine et élégante', mono: 'VictorMono NF', propo: 'VictorMono NFP', file: 'VictorMonoNerdFont', bold: true },
+  space: { name: 'Space Mono', note: 'géométrique, science-fiction', mono: 'SpaceMono Nerd Font', propo: 'SpaceMono Nerd Font Propo', file: 'SpaceMonoNerdFont', bold: true },
+  t3270: { name: '3270', note: 'vieux terminal IBM', mono: '3270 Nerd Font', propo: '3270 Nerd Font Propo', file: '3270NerdFont', bold: false },
+};
+
+export const WALLPAPERS = {
+  terraces: 'Rizières', ridges: 'Montagnes', city: 'Ville la nuit', sunset: 'Soleil synthwave',
+  aurora: 'Aurore', contours: 'Carte de niveaux', waves: 'Vagues', orbits: 'Planète', flow: 'Courants',
+};
+
+export const BAR_SHAPES = {
+  floating: { name: 'Flottante', note: 'Un bandeau arrondi, détaché du bord' },
+  pills: { name: 'Pilules', note: 'Chaque élément dans sa bulle' },
+  islands: { name: 'Îlots', note: 'Trois encoches accrochées au bord' },
+  blocks: { name: 'Blocs', note: 'Des aplats de couleur vive' },
+  solid: { name: 'Pleine', note: 'Bord à bord, sans décor' },
+};
+
+export const WIDGETS = {
+  home: { name: 'Menu', icon: '\uf17a', note: 'Remplace le menu Démarrer' },
+  workspaces: { name: 'Bureaux', icon: '\u{f0570}', note: 'Tes bureaux 1, 2, 3…', needsTiling: true },
+  title: { name: 'Titre', icon: '\uf2d0', note: 'Nom de la fenêtre active' },
+  taskbar: { name: 'Applis ouvertes', icon: '\u{f003b}', note: 'Les icônes des fenêtres' },
+  launcher: { name: 'Recherche', icon: '\uf002', note: 'Tape « chrome », puis Entrée. Sans ce bouton, son raccourci ne marche pas' },
+  clock: { name: 'Heure', icon: '\uf017', note: 'Clic : calendrier' },
+  weather: { name: 'Météo', icon: '\ue30d', note: 'Premier clic : choisis ta ville' },
+  media: { name: 'Musique', icon: '\uf001', note: 'Titre en cours et pause' },
+  visualizer: { name: 'Visualiseur', icon: '\uf080', note: 'Des barres qui dansent avec le son' },
+  volume: { name: 'Volume', icon: '\uf028', note: 'Molette pour régler' },
+  cpu: { name: 'Processeur', icon: '\uf4bc', note: 'Charge en %' },
+  memory: { name: 'Mémoire', icon: '\uefc5', note: 'RAM utilisée en %' },
+  gpu: { name: 'Carte graphique', icon: '\u{f08ae}', note: 'Charge en %' },
+  network: { name: 'Réseau', icon: '\u{f06f3}', note: 'Débit descendant' },
+  battery: { name: 'Batterie', icon: '\uf240', note: 'Pour les portables' },
+  systray: { name: 'Icônes système', icon: '\uf0d7', note: 'Celles près de l’horloge Windows' },
+  help: { name: 'Raccourcis', icon: '\uf11c', note: 'Affiche l’aide-mémoire des raccourcis' },
+  setup: { name: 'Configurer', icon: '\uf1de', note: 'Rouvre Hodag pour tout changer' },
+  power: { name: 'Éteindre', icon: '\uf011', note: 'Arrêt, veille, redémarrage' },
+};
+
+/** Couleur propre à chaque élément de la barre. */
+export const TINT = {
+  home: 'main', workspaces: 'main', title: 'fg', taskbar: 'fg', launcher: 'cyan', clock: 'main', weather: 'yellow', media: 'magenta', visualizer: 'second',
+  volume: 'yellow', cpu: 'blue', memory: 'magenta', gpu: 'green', network: 'cyan', battery: 'green', systray: 'dim', help: 'cyan', setup: 'green', power: 'red',
+};
+/** Ceux-là dessinent eux-mêmes leurs boutons : ni aplat de couleur, ni réaction du bloc entier au survol. */
+export const SELF_DRAWN = ['workspaces', 'title', 'taskbar', 'visualizer', 'systray'];
+
+/** Distance réelle au bord : ces deux formes le touchent toujours. */
+export const barEdge = (bar) => (['solid', 'islands'].includes(bar.shape) ? 0 : bar.margin);
+
+/** La barre allégée des autres écrans : bureaux, heure et volume, s'ils sont dans la grande. */
+export function lightZones(bar) {
+  const only = (id) => barItems(bar).filter((x) => x === id);
+  return { left: only('workspaces'), center: only('clock'), right: only('volume') };
+}
+
+/** La barre d'un écran : la grande, ou celle prévue pour les autres. Null s'il n'en a pas. */
+export function barFor(bar, primary) {
+  if (!bar.enabled) return null;
+  if (primary || bar.others === 'same') return bar;
+  return { light: { ...bar, ...lightZones(bar) }, own: { ...bar, ...bar.side } }[bar.others] || null;
+}
+/** Le fond d'un écran : les autres peuvent avoir le leur. */
+export const wallpaperFor = (w, primary) => (primary || !w.side ? w : { ...w, ...w.side });
+
+/** Ce qu'une règle fait d'une application ; « 1 » à « 9 » : l'ouvrir sur ce bureau. */
+export const RULES = {
+  float: 'Toujours détachée', leave: 'Laisser tranquille', game: 'C’est un jeu',
+  ...Object.fromEntries([...'123456789'].map((n) => [n, `Sur le bureau ${n}`])),
+};
+
+/** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux et protège l'écran. */
+export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled);
+
+/** Changer de décor ne change pas les habitudes : touches, règles et options de Windows restent. */
+export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules }, system: now.system });
+
+export const WORKSPACE_STYLES = {
+  numbers: { name: 'Chiffres', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  dots: { name: 'Points', labels: null },
+  roman: { name: 'Romains', labels: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'] },
+  kanji: { name: 'Kanji', labels: ['一', '二', '三', '四', '五', '六', '七', '八', '九'] },
+  icons: { name: 'Icônes', labels: ['\uf489', '\uf0ac', '\uf121', '\uf07b', '\uf001', '\uf11b', '\uf1fc', '\uf0e0', '\uf005'] },
+};
+
+export const GAUGES = { both: 'Les deux', ring: 'Anneau', number: 'Chiffre' };
+
+export const PROMPTS = {
+  arrow: { name: 'Flèche', note: 'Une ligne, rien de plus' },
+  blocks: { name: 'Rubans', note: 'Dossier et branche git sur fond coloré' },
+  twoline: { name: 'Deux lignes', note: 'Le chemin au-dessus, la commande en dessous' },
+};
+
+export const LOGOS = {
+  bowl: { name: 'Bol de riz', art: [
+    '     (  (   (  (     ', '      )  )   )  )    ', '    .-~~-.-~~~-.-.   ', '  .(  ~  . ~ .  ~ ).  ',
+    ' [=================] ', '  \\               /  ', '   \\             /   ', "    '-._______.-'    ", '      [_______]      '] },
+  monster: { name: 'Monstre', art: [
+    '    /\\         /\\    ', '   /  \\_______/  \\   ', '  |   _       _   |  ', '  |  (O)     (O)  |  ',
+    '  |       ^       |  ', '  |  \\/\\/\\/\\/\\/\\  |  ', '  |  /\\/\\/\\/\\/\\/  |  ', '   \\_____________/   ', '     ||       ||     '] },
+  cat: { name: 'Chat', art: [
+    '                     ', '      /\\_____/\\      ', '     /  o   o  \\     ', '    ( ==  ^  == )    ', '     )         (     ',
+    '    (           )    ', '   ( (  )   (  ) )   ', '  (__(__)___(__)__)  '] },
+  windows: { name: 'Fenêtres', art: [
+    '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '                     ',
+    '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '  ########  ######## '] },
+};
+
+export const DEFAULTS = {
+  v: 5,
+  name: 'Mon rice',
+  palette: 'hodag',
+  custom: { bg: '#10252b', fg: '#e3eedd', accent: '#f0cf65' },
+  accent: null,
+  font: 'jetbrains',
+  wallpaper: { kind: 'terraces', seed: 7, image: null, tint: 0.35, dim: 0, animate: true, speed: 100, deep: false, side: null },
+  windows: {
+    tiling: true, gap: 14, outer: 14, border: true, corners: 'rounded', opacity: 100,
+    follow: false, hideTitle: false, rules: [],
+  },
+  bar: {
+    enabled: true, position: 'top', shape: 'floating', height: 38, margin: 10, radius: 14, opacity: 86,
+    blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', autohide: false,
+    left: ['home', 'workspaces', 'title'], center: ['clock'],
+    right: ['visualizer', 'cpu', 'memory', 'volume', 'launcher', 'help', 'setup', 'power'],
+    side: { position: 'top', left: ['workspaces'], center: ['clock'], right: ['volume'] }, // les autres écrans, si `others` vaut « own »
+  },
+  terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', padding: 18, cursor: 'bar', retro: false, frameless: true },
+  system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false },
+  mod: 'alt',
+  keys: {}, // seulement ce qui s'écarte des touches d'origine
+};
+
+// Chaque réglage n'accepte que son type : un objet piégé ne doit même pas être converti en texte.
+const text = (v, def = '') => (['string', 'number'].includes(typeof v) ? String(v) : def);
+const real = (v) => (text(v).trim() === '' ? NaN : +v);
+const num = (v, lo, hi, def) => (Number.isFinite(real(v)) ? Math.min(hi, Math.max(lo, Math.round(real(v)))) : def);
+const frac = (v, def) => (Number.isFinite(real(v)) ? Math.min(1, Math.max(0, real(v))) : def);
+const pick = (v, options, def) => (typeof v === 'string' && Object.hasOwn(options, v) ? v : def);
+const oneOf = (v, list, def) => (list.includes(v) ? v : def);
+const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+
+export function normalize(input) {
+  const d = DEFAULTS;
+  const c = isObj(input) ? input : {};
+  const [w, win, bar, term, sys, cust] = ['wallpaper', 'windows', 'bar', 'terminal', 'system', 'custom'].map((k) => (isObj(c[k]) ? c[k] : {}));
+  const readZones = (from, def, seen = new Set()) => Object.fromEntries(['left', 'center', 'right'].map((k) => [k, (Array.isArray(from[k]) ? from[k] : def[k])
+    .filter((id) => typeof id === 'string' && Object.hasOwn(WIDGETS, id) && !seen.has(id) && seen.add(id))]));
+  const seen = new Set();
+  const zones = readZones(bar, d.bar, seen);
+  // Boutons apparus après coup : un rice plus ancien les reçoit une fois. Retirés ensuite, ils ne reviennent pas.
+  for (const [id, since, next] of [['setup', 2, 'power'], ['launcher', 3, 'setup'], ['help', 4, 'setup']]) {
+    if (real(c.v) >= since || seen.has(id)) continue;
+    const z = Object.values(zones).find((list) => list.includes(next));
+    if (z) z.splice(z.indexOf(next), 0, id); else zones.right.push(id);
+  }
+  // Une image n'est acceptée que comme chemin local (jamais un partage réseau distant).
+  const scene = (o) => {
+    const image = typeof o.image === 'string' && /^[a-z]:[\\/][^"<>|?*\r\n]+\.(png|jpe?g|webp|bmp)$/i.test(o.image) ? o.image : null;
+    return { kind: o.kind === 'image' && image ? 'image' : pick(o.kind, WALLPAPERS, d.wallpaper.kind), seed: num(o.seed, 0, 99999, d.wallpaper.seed), image };
+  };
+  const appName = (s) => text(s).replace(/\.exe$/i, '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60).trim();
+  // Avant la version 5, une simple liste d'applis à ignorer.
+  const rules = (Array.isArray(win.rules) ? win.rules : (Array.isArray(win.ignore) ? win.ignore : []).map((app) => ({ app, do: 'leave' })))
+    .filter(isObj).map((r) => ({ app: appName(r.app), do: pick(r.do, RULES, 'leave') }))
+    .filter((r, i, list) => r.app && list.findIndex((x) => x.app.toLowerCase() === r.app.toLowerCase()) === i).slice(0, 40);
+  const side = isObj(bar.side) ? bar.side : {};
+  return {
+    v: 5,
+    name: text(c.name, d.name).replace(/[^\p{L}\p{N} '’_-]/gu, '').trim().slice(0, 40) || d.name,
+    palette: c.palette === 'custom' ? 'custom' : pick(c.palette, PALETTES, d.palette),
+    custom: Object.fromEntries(['bg', 'fg', 'accent'].map((k) => [k, isHex(cust[k]) ? cust[k].toLowerCase() : d.custom[k]])),
+    accent: oneOf(c.accent, HUES, null),
+    font: pick(c.font, FONTS, d.font),
+    wallpaper: {
+      ...scene(w), tint: frac(w.tint, d.wallpaper.tint), dim: Math.min(0.8, frac(w.dim, 0)),
+      animate: bool(w.animate, true), speed: num(w.speed, 25, 200, d.wallpaper.speed), deep: bool(w.deep, false),
+      side: isObj(w.side) ? scene(w.side) : null,
+    },
+    windows: {
+      tiling: bool(win.tiling, true), gap: num(win.gap, 0, 60, d.windows.gap), outer: num(win.outer, 0, 80, d.windows.outer),
+      border: bool(win.border, true), corners: oneOf(win.corners, ['rounded', 'small_rounded', 'square'], 'rounded'),
+      opacity: num(win.opacity, 50, 100, 100), follow: bool(win.follow, false), hideTitle: bool(win.hideTitle, false), rules,
+    },
+    bar: {
+      enabled: bool(bar.enabled, true), position: oneOf(bar.position, ['top', 'bottom'], 'top'), shape: pick(bar.shape, BAR_SHAPES, d.bar.shape),
+      height: num(bar.height, 24, 60, d.bar.height), margin: num(bar.margin, 0, 40, d.bar.margin), radius: num(bar.radius, 0, 30, d.bar.radius),
+      opacity: num(bar.opacity, 0, 100, d.bar.opacity), blur: bool(bar.blur, false), fontSize: num(bar.fontSize, 10, 20, d.bar.fontSize),
+      workspaces: pick(bar.workspaces, WORKSPACE_STYLES, 'numbers'), others: oneOf(bar.others, ['same', 'light', 'own', 'none'], 'light'),
+      font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), autohide: bool(bar.autohide, false),
+      ...zones, side: { position: oneOf(side.position, ['top', 'bottom'], 'top'), ...readZones(side, d.bar.side) },
+    },
+    terminal: {
+      opacity: num(term.opacity, 30, 100, d.terminal.opacity), fontSize: num(term.fontSize, 8, 24, d.terminal.fontSize),
+      prompt: pick(term.prompt, PROMPTS, d.terminal.prompt), fetch: bool(term.fetch, true), logo: pick(term.logo, LOGOS, d.terminal.logo),
+      padding: num(term.padding, 0, 60, d.terminal.padding), cursor: oneOf(term.cursor, ['bar', 'filledBox', 'underscore', 'vintage'], 'bar'),
+      retro: bool(term.retro, false), frameless: bool(term.frameless, true),
+    },
+    system: Object.fromEntries(Object.entries(d.system).map(([k, v]) => [k, bool(sys[k], v)])),
+    mod: pick(c.mod, MODS, 'alt'),
+    keys: cleanKeys(c.keys),
+  };
+}
+
+/** Palette finale : couleurs + `main`, la couleur d'accent retenue. */
+export function resolvePalette(config) {
+  const pal = config.palette === 'custom' ? derivePalette(config.custom) : { ...PALETTES[config.palette] };
+  pal.main = config.accent ? pal[config.accent] : pal[pal.accent];
+  // Une seconde couleur qui tranche, pour les dégradés et les détails.
+  pal.second = [pal.magenta, pal.cyan, pal.blue, pal.yellow].find((c) => c !== pal.main);
+  return pal;
+}

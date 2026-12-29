@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+body { display: grid; place-items: center; background: rgb(0 0 0 / .45); color: var(--fg); font: 400 16px/1.35 Interface, 'Segoe UI', sans-serif; font-stretch: 95%; user-select: none; }
+#sheet { width: min(1060px, 94vw); max-height: 92vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--raised) transparent; padding: 26px 32px 24px; background: var(--bg); border: 2px solid var(--main); border-radius: var(--r); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+h1 { margin: 0; font-size: 28px; font-stretch: 80%; }
+h2 { margin: 0 0 8px; font-size: 16px; color: var(--main); }
+#groups { columns: 2 380px; column-gap: 48px; margin-top: 20px; }
+section { break-inside: avoid; margin-bottom: 22px; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 5px 0; }
+.keys { display: inline-flex; gap: 4px; flex: none; }
+kbd { font: 600 13px/1 Interface; padding: 6px 8px; min-width: 28px; text-align: center; border-radius: 6px; background: var(--surface); border: 1px solid var(--raised); border-bottom-width: 3px; white-space: nowrap; }
+p { margin: 0; color: var(--dim); }
+button { font: inherit; font-weight: 600; color: var(--fg); background: var(--raised); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button:hover { background: var(--main); color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }

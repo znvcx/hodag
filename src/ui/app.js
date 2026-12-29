@@ -1,0 +1,40 @@
+// Assemble l'interface : les étapes à gauche, l'aperçu à droite.
+import { FONTS } from '../shared/model.js';
+import { forget, installPanel, installing } from './install.js';
+import { shortcutsPanel, stopRecording } from './keys.js';
+import { aboutPanel } from './about.js';
+import { deskPanel, loadDesk } from './desk.js';
+import { announce, newsPanel } from './news.js';
+import { hooks, jump, panels, renderAll, renderPanel } from './nav.js';
+import * as compose from './panels.js';
+import { isWide, preview, refresh, renderUnder, skin, wide } from './stage.js';
+import { config, onChange, restore, setInfo } from './state.js';
+import { lookForUpdate } from './update.js';
+
+Object.assign(panels, { ...compose, raccourcis: shortcutsPanel, installer: installPanel, bureau: deskPanel, nouveautes: newsPanel, apropos: aboutPanel });
+hooks.busy = installing;
+hooks.leave = (moved) => { stopRecording(); if (moved) forget(); };
+hooks.enter = (id) => { if (isWide()) wide(false); if (id === 'bureau') loadDesk(); };
+onChange((panel) => {
+  skin();
+  refresh();
+  if (panel) renderPanel();
+  renderUnder();
+});
+
+const { displays, state, step, version } = await riz.startInfo();
+setInfo({ displays: displays.sort((a, b) => b.primary - a.primary), state, version });
+preview.setDisplay(displays[0]);
+await restore();
+skin();
+await document.fonts.ready;
+riz.onGo(jump);
+riz.onState((s) => { setInfo({ state: s }); renderAll(); });
+renderAll();
+renderUnder();
+refresh();
+// Les glyphes arrivent après le premier rendu : une seconde passe suffit.
+document.fonts.load(`16px '${FONTS[config.font].mono}'`).then(() => preview.repaint());
+if (step) jump(step); else announce();
+document.body.dataset.ready = '1';
+lookForUpdate();

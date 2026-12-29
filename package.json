@@ -1,0 +1,75 @@
+{
+  "name": "hodag",
+  "productName": "Hodag",
+  "version": "1.7.1",
+  "description": "Transforme un bureau Windows 11 en rice, sans écrire une ligne de configuration.",
+  "private": true,
+  "license": "MIT",
+  "author": "Hodag",
+  "type": "module",
+  "main": "src/boot.js",
+  "scripts": {
+    "start": "electron .",
+    "essai": "powershell -NoProfile -Command \"$env:HODAG_ESSAI = Join-Path $env:TEMP 'hodag-essai'; npx electron .\"",
+    "fond": "electron . --fond",
+    "verif": "eslint .",
+    "test": "node --test \"test/*.test.js\"",
+    "build": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "one.hodag.app",
+    "files": [
+      "src/**",
+      "assets/**"
+    ],
+    "asarUnpack": [
+      "assets/fonts/**",
+      "src/engine/system.ps1",
+      "**/node_modules/**/*.node"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Hodag-installation.exe",
+      "shortcutName": "Hodag",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Hodag-portable.exe"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "ajv": "^8.21.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "js-yaml": "^5.6.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  }
+}

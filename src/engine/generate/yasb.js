@@ -1,0 +1,127 @@
+import { inkOn, isLight, mix } from '../../shared/color.js';
+import { TINT, WIDGETS, WORKSPACE_STYLES, barEdge, lightZones, normalize, resolvePalette } from '../../shared/model.js';
+import { shortcuts } from '../../shared/shortcuts.js';
+import { APP, HELP, SETUP } from './names.js';
+import { doc } from './yaml.js';
+
+const span = (icon) => `<span>${icon}</span>`;
+const forYasb = (c) => c.replace('lwin', 'win').replace('page_', 'page');
+
+/** Les éléments, un par un. `bottom` : la barre est en bas, les menus s'ouvrent vers le haut. `magic` : les touches de la barre magique. */
+function widgets(c, p, bottom, magic) {
+  const { bar } = c;
+  const round = c.windows.corners !== 'square';
+  const popup = {
+    blur: true, round_corners: round, round_corners_type: 'normal', border_color: 'None',
+    direction: bottom ? 'up' : 'down', offset_top: 8, offset_left: 0,
+  };
+  const menu = (alignment) => ({ ...popup, alignment });
+  const ring = (color) => ({ progress_bar: {
+    enabled: bar.gauges !== 'number', progress_type: 'circular', size: Math.min(22, Math.round(bar.height * 0.5)), thickness: 3,
+    // Sur un bloc coloré, l'anneau prend la couleur de l'encre pour rester visible.
+    color: bar.shape === 'blocks' ? inkOn(p[color], p) : p[color], background_color: bar.shape === 'blocks' ? mix(p[color], inkOn(p[color], p), 0.3) : p.raised, position: 'left', animation: true,
+  } });
+  const stat = (type, icon, label, alt, key, color) => ({ type, options: {
+    label: bar.gauges === 'ring' ? span(icon) : `${span(icon)} ${label}`, hide_decimal: true, ...ring(color), label_alt: `${span(icon)} ${alt}`, update_interval: 2000,
+    [key]: { low: 25, medium: 60, high: 85 },
+    menu: { enabled: true, ...menu('right'), show_graph: true, graph_history_size: 60 },
+    callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' },
+  } });
+  const dots = !WORKSPACE_STYLES[bar.workspaces].labels;
+  return {
+    home: () => ({ type: 'yasb.home.HomeWidget', options: {
+      label: span('\uf17a'),
+      menu_list: [
+        { title: 'Configurer mon bureau', path: `~\\AppData\\Local\\Hodag\\${SETUP}` }, { title: 'Raccourcis clavier', path: `~\\AppData\\Local\\Hodag\\${HELP}` }, { separator: true },
+        { title: 'Mes fichiers', path: '~' }, { title: 'Téléchargements', path: '~\\Downloads' }, { separator: true },
+        { title: 'Réglages Windows', uri: 'ms-settings:' }, { title: 'Son', uri: 'ms-settings:sound' }, { title: 'Bluetooth', uri: 'ms-settings:bluetooth' },
+      ],
+      system_menu: true, power_menu: true, ...menu('left'),
+      menu_labels: { shutdown: 'Éteindre', restart: 'Redémarrer', hibernate: 'Veille prolongée', logout: 'Se déconnecter', lock: 'Verrouiller', sleep: 'Veille', system: 'Infos système', about: 'À propos de ce PC', task_manager: 'Gestionnaire des tâches' },
+    } }),
+    workspaces: () => ({ type: 'glazewm.workspaces.GlazewmWorkspacesWidget', options: {
+      offline_label: 'Mosaïque arrêtée', hide_if_offline: true, monitor_exclusive: true, enable_scroll_switching: true,
+      ...(dots ? { populated_label: ' ', empty_label: ' ', active_populated_label: ' ', active_empty_label: ' ', focused_populated_label: ' ', focused_empty_label: ' ' } : {}),
+    } }),
+    title: () => ({ type: 'yasb.active_window.ActiveWindowWidget', options: { label: '{win[title]}', label_no_window: '', label_icon: true, label_icon_size: 16, max_length: 42, max_length_ellipsis: '…', monitor_exclusive: true } }),
+    taskbar: () => ({ type: 'yasb.taskbar.TaskbarWidget', options: { icon_size: 18, tooltip: true, hide_empty: true, animation: { enabled: true, duration: 260 } } }),
+    launcher: () => ({ type: 'yasb.quick_launch.QuickLaunchWidget', options: {
+      label: span('\uf002'), search_placeholder: 'Une appli, une action, un calcul, une recherche…', max_results: 30, show_icons: true, icon_size: 32,
+      providers: {
+        // Préfixe « * » : répond sans préfixe. L'ordre des priorités est celui de la liste ; le web passe en dernier, quand rien d'autre ne correspond.
+        calculator: { enabled: true, prefix: '*', priority: 0 }, apps: { enabled: true, prefix: '*', priority: 1, show_recent: true, max_recent: 6 },
+        window_switcher: { enabled: true, prefix: '*', priority: 2 },
+        web_search: { enabled: true, prefix: '*', priority: 4, engine: 'duckduckgo', remove_engines: ['google', 'bing', 'brave', 'github', 'reddit', 'x', 'stackoverflow'] },
+        // Ceux-ci attendent leur préfixe puis une espace.
+        settings: { enabled: true, prefix: '@' }, emoji: { enabled: true, prefix: ':' }, file_search: { enabled: true, prefix: '/' }, kill_process: { enabled: true, prefix: '!' }, system_commands: { enabled: true, prefix: '>' },
+      },
+      popup: { width: 720, height: 480, blur: true, round_corners: round, border_color: p.main, dark_mode: !isLight(p.bg) },
+      keybindings: magic.map((keys) => ({ keys, action: 'toggle_quick_launch' })), callbacks: { on_left: 'toggle_quick_launch' },
+    } }),
+    clock: () => ({ type: 'yasb.clock.ClockWidget', options: { label: `${span(WIDGETS.clock.icon)} {%H:%M}`, label_alt: '{%A %d %B %Y}', locale: 'fr_FR', calendar: menu('center'), callbacks: { on_left: 'toggle_calendar', on_right: 'toggle_label' } } }),
+    weather: () => ({ type: 'yasb.open_meteo.OpenMeteoWidget', options: { label: '<span>{icon}</span> {temp}', label_alt: '{location} {min_temp} / {max_temp}', units: 'metric', hide_decimal: true, update_interval: 900, weather_card: { ...menu('center'), icon_size: 48, time_format: '24h', current_line_color: p.main }, callbacks: { on_left: 'toggle_card', on_right: 'toggle_label' } } }),
+    media: () => ({ type: 'yasb.media.MediaWidget', options: { label: '{title}{s}{artist}', label_alt: '{title}', separator: ' · ', hide_empty: true, max_field_size: { label: 28, label_alt: 34 }, show_thumbnail: false, controls_only: false, controls_left: true, media_menu: { ...menu('center'), show_volume_slider: true }, callbacks: { on_left: 'toggle_media_menu', on_right: 'toggle_label' } } }),
+    visualizer: () => ({ type: 'yasb.audio_visualizer.AudioVisualizerWidget', options: { style: 'bars', height: Math.max(12, Math.round(bar.height * 0.45)), smoothness: 70, auto_gain: true, framerate: 60, hide_idle: true, hide_idle_after: 3000, bars: { count: 18, width: 3, gap: 3 } } }),
+    volume: () => ({ type: 'yasb.volume.VolumeWidget', options: { label: '<span>{icon}</span> {level}', label_alt: '{level}', mute_text: 'muet', audio_menu: { ...menu('right'), show_apps: true }, callbacks: { on_left: 'toggle_volume_menu', on_right: 'toggle_mute' } } }),
+    cpu: () => stat('yasb.cpu.CpuWidget', WIDGETS.cpu.icon, '{info[percent][total]}%', '{info[freq][current]} MHz', 'cpu_thresholds', TINT.cpu),
+    memory: () => stat('yasb.memory.MemoryWidget', WIDGETS.memory.icon, '{virtual_mem_percent}%', '{virtual_mem_free} libres', 'memory_thresholds', TINT.memory),
+    gpu: () => stat('yasb.gpu.GpuWidget', WIDGETS.gpu.icon, '{info[utilization]}%', '{info[mem_used]} / {info[mem_total]}', 'gpu_thresholds', TINT.gpu),
+    network: () => ({ type: 'yasb.traffic.TrafficWidget', options: { label: `${span(WIDGETS.network.icon)} {download_speed}`, label_alt: `${span(WIDGETS.network.icon)} {upload_speed}`, update_interval: 1000, menu: menu('right'), callbacks: { on_left: 'toggle_menu', on_right: 'toggle_label' } } }),
+    battery: () => ({ type: 'yasb.battery.BatteryWidget', options: { label: '<span>{icon}</span> {percent}%', label_alt: '{time_remaining}' } }),
+    systray: () => ({ type: 'yasb.systray.SystrayWidget', options: { label_collapsed: '\uf0d7', label_expanded: '\uf0da', icon_size: 16, show_in_popup: true, popup: { ...menu('center') } } }),
+    help: () => ({ type: 'yasb.custom.CustomWidget', options: {
+      class_name: 'help-widget', label: span('\uf11c'), tooltip: true, tooltip_label: 'Raccourcis clavier',
+      callbacks: { on_left: `exec explorer.exe ${APP}\\${HELP}` },
+    } }),
+    setup: () => ({ type: 'yasb.custom.CustomWidget', options: {
+      class_name: 'setup-widget', label: span('\uf1de'), tooltip: true, tooltip_label: 'Configurer mon bureau',
+      callbacks: { on_left: `exec explorer.exe ${APP}\\${SETUP}` },
+    } }),
+    power: () => ({ type: 'yasb.power_menu.PowerMenuWidget', options: {
+      label: '\uf011', uptime: true, show_user: true, blur: true, blur_background: true, animation_duration: 260, button_row: 3,
+      buttons: { lock: ['\uea75', 'Verrouiller'], sleep: ['\uf186', 'Veille'], signout: ['\u{f0343}', 'Se déconnecter'], restart: ['\uead2', 'Redémarrer'], shutdown: ['\uf011', 'Éteindre'], cancel: ['\uf00d', 'Annuler'] },
+    } }),
+  };
+}
+
+export function yasbConfig(config) {
+  const c = normalize(config);
+  const p = resolvePalette(c);
+  const { bar } = c;
+  const zones = { left: bar.left, center: bar.center, right: bar.right };
+  const edge = barEdge(bar);
+  const skeleton = (screens, items, position = bar.position) => ({
+    enabled: true, screens, class_name: 'yasb-bar', style: bar.shape === 'islands' ? 'adaptive' : 'bar', context_menu: true,
+    alignment: { position, align: 'center' },
+    blur_effect: { enabled: bar.blur && ['floating', 'solid'].includes(bar.shape), dark_mode: !isLight(p.bg), round_corners: bar.shape === 'floating' && bar.radius > 0, round_corners_type: 'normal', border_color: 'None' },
+    window_flags: { always_on_top: false, windows_app_bar: !bar.autohide, hide_on_fullscreen: true, auto_hide: bar.autohide },
+    dimensions: { width: '100%', height: bar.height },
+    padding: { top: position === 'bottom' ? 0 : edge, bottom: position === 'bottom' ? edge : 0, left: edge, right: edge },
+    animation: { enabled: true, duration: 420, type: 'slide' },
+    widgets: items,
+  });
+  const bars = {};
+  if (bar.others === 'same') bars.principale = skeleton(['*'], zones);
+  else {
+    bars.principale = skeleton(['primary'], zones);
+    if (bar.others === 'light') bars.secondaire = skeleton(['*'], lightZones(bar));
+  }
+  const keys = shortcuts(c).filter((s) => s.id === 'launcher').flatMap((s) => s.binds.flatMap((x) => x.combos.map(forYasb)));
+  const all = (z) => Object.values(z).flat();
+  const make = widgets(c, p, bar.position === 'bottom', keys);
+  const items = Object.fromEntries(all(zones).map((id) => [id, make[id]()]));
+  if (bar.others === 'light') for (const id of all(lightZones(bar))) items[id] ??= make[id]();
+  if (bar.others === 'own') {
+    // Des éléments à part : l'autre barre peut être sur le bord opposé. Les touches ne sont écoutées qu'une fois.
+    const { position, ...side } = bar.side;
+    const own = widgets(c, p, position === 'bottom', all(zones).includes('launcher') ? [] : keys);
+    for (const id of all(side)) items[`${id}_autre`] = own[id]();
+    bars.secondaire = skeleton(['*'], Object.fromEntries(Object.entries(side).map(([z, ids]) => [z, ids.map((id) => `${id}_autre`)])), position);
+  }
+  return doc({
+    watch_stylesheet: true, watch_config: true, debug: false, update_check: false, show_systray: true,
+    tooltip: { blur_effect: { enabled: false } },
+    bars,
+    widgets: items,
+  });
+}

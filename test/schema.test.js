@@ -1,0 +1,162 @@
+// Vérifie les configs générées pour toutes les ambiances et de nombreux tirages au sort.
+// Schéma officiel : test/yasb-schema.json (YASB 2.1.0).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import Ajv from 'ajv/dist/2020.js';
+import { load } from 'js-yaml';
+import * as gen from '../src/engine/generate.js';
+import { contrast } from '../src/shared/color.js';
+import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
+import { WIDGETS, barFor, normalize, resolvePalette, wallpaperFor } from '../src/shared/model.js';
+import { PALETTES } from '../src/shared/palettes.js';
+import { KEYS, MODS, comboLabel, refusal, shortcuts } from '../src/shared/shortcuts.js';
+
+const schema = JSON.parse(readFileSync(new URL('./yasb-schema.json', import.meta.url), 'utf8'));
+const validate = new Ajv({ strict: false, allErrors: false, logger: false }).compile(schema);
+let dice = 1;
+const rand = () => ((dice = (dice * 48271) % 2147483647) / 2147483647);
+const all = Object.keys(WIDGETS);
+const configs = [
+  ...AMBIANCES.map(fromAmbiance), ...Array.from({ length: 60 }, () => randomize(rand)),
+  normalize({ bar: { left: all, center: [], right: [] } }), normalize({ bar: { left: [], center: [], right: [] } }),
+  normalize({ bar: { enabled: false }, windows: { tiling: false } }),
+  normalize({ bar: { others: 'own', side: { position: 'bottom', left: all, center: [], right: [] } } }),
+];
+const two = [{ x: -1440, y: -867, primary: false }, { x: 0, y: 0, primary: true }];
+
+test('la config YASB respecte le schéma officiel', () => {
+  for (const c of configs) {
+    const ok = validate(load(gen.yasbConfig(c)));
+    assert.ok(ok, `${c.name}: ${JSON.stringify(validate.errors?.slice(0, 4))}`);
+  }
+});
+
+test('la config GlazeWM est un YAML valide, sans raccourci en double', () => {
+  for (const c of configs) {
+    const y = load(gen.glazewm(c, two));
+    const keys = y.keybindings.flatMap((k) => k.bindings);
+    assert.equal(new Set(keys).size, keys.length);
+    assert.equal(y.workspaces.length, 9);
+    assert.equal(y.workspaces[0].bind_to_monitor, 1, 'le bureau 1 va sur l’écran principal');
+    assert.equal(y.workspaces[5].bind_to_monitor, 0);
+  }
+});
+
+test('chaque règle de style est refermée et sans valeur manquante', () => {
+  for (const c of configs) {
+    const css = gen.yasbStyles(c);
+    assert.equal(css.split('{').length, css.split('}').length);
+    assert.doesNotMatch(css, /undefined|NaN|null/, c.name);
+    if (c.bar.enabled) assert.match(css, /transition: /);
+  }
+});
+
+test('les réglages d’avant la version 1.1 gagnent les nouveautés', () => {
+  const c = normalize({ wallpaper: { kind: 'ridges' }, bar: { shape: 'pills' } });
+  assert.deepEqual([c.wallpaper.animate, c.wallpaper.deep, c.bar.font, c.bar.gauges, c.bar.autohide], [true, false, 'ui', 'both', false]);
+});
+
+test('les boutons « Recherche » et « Configurer » sont ajoutés une seule fois', () => {
+  const where = (c, id = 'setup') => ['left', 'center', 'right'].flatMap((z) => c.bar[z]).filter((x) => x === id).length;
+  const old = normalize({ v: 1, bar: { left: ['home'], center: ['clock'], right: ['cpu', 'power', 'systray'] } });
+  assert.deepEqual(old.bar.right, ['cpu', 'launcher', 'help', 'setup', 'power', 'systray']);
+  assert.deepEqual(normalize({ v: 2, bar: { left: [], center: [], right: ['cpu', 'power'] } }).bar.right, ['cpu', 'power', 'launcher', 'help'], 'sans « Configurer », les autres se mettent au bout');
+  const removed = normalize({ ...old, bar: { ...old.bar, right: ['cpu', 'power'] } });
+  assert.equal(where(removed) + where(removed, 'launcher') + where(removed, 'help'), 0, 'retirés, ils ne reviennent pas');
+  for (const a of AMBIANCES) for (const id of ['setup', 'launcher', 'help']) assert.equal(where(fromAmbiance(a), id), 1, `${a.name} ${id}`);
+});
+
+const bound = (c) => load(gen.glazewm(c, two)).keybindings;
+const keysFor = (c, command) => bound(c).filter((k) => k.commands[0].startsWith(command)).flatMap((k) => k.bindings);
+const magic = (c) => load(gen.yasbConfig(c)).widgets.launcher.options.keybindings.map((k) => k.keys);
+
+test('la touche principale emmène tous les raccourcis', () => {
+  for (const mod of Object.keys(MODS)) {
+    const c = normalize({ mod });
+    assert.ok(shortcuts(c).every((s) => !s.clash && s.binds.length), mod);
+    const start = { alt: /^alt\+/, 'ctrl+alt': /^lctrl\+lalt\+/, 'lwin+alt': /^lwin\+alt\+/ }[mod];
+    for (const k of bound(c).flatMap((x) => x.bindings)) assert.match(k, start);
+  }
+  assert.deepEqual(magic(normalize({ mod: 'lwin+alt' })), ['win+alt+space']);
+  assert.deepEqual(magic(normalize({})), ['alt+space']);
+});
+
+test('chaque raccourci peut changer de touches', () => {
+  const c = normalize({ keys: { close: 'ctrl+alt+x', workspace: 'lwin+alt+digits', launcher: 'ctrl+shift+page_up', btop: '', terminal: 'f9' } });
+  assert.deepEqual(keysFor(c, 'close'), ['lctrl+lalt+x']);
+  assert.equal(keysFor(c, 'focus --workspace').filter((k) => k.startsWith('lwin+alt+')).length, 9);
+  assert.deepEqual(magic(c), ['ctrl+shift+pageup']);
+  assert.ok(!gen.glazewm(c, two).includes('-p "Hodag moniteur"'));
+  assert.deepEqual(comboLabel(shortcuts(c).find((s) => s.id === 'terminal')), ['F9']);
+  assert.deepEqual(normalize(c), c, 'normalize est stable');
+  assert.deepEqual(normalize({ ...c, keys: { close: null } }).keys, {}, 'null rend la touche d’origine');
+});
+
+test('deux raccourcis ne se partagent jamais une touche', () => {
+  const c = normalize({ keys: { web: 'alt+f', files: 'alt+3', float: 'alt+h', split: 'alt+shift+e' } });
+  const keys = bound(c).flatMap((k) => k.bindings);
+  assert.equal(new Set(keys).size, keys.length);
+  const s = Object.fromEntries(shortcuts(c).map((x) => [x.id, x]));
+  assert.equal(s.fullscreen.clash, s.web.label, 'la touche d’origine cède');
+  assert.equal(s.workspace.binds.length, 8);
+  assert.equal(s.focus.clash, null, 'H n’est qu’un double : la flèche reste');
+  assert.equal(s.split.clash, s.exit.label, 'la sortie de secours passe avant tout');
+  assert.equal(s.split.binds.length, 0);
+});
+
+test('les touches dangereuses ou illisibles sont refusées', () => {
+  for (const k of ['a', 'shift+a', 'ctrl+c', 'alt+f4', 'lwin+l', 'alt+x"\n- evil', 'alt', '', 'shift+alt+a', 'alt+digits', 'alt+toString']) assert.ok(refusal(k), k);
+  assert.ok(refusal('alt+a', 'arrows'));
+  assert.equal(refusal('alt+arrows', 'arrows'), null);
+  assert.deepEqual(normalize({ keys: { close: 'ctrl+c', exit: '', evil: 'alt+a', web: ['alt+a'] } }).keys, {}, 'exit ne se retire pas');
+  assert.equal(new Set(Object.values(KEYS).map((k) => k.vk)).size, Object.keys(KEYS).length);
+});
+
+test('les JSON se relisent', () => {
+  for (const c of configs) { JSON.parse(gen.terminalFragment(c)); JSON.parse(gen.fastfetch(c, 'C:\\x')); }
+});
+
+test('un fichier importé hostile est neutralisé', () => {
+  const evil = '"; calc.exe\n- commands: ["shell-exec calc"]';
+  const c = normalize({
+    name: evil, palette: '__proto__', custom: { bg: 'red;}', fg: 1, accent: null }, font: 'constructor',
+    wallpaper: { kind: 'image', image: '\\\\serveur\\x.png', seed: evil }, windows: { gap: 1e9, ignore: [evil, 'jeu.exe', 5, null] },
+    bar: { left: ['toString', evil, 'cpu', 'cpu'], height: 'NaN', shape: evil }, terminal: { cursor: evil }, mod: evil,
+  });
+  assert.equal(c.palette, 'hodag'); assert.equal(c.font, 'jetbrains'); assert.equal(c.wallpaper.image, null);
+  assert.equal(c.windows.gap, 60); assert.deepEqual(c.bar.left, ['cpu']); assert.equal(c.mod, 'alt');
+  assert.ok(c.windows.rules.some((r) => r.app === 'jeu' && r.do === 'leave'), 'l’ancienne liste devient des règles');
+  assert.equal(load(gen.glazewm(c)).keybindings.length, load(gen.glazewm({})).keybindings.length);
+  for (const junk of [null, 5, 'x', [], { bar: null, windows: [] }]) assert.equal(normalize(junk).v, 5);
+  assert.deepEqual(normalize(c), c, 'normalize est stable');
+});
+
+test('chaque palette reste lisible', () => {
+  for (const id of [...Object.keys(PALETTES), 'custom']) {
+    const p = resolvePalette(normalize({ palette: id }));
+    assert.ok(contrast(p.fg, p.bg) >= 7, `${id} texte ${contrast(p.fg, p.bg)}`);
+    assert.ok(contrast(p.dim, p.bg) >= 4.5, `${id} discret ${contrast(p.dim, p.bg).toFixed(2)}`);
+    assert.ok(contrast(p.main, p.bg) >= 3, `${id} accent ${contrast(p.main, p.bg).toFixed(2)}`);
+  }
+});
+
+test('règles par application : détachée, laissée tranquille, ou sur un bureau', () => {
+  const y = load(gen.glazewm({ windows: { rules: [{ app: 'Calc.v2.exe', do: 'float' }, { app: 'discord', do: '3' }, { app: 'DISCORD', do: '4' }, { app: 'bf6', do: 'game' }, { app: 'x', do: 'rm -rf' }, 'texte'] } }));
+  const [ignore, float, move, ...rest] = y.window_rules;
+  assert.deepEqual(ignore.match.slice(-2), [{ window_process: { regex: '(?i)^bf6$' } }, { window_process: { regex: '(?i)^x$' } }]);
+  assert.deepEqual(float, { commands: ['set-floating --centered'], match: [{ window_process: { regex: '(?i)^Calc\\.v2$' } }] });
+  assert.deepEqual([move.commands, rest.length], [['move --workspace 3'], 0]);
+});
+
+test('chaque écran peut avoir son fond et sa barre', () => {
+  const c = normalize({ wallpaper: { kind: 'ridges', side: { kind: 'waves', seed: 4 } }, bar: { others: 'own', left: ['launcher'], side: { position: 'bottom', left: ['launcher', 'clock'], center: [], right: [] } } });
+  assert.deepEqual([wallpaperFor(c.wallpaper, true).kind, wallpaperFor(c.wallpaper, false).kind], ['ridges', 'waves']);
+  assert.deepEqual([barFor(c.bar, true).position, barFor(c.bar, false).position, barFor({ ...c.bar, others: 'none' }, false)], ['top', 'bottom', null]);
+  const y = load(gen.yasbConfig(c));
+  assert.equal(y.bars.secondaire.alignment.position, 'bottom');
+  assert.deepEqual(y.bars.secondaire.widgets.left, ['launcher_autre', 'clock_autre']);
+  assert.equal(y.widgets.clock_autre.options.calendar.direction, 'up');
+  // La barre magique ne doit s'ouvrir qu'une fois.
+  assert.deepEqual([y.widgets.launcher.options.keybindings.length, y.widgets.launcher_autre.options.keybindings.length], [1, 0]);
+});
