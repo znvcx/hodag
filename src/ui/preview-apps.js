@@ -1,7 +1,7 @@
 // Le contenu des fausses fenêtres.
 import { inkOn } from '../shared/color.js';
-import { LOGOS } from '../shared/model.js';
 import { h } from './dom.js';
+import { logoView } from './logo-view.js';
 import { info } from './state.js';
 
 export const APPS = { terminal: 'Terminal', editor: 'riz.py', files: 'Fichiers', web: 'Nouvel onglet', btop: 'btop' };
@@ -24,7 +24,7 @@ export function terminal({ p, config: c }) {
     blocks: () => [s(inkOn(p.main, p), ' \uf07c ~\\projets ', { background: p.main }), s(p.main, '\ue0b0', { background: p.second }), s(inkOn(p.second, p), ' \ue0a0 main ', { background: p.second }), s(p.second, '\ue0b0 ')],
   }[c.terminal.prompt]();
   return h('div', { class: 'term' },
-    c.terminal.fetch && h('div', { class: 'fetch' }, h('div', { style: { color: p.main } }, '\n' + LOGOS[c.terminal.logo].art.join('\n')), h('div', {}, '\n', rows.map((r) => [r, '\n']))),
+    c.terminal.fetch && h('div', { class: 'fetch' }, h('div', {}, '\n', logoView(c.terminal, p)), h('div', {}, '\n', rows.map((r) => [r, '\n']))),
     '\n', prompt, caret);
 }
 

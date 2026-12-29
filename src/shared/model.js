@@ -2,6 +2,7 @@
 // normalize() est la seule porte d'entrée : tout ce qui en sort est borné et sûr
 // à écrire dans un fichier de configuration (les fichiers .riz importés viennent d'inconnus).
 import { isHex } from './color.js';
+import { LOGOS, cleanMosaic } from './logos.js';
 import { HUES, PALETTES, derivePalette } from './palettes.js';
 import { MODS, cleanKeys } from './shortcuts.js';
 import { barItems, isObj } from './util.js';
@@ -103,21 +104,6 @@ export const PROMPTS = {
   twoline: { name: 'Deux lignes', note: 'Le chemin au-dessus, la commande en dessous' },
 };
 
-export const LOGOS = {
-  bowl: { name: 'Bol de riz', art: [
-    '     (  (   (  (     ', '      )  )   )  )    ', '    .-~~-.-~~~-.-.   ', '  .(  ~  . ~ .  ~ ).  ',
-    ' [=================] ', '  \\               /  ', '   \\             /   ', "    '-._______.-'    ", '      [_______]      '] },
-  monster: { name: 'Monstre', art: [
-    '    /\\         /\\    ', '   /  \\_______/  \\   ', '  |   _       _   |  ', '  |  (O)     (O)  |  ',
-    '  |       ^       |  ', '  |  \\/\\/\\/\\/\\/\\  |  ', '  |  /\\/\\/\\/\\/\\/  |  ', '   \\_____________/   ', '     ||       ||     '] },
-  cat: { name: 'Chat', art: [
-    '                     ', '      /\\_____/\\      ', '     /  o   o  \\     ', '    ( ==  ^  == )    ', '     )         (     ',
-    '    (           )    ', '   ( (  )   (  ) )   ', '  (__(__)___(__)__)  '] },
-  windows: { name: 'Fenêtres', art: [
-    '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '                     ',
-    '  ########  ######## ', '  ########  ######## ', '  ########  ######## ', '  ########  ######## '] },
-};
-
 export const DEFAULTS = {
   v: 5,
   name: 'Mon rice',
@@ -137,7 +123,7 @@ export const DEFAULTS = {
     right: ['visualizer', 'cpu', 'memory', 'volume', 'launcher', 'help', 'setup', 'power'],
     side: { position: 'top', left: ['workspaces'], center: ['clock'], right: ['volume'] }, // les autres écrans, si `others` vaut « own »
   },
-  terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', padding: 18, cursor: 'bar', retro: false, frameless: true },
+  terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', mosaic: null, padding: 18, cursor: 'bar', retro: false, frameless: true },
   system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false },
   mod: 'alt',
   keys: {}, // seulement ce qui s'écarte des touches d'origine
@@ -176,6 +162,7 @@ export function normalize(input) {
   const rules = (Array.isArray(win.rules) ? win.rules : (Array.isArray(win.ignore) ? win.ignore : []).map((app) => ({ app, do: 'leave' })))
     .filter(isObj).map((r) => ({ app: appName(r.app), do: pick(r.do, RULES, 'leave') }))
     .filter((r, i, list) => r.app && list.findIndex((x) => x.app.toLowerCase() === r.app.toLowerCase()) === i).slice(0, 40);
+  const mosaic = cleanMosaic(term.mosaic);
   const side = isObj(bar.side) ? bar.side : {};
   return {
     v: 5,
@@ -204,7 +191,7 @@ export function normalize(input) {
     },
     terminal: {
       opacity: num(term.opacity, 30, 100, d.terminal.opacity), fontSize: num(term.fontSize, 8, 24, d.terminal.fontSize),
-      prompt: pick(term.prompt, PROMPTS, d.terminal.prompt), fetch: bool(term.fetch, true), logo: pick(term.logo, LOGOS, d.terminal.logo),
+      prompt: pick(term.prompt, PROMPTS, d.terminal.prompt), fetch: bool(term.fetch, true), logo: term.logo === 'image' && mosaic ? 'image' : pick(term.logo, LOGOS, d.terminal.logo), mosaic,
       padding: num(term.padding, 0, 60, d.terminal.padding), cursor: oneOf(term.cursor, ['bar', 'filledBox', 'underscore', 'vintage'], 'bar'),
       retro: bool(term.retro, false), frameless: bool(term.frameless, true),
     },

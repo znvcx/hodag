@@ -102,7 +102,7 @@ npm test
 npm run build    # crée les exécutables dans dist/
 ```
 
-- `src/shared/` : la description d’un rice et ses bornes (`model.js`), les ambiances, les palettes, les raccourcis et les fonds.
+- `src/shared/` : la description d’un rice et ses bornes (`model.js`), les ambiances, les palettes, les dessins du terminal (`logos.js`), les raccourcis et les fonds.
 - `src/engine/generate/` : le rice devient des fichiers de configuration, un module par logiciel.
 - `src/engine/` : le déroulé (`engine.js`), les téléchargements vérifiés (`tools.js`), les mises à jour (`update.js`) et l’accès à Windows (`windows.js`, `system.ps1`).
 - `src/fond/` : le compagnon (`games.js` pour les jeux, `oled.js` pour l'écran, `desktop.js` pour Windows).

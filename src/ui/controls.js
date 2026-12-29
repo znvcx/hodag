@@ -34,6 +34,14 @@ export function further(...kids) {
   return h('details', { open: deeper, ontoggle: (e) => { deeper = e.target.open; } }, h('summary', {}, 'Aller plus loin'), ...kids);
 }
 
+const places = new Map();
+/** Une longue liste dans son propre cadre. Elle reste où on l'a laissée quand le panneau est refait. */
+export function scroller(key, cls, kids) {
+  const el = h('div', { class: `scroller ${cls}`, tabIndex: 0, onscroll: () => places.set(key, el.scrollTop) }, kids);
+  requestAnimationFrame(() => { el.scrollTop = places.get(key) || 0; });
+  return el;
+}
+
 export const keysEl = (labels) => h('span', { class: 'keys' }, labels.map((k) => h('kbd', { 'data-k': k }, k)));
 
 /** Vignettes déjà dessinées ; les nouvelles arrivent une par une, sans retenir l'affichage du panneau. */

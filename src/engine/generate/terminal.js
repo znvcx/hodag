@@ -1,6 +1,7 @@
 // Windows Terminal, l'invite PowerShell, fastfetch et btop.
 import { inkOn, isLight, mix, toRgb } from '../../shared/color.js';
-import { FONTS, LOGOS, normalize, resolvePalette } from '../../shared/model.js';
+import { logo } from '../../shared/logos.js';
+import { FONTS, normalize, resolvePalette } from '../../shared/model.js';
 import { APP, APP_DIR, PROFILE, PROFILE_MONITOR } from './names.js';
 
 export function terminalFragment(config) {
@@ -77,10 +78,11 @@ export function fastfetch(config, root, version) {
   const c = normalize(config);
   const p = resolvePalette(c);
   const ansi = (h) => `38;2;${toRgb(h).join(';')}`;
+  const size = logo(c.terminal, p);
   const row = (type, key, col, extra = {}) => ({ type, key, keyColor: ansi(p[col]), ...extra });
   return JSON.stringify({
     $schema: 'https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json',
-    logo: { type: 'file', source: `${root}\\logo.txt`.replace(/\\/g, '/'), color: { 1: ansi(p.main), 2: ansi(p.second) }, padding: { top: 1, left: 2, right: 4 } },
+    logo: { type: 'file-raw', source: `${root}\\logo.txt`.replace(/\\/g, '/'), width: size.w, height: size.lines ? size.h : size.h / 2, padding: { top: 1, left: 2, right: 4 } },
     display: { separator: '  ', key: { width: 17 }, color: { output: ansi(p.fg) } },
     modules: [
       'break',
@@ -96,7 +98,21 @@ export function fastfetch(config, root, version) {
   }, null, 2);
 }
 
-export const logoFile = (config) => LOGOS[normalize(config).terminal.logo].art.map((l) => '$1' + l).join('\n') + '\n';
+/** Le dessin, couleurs comprises : fastfetch l'affiche tel quel. */
+export function logoFile(config) {
+  const c = normalize(config);
+  const p = resolvePalette(c);
+  const l = logo(c.terminal, p);
+  const esc = (code) => `\x1b[${code}m`;
+  const ink = (h, on = 38) => `${on};2;${toRgb(h).join(';')}`;
+  if (l.lines) return l.lines.map((x) => `${esc(ink(p.main))}${x}${esc(0)}\n`).join('');
+  const cell = (up, down) => {
+    if (!up && !down) return `${esc(0)} `;
+    if (!up || !down) return `${esc(`0;${ink(up || down)}`)}${up ? '▀' : '▄'}`; // l'autre moitié laisse voir le terminal
+    return `${esc(`${ink(up)};${ink(down, 48)}`)}▀`;
+  };
+  return Array.from({ length: l.h / 2 }, (_, y) => `${Array.from({ length: l.w }, (_x, x) => cell(l.px[2 * y * l.w + x], l.px[(2 * y + 1) * l.w + x])).join('')}${esc(0)}\n`).join('');
+}
 
 export function btopTheme(config) {
   const p = resolvePalette(normalize(config));

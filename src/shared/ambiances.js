@@ -1,4 +1,5 @@
-import { BAR_SHAPES, DEFAULTS, FONTS, LOGOS, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, normalize } from './model.js';
+import { BAR_SHAPES, DEFAULTS, FONTS, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, normalize } from './model.js';
+import { LOGOS } from './logos.js';
 import { HUES, PALETTES } from './palettes.js';
 import { merge } from './util.js';
 

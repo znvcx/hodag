@@ -1,11 +1,13 @@
 // Le contenu des étapes de composition, de l'ambiance au terminal.
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight } from '../shared/color.js';
-import { BAR_SHAPES, FONTS, GAUGES, LOGOS, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
+import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
+import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, derivePalette, paletteFromPixels } from '../shared/palettes.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
-import { choice, further, picture, segment, slider, toggle } from './controls.js';
+import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
 import { ask, attempt, button, h, link, toast } from './dom.js';
+import { logoView, mosaicOf } from './logo-view.js';
 import { renderPanel } from './nav.js';
 import { rulesEditor } from './rules.js';
 import { lookAt, preview } from './stage.js';
@@ -130,11 +132,25 @@ export const barre = () => {
   ];
 };
 
+const logoCard = (id, name, onclick = () => set({ terminal: { logo: id } })) => h('button', { class: 'logo', title: name, ariaPressed: String(config.terminal.logo === id), onclick },
+  h('span', {}, id === 'image' && !config.terminal.mosaic ? h('i', { class: 'g' }, '\uf03e') : logoView({ ...config.terminal, logo: id }, palette)), h('small', {}, name));
+
+const logoPicker = () => [
+  h('div', { class: 'lab' }, 'Dessin'),
+  scroller('logos', 'logolist', [
+    ...Object.entries(LOGO_GROUPS).flatMap(([group, title]) => [h('h3', {}, title), h('div', { class: 'logos' }, Object.entries(LOGOS).filter(([, l]) => l.group === group).map(([id, l]) => logoCard(id, l.name)))]),
+  ]),
+  h('div', { class: 'row', style: { margin: '10px 0 22px' } },
+    config.terminal.mosaic && logoCard('image', 'Mon image'),
+    button(config.terminal.mosaic ? 'Changer d’image' : 'Utiliser mon image', logoFromImage),
+    h('small', { class: 'dim', style: { flex: '1 1 12em' } }, 'Elle devient une mosaïque de pixels. Un logo ou un personnage simple rend mieux qu’une photo.')),
+];
+
 export const terminal = () => [
   h('h1', {}, 'Habille le terminal'),
   h('p', {}, 'La fenêtre où l’on tape des commandes, celle de toutes les captures d’écran. Même sans rien y connaître, elle s’ouvre sur une fiche de ton PC.'),
   toggle('terminal.fetch', 'Montrer la fiche du PC à l’ouverture'),
-  config.terminal.fetch && segment('terminal.logo', 'Dessin', Object.entries(LOGOS).map(([id, l]) => [id, l.name])),
+  config.terminal.fetch && logoPicker(),
   h('div', { class: 'field' }, h('div', { class: 'lab' }, 'Ligne de commande'), h('div', { class: 'choices' }, Object.entries(PROMPTS).map(([id, p]) => choice(config.terminal.prompt === id, () => set({ terminal: { prompt: id } }), p.name, p.note)))),
   slider('terminal.opacity', 'Opacité', 30, 100, ' %', { hint: 'Vers 85 %, le fond d’écran se devine sans gêner.' }),
   toggle('terminal.retro', 'Écran cathodique', 'Lignes de balayage et halo, comme sur un vieux moniteur.'),
@@ -159,6 +175,11 @@ const fromImage = attempt(async () => {
   if (use === null) return;
   if (use) useImage(file, bmp);
   set({ palette: 'custom', accent: null, custom: { ...found, fg: derivePalette({ ...found }).fg }, ...(use ? { wallpaper: { kind: 'image', image: file, tint: 0 } } : {}) });
+});
+
+const logoFromImage = attempt(async () => {
+  const file = await riz.pickImage();
+  if (file) set({ terminal: { logo: 'image', mosaic: mosaicOf(await decode(file)) } });
 });
 
 const ownImage = attempt(async (paint) => {
