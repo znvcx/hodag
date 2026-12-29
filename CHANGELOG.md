@@ -4,6 +4,7 @@
 
 ## À venir
 
+- L’export d’un rice ne garde plus le chemin de l’image de ton deuxième écran.
 - L’application signale mieux ses vérifications, ses pauses et ses remplacements de styles, sans bloquer ni écraser tes choix par surprise
 
 ## Version 1.7.1 (2026-12-29)

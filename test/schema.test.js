@@ -8,7 +8,7 @@ import { load } from 'js-yaml';
 import * as gen from '../src/engine/generate.js';
 import { contrast } from '../src/shared/color.js';
 import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
-import { WIDGETS, barFor, normalize, resolvePalette, wallpaperFor } from '../src/shared/model.js';
+import { WIDGETS, barFor, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
 import { PALETTES } from '../src/shared/palettes.js';
 import { KEYS, MODS, comboLabel, refusal, shortcuts } from '../src/shared/shortcuts.js';
 
@@ -159,4 +159,11 @@ test('chaque écran peut avoir son fond et sa barre', () => {
   assert.equal(y.widgets.clock_autre.options.calendar.direction, 'up');
   // La barre magique ne doit s'ouvrir qu'une fois.
   assert.deepEqual([y.widgets.launcher.options.keybindings.length, y.widgets.launcher_autre.options.keybindings.length], [1, 0]);
+});
+
+test('l’export retire aussi le chemin d’image du deuxième écran', () => {
+  const c = withoutLocalImages({
+    wallpaper: { kind: 'image', image: 'C:\\Users\\Alice\\a.png', side: { kind: 'image', seed: 9, image: 'C:\\Users\\Alice\\b.png' } },
+  });
+  assert.deepEqual([c.wallpaper.kind, c.wallpaper.image, c.wallpaper.side.kind, c.wallpaper.side.image, c.wallpaper.side.seed], ['terraces', null, 'terraces', null, 9]);
 });

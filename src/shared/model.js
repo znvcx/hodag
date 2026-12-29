@@ -214,6 +214,17 @@ export function normalize(input) {
   };
 }
 
+/** Retire les chemins d'images locales avant export : inutiles ailleurs, et ils contiennent le nom d'utilisateur. */
+export function withoutLocalImages(config) {
+  const c = normalize(config);
+  for (const w of [c.wallpaper, c.wallpaper.side]) {
+    if (!w) continue;
+    w.image = null;
+    if (w.kind === 'image') w.kind = 'terraces';
+  }
+  return normalize(c);
+}
+
 /** Palette finale : couleurs + `main`, la couleur d'accent retenue. */
 export function resolvePalette(config) {
   const pal = config.palette === 'custom' ? derivePalette(config.custom) : { ...PALETTES[config.palette] };

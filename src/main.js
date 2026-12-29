@@ -9,7 +9,7 @@ import { TOOLS, neededTools } from './engine/tools.js';
 import { fetchUpdate, findUpdate, placeInstaller, placePortable, replaced, sweep, takePlace } from './engine/update.js';
 import { launch, processes } from './engine/windows.js';
 import { isHex } from './shared/color.js';
-import { normalize } from './shared/model.js';
+import { normalize, withoutLocalImages } from './shared/model.js';
 import { command, openWindow } from './window.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -231,12 +231,10 @@ handle('read-image', async (file) => {
 });
 
 handle('export', async (config) => {
-  const c = normalize(config);
+  const c = withoutLocalImages(config);
   const r = await dialog.showSaveDialog(win, { title: 'Enregistrer ce rice', defaultPath: `${c.name}.riz`, filters: [{ name: 'Rice', extensions: ['riz'] }] });
   if (r.canceled) return null;
-  c.wallpaper.image = null; // un chemin de ce PC : inutile ailleurs, et il contient ton nom d'utilisateur
-  if (c.wallpaper.kind === 'image') c.wallpaper.kind = 'terraces';
-  await fs.writeFile(r.filePath, JSON.stringify(normalize(c), null, 2));
+  await fs.writeFile(r.filePath, JSON.stringify(c, null, 2));
   return path.basename(r.filePath);
 });
 handle('import', async () => {
