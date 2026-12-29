@@ -16,7 +16,7 @@ Transforme un bureau Windows 11 en « rice » : fenêtres rangées en mosaïque,
 
 Il faut Windows 11. Télécharge `Hodag-installation.exe` (ou `Hodag-portable.exe`, sans installation) depuis la [dernière version](https://github.com/znvcx/hodag/releases/latest). Windows peut afficher « éditeur inconnu », car l'application n'est pas signée : clique sur « Informations complémentaires », puis « Exécuter quand même ».
 
-L'onglet « Composer » avance en sept étapes : ambiance, couleurs, fond, fenêtres, barre, terminal, installation. Les autres onglets : « Mon bureau », « Raccourcis », « Nouveautés » et « À propos ». Rien ne change sur le PC avant « Appliquer à mon PC ».
+La colonne « Composer », à gauche, avance en sept étapes : ambiance, couleurs, fond, fenêtres, barre, terminal, installation. Elle reste là partout : un clic sur un numéro ouvre l'étape. En haut, les autres pages : « Mon bureau », « Raccourcis », « Nouveautés » et « À propos ». Rien ne change sur le PC avant « Appliquer à mon PC ».
 
 **Pour tout changer ensuite :** le bouton « Configurer » de la barre, ou `Alt + Maj + C`, rouvre l'assistant. Les nouveaux réglages s'appliquent sans redémarrer la mosaïque : tes fenêtres restent où elles sont.
 

@@ -1,9 +1,9 @@
-// Les onglets de l'application, et les étapes de la composition.
+// Deux menus : les étapes de la composition, en colonne à gauche et toujours là ; les autres pages, en haut.
 import { $, button, h } from './dom.js';
 import { load, store } from './state.js';
 
 const TABS = [
-  { id: 'composer', name: 'Composer' }, { id: 'bureau', name: 'Mon bureau' }, { id: 'raccourcis', name: 'Raccourcis' },
+  { id: 'bureau', name: 'Mon bureau' }, { id: 'raccourcis', name: 'Raccourcis' },
   // `page` : de la lecture, sans l'aperçu à côté.
   { id: 'nouveautes', name: 'Nouveautés', page: true }, { id: 'apropos', name: 'À propos', page: true },
 ];
@@ -15,10 +15,10 @@ const STEPS = [
 export const panels = {};
 export const hooks = { busy: () => false, leave: () => {}, enter: () => {} };
 
-let tab = 'composer';
+let tab = null; // null : on compose
 let step = 0;
 let seen = Math.max(0, load('seen') || 0);
-const here = () => (tab === 'composer' ? STEPS[step].id : tab);
+const here = () => (tab ?? STEPS[step].id);
 export const at = (id) => here() === id;
 
 /** Va à un onglet ou à une étape, par son nom. */
@@ -26,7 +26,7 @@ export function jump(id) {
   const i = STEPS.findIndex((s) => s.id === id);
   if (hooks.busy() || (i < 0 && !TABS.some((t) => t.id === id))) return;
   const from = here();
-  if (i >= 0) { tab = 'composer'; step = i; seen = Math.max(seen, i); store('seen', seen); } else tab = id;
+  if (i >= 0) { tab = null; step = i; seen = Math.max(seen, i); store('seen', seen); } else tab = id;
   hooks.leave(from !== here());
   hooks.enter(here());
   renderAll();
@@ -37,10 +37,9 @@ export const go = (i) => STEPS[i] && jump(STEPS[i].id);
 
 function renderTop() {
   const busy = hooks.busy();
-  document.body.classList.toggle('reading', !!TABS.find((t) => t.id === tab).page);
+  document.body.classList.toggle('reading', !!TABS.find((t) => t.id === tab)?.page);
   $('#tabs').replaceChildren(...TABS.map((t) => h('button', { ariaCurrent: t.id === tab ? 'page' : null, disabled: busy, onclick: () => jump(t.id) }, t.name)));
-  $('#steps').hidden = tab !== 'composer';
-  $('#steps').replaceChildren(...STEPS.map((s, i) => h('button', { ariaCurrent: i === step ? 'step' : null, disabled: busy, class: i <= seen ? 'seen' : '', title: s.name, ariaLabel: `${i + 1}. ${s.name}`, onclick: () => go(i) }, h('i', {}, String(i + 1)), h('span', {}, s.name))));
+  $('#steps').replaceChildren(h('b', {}, 'Composer'), ...STEPS.map((s, i) => h('button', { ariaCurrent: !tab && i === step ? 'step' : null, disabled: busy, class: i <= seen ? 'seen' : '', ariaLabel: `${i + 1}. ${s.name}`, onclick: () => go(i) }, h('i', {}, String(i + 1)), h('span', {}, s.name))));
 }
 
 export function renderPanel() {
@@ -55,7 +54,7 @@ export function renderPanel() {
 }
 
 function renderFoot() {
-  $('#foot').hidden = tab !== 'composer';
+  $('#foot').hidden = !!tab;
   $('#foot').replaceChildren(h('button', { class: 'btn flat', disabled: step === 0 || hooks.busy(), onclick: () => go(step - 1) }, 'Retour'),
     ...(step < STEPS.length - 1 ? [button(`Suivant : ${STEPS[step + 1].name.toLowerCase()}`, () => go(step + 1), 'main')] : []));
 }

@@ -1,4 +1,4 @@
-// Assemble l'interface : les étapes à gauche, l'aperçu à droite.
+// Assemble l'interface : les étapes et leurs réglages à gauche, l'aperçu à droite.
 import { FONTS } from '../shared/model.js';
 import { forget, installPanel, installing } from './install.js';
 import { shortcutsPanel, stopRecording } from './keys.js';
