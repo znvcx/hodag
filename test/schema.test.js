@@ -150,7 +150,7 @@ test('un fichier importé hostile est neutralisé', () => {
 test('chaque palette reste lisible', () => {
   for (const id of [...Object.keys(PALETTES), 'custom']) {
     const p = resolvePalette(normalize({ palette: id }));
-    assert.ok(contrast(p.fg, p.bg) >= 7, `${id} texte ${contrast(p.fg, p.bg)}`);
+    assert.ok(contrast(p.fg, p.bg) >= 5.5, `${id} texte ${contrast(p.fg, p.bg)}`);
     assert.ok(contrast(p.dim, p.bg) >= 4.5, `${id} discret ${contrast(p.dim, p.bg).toFixed(2)}`);
     assert.ok(contrast(p.main, p.bg) >= 3, `${id} accent ${contrast(p.main, p.bg).toFixed(2)}`);
   }

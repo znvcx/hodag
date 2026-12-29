@@ -3,7 +3,7 @@ import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
-import { HUES, HUE_NAMES, PALETTES, derivePalette, paletteFromPixels } from '../shared/palettes.js';
+import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
 import { ask, attempt, button, h, link, toast } from './dom.js';
@@ -24,17 +24,25 @@ export const ambiance = () => [
   h('p', { class: 'dim small', style: { marginTop: '22px' } }, 'Ce que tu fais là s’appelle du « ricing ». Pour chercher des idées, ', link('r/unixporn', () => riz.open('unixporn')), ' rassemble les bureaux les plus fous.'),
 ];
 
+const SWATCHES = [['bg', 'Fond'], ['fg', 'Texte'], ['accent', 'Accent'], ['surface', 'Surface'], ['raised', 'Relief'], ['dim', 'Texte discret'], ...HUES.map((k) => [k, HUE_NAMES[k]])];
+const swatch = ([key, name]) => h('label', { class: 'swatch', title: `Changer : ${name}` },
+  h('input', { type: 'color', value: palette[key === 'accent' ? 'main' : key], ariaLabel: name, oninput: (e) => isHex(e.target.value) && set(recolor(config, palette, key, e.target.value), { panel: false }), onchange: () => renderPanel() }), name);
+
+let family = 'all'; // les thèmes montrés
 export const style = () => {
   const custom = config.palette === 'custom';
   const dots = (p) => h('span', { class: 'dots' }, [p.bg, p.raised, p.fg, ...HUES.map((k) => p[k])].map((c) => h('i', { style: { background: c } })));
   return [
     h('h1', {}, 'Donne-lui des couleurs'),
     h('p', {}, 'La palette s’applique partout à la fois : fond, barre, terminal, bordures, et même Windows.'),
-    h('div', { class: 'choices pals' }, Object.entries(PALETTES).map(([id, p]) => h('button', { class: 'choice', ariaPressed: String(config.palette === id), onclick: () => set({ palette: id, accent: null }) }, h('b', {}, p.name), dots(p))),
-      h('button', { class: 'choice', ariaPressed: String(custom), onclick: () => set({ palette: 'custom', accent: null, custom: custom ? {} : { bg: palette.bg, fg: palette.fg, accent: palette.main } }) }, h('b', {}, 'La mienne'), dots(custom ? palette : derivePalette(config.custom)))),
-    custom && [h('h2', {}, 'Tes trois couleurs'), h('div', { class: 'mix3' }, [['bg', 'Fond'], ['fg', 'Texte'], ['accent', 'Accent']].map(([k, name]) => h('label', {}, h('input', { type: 'color', value: config.custom[k], oninput: (e) => isHex(e.target.value) && set({ custom: { [k]: e.target.value } }, { panel: false }), onchange: () => renderPanel() }), name))),
-      h('p', { class: 'dim small' }, 'Les autres teintes sont calculées. Si un texte devient illisible, il est corrigé tout seul.')],
-    h('div', { class: 'row', style: { marginTop: '12px' } }, button('Prendre les couleurs d’une image', fromImage)),
+    h('h2', {}, 'Tes couleurs'),
+    h('div', { class: 'swatches' }, SWATCHES.map(swatch)),
+    h('p', { class: 'dim small' }, custom ? 'Clique sur une couleur pour la changer. Si un texte devient illisible, il est corrigé tout seul.' : 'Clique sur une couleur pour la changer. Le thème d’origine reste dans la liste, et ta version devient « La mienne ».'),
+    h('div', { class: 'row' }, button('Prendre les couleurs d’une image', fromImage), custom && Object.keys(config.custom.colors).length > 0 && button('Recalculer les teintes', () => set({ accent: null, custom: { colors: calculated() } }))),
+    h('h2', {}, 'Thèmes'),
+    h('div', { class: 'seg', role: 'group', ariaLabel: 'Thèmes à montrer', style: { marginBottom: '10px' } }, Object.entries(PALETTE_GROUPS).map(([id, g]) => h('button', { ariaPressed: String(family === id), onclick: () => { family = id; renderPanel(); } }, g.name))),
+    scroller(`pals-${family}`, 'choices pals', Object.entries(PALETTES).filter(([id]) => PALETTE_GROUPS[family].has(id)).map(([id, p]) => h('button', { class: 'choice', ariaPressed: String(config.palette === id), onclick: () => set({ palette: id, accent: null }) }, h('b', {}, p.name), dots(p)))),
+    h('div', { class: 'choices', style: { marginTop: '8px' } }, h('button', { class: 'choice', ariaPressed: String(custom), onclick: () => set({ palette: 'custom' }) }, h('b', {}, 'La mienne'), dots(custom ? palette : derivePalette(config.custom)))),
     h('h2', {}, 'Couleur dominante'),
     h('div', { class: 'hues' }, HUES.map((k) => h('button', { class: 'hue', title: HUE_NAMES[k], ariaLabel: HUE_NAMES[k], ariaPressed: String(palette.main === palette[k]), style: { background: palette[k] }, onclick: () => set({ accent: k }) }))),
     h('h2', {}, 'Police de la barre et du terminal'),
@@ -174,7 +182,7 @@ const fromImage = attempt(async () => {
   const use = await ask('Palette trouvée', ['Les couleurs viennent de ton image. Veux-tu aussi en faire ton fond d’écran ?'], 'Oui, les deux', 'Seulement les couleurs', 'Annuler');
   if (use === null) return;
   if (use) useImage(file, bmp);
-  set({ palette: 'custom', accent: null, custom: { ...found, fg: derivePalette({ ...found }).fg }, ...(use ? { wallpaper: { kind: 'image', image: file, tint: 0 } } : {}) });
+  set({ palette: 'custom', accent: null, custom: { ...found, fg: derivePalette({ ...found }).fg, colors: calculated() }, ...(use ? { wallpaper: { kind: 'image', image: file, tint: 0 } } : {}) });
 });
 
 const logoFromImage = attempt(async () => {

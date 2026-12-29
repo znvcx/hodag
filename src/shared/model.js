@@ -3,7 +3,7 @@
 // à écrire dans un fichier de configuration (les fichiers .riz importés viennent d'inconnus).
 import { isHex } from './color.js';
 import { LOGOS, cleanMosaic } from './logos.js';
-import { HUES, PALETTES, derivePalette } from './palettes.js';
+import { FREE, HUES, PALETTES, derivePalette } from './palettes.js';
 import { MODS, cleanKeys } from './shortcuts.js';
 import { barItems, isObj } from './util.js';
 
@@ -108,7 +108,7 @@ export const DEFAULTS = {
   v: 5,
   name: 'Mon rice',
   palette: 'hodag',
-  custom: { bg: '#10252b', fg: '#e3eedd', accent: '#f0cf65' },
+  custom: { bg: '#10252b', fg: '#e3eedd', accent: '#f0cf65', colors: {} }, // `colors` : celles fixées une par une
   accent: null,
   font: 'jetbrains',
   wallpaper: { kind: 'terraces', seed: 7, image: null, tint: 0.35, dim: 0, animate: true, speed: 100, deep: false, side: null },
@@ -162,13 +162,17 @@ export function normalize(input) {
   const rules = (Array.isArray(win.rules) ? win.rules : (Array.isArray(win.ignore) ? win.ignore : []).map((app) => ({ app, do: 'leave' })))
     .filter(isObj).map((r) => ({ app: appName(r.app), do: pick(r.do, RULES, 'leave') }))
     .filter((r, i, list) => r.app && list.findIndex((x) => x.app.toLowerCase() === r.app.toLowerCase()) === i).slice(0, 40);
+  const colors = isObj(cust.colors) ? cust.colors : {};
   const mosaic = cleanMosaic(term.mosaic);
   const side = isObj(bar.side) ? bar.side : {};
   return {
     v: 5,
     name: text(c.name, d.name).replace(/[^\p{L}\p{N} '’_-]/gu, '').trim().slice(0, 40) || d.name,
     palette: c.palette === 'custom' ? 'custom' : pick(c.palette, PALETTES, d.palette),
-    custom: Object.fromEntries(['bg', 'fg', 'accent'].map((k) => [k, isHex(cust[k]) ? cust[k].toLowerCase() : d.custom[k]])),
+    custom: {
+      ...Object.fromEntries(['bg', 'fg', 'accent'].map((k) => [k, isHex(cust[k]) ? cust[k].toLowerCase() : d.custom[k]])),
+      colors: Object.fromEntries(FREE.filter((k) => isHex(colors[k])).map((k) => [k, colors[k].toLowerCase()])),
+    },
     accent: oneOf(c.accent, HUES, null),
     font: pick(c.font, FONTS, d.font),
     wallpaper: {

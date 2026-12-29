@@ -89,6 +89,10 @@ Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` 
 
 Voir [CHANGELOG.md](CHANGELOG.md), ou le bouton « Nouveautés » dans l'application.
 
+## Crédits
+
+Les thèmes de couleurs connus viennent de [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) (licence MIT, voir `assets/LICENSE-themes.txt`) et restent l'œuvre de leurs auteurs.
+
 ## Développer
 
 Il faut Node.js 24 ou plus récent.

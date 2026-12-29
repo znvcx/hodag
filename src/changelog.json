@@ -3,6 +3,8 @@
     "version": null,
     "date": "2026-12-29",
     "changes": [
+      "Tu as maintenant plus de cent thèmes de couleurs, sombres ou clairs : des classiques comme Kanagawa, One Dark ou Solarized, et de nouveaux thèmes doux créés pour Hodag.",
+      "Clique sur n’importe quelle couleur de ton thème pour la changer, sans toucher aux autres.",
       "Le terminal s’ouvre sur le dessin de ton choix parmi une cinquantaine : animaux, objets en pixels, planètes, paysages… ou sur ta propre image, transformée en mosaïque."
     ]
   },

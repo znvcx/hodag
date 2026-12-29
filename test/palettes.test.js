@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contrast, isHex } from '../src/shared/color.js';
-import { HUES, derivePalette, paletteFromPixels } from '../src/shared/palettes.js';
+import { resolvePalette, normalize } from '../src/shared/model.js';
+import { HUES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../src/shared/palettes.js';
+import { merge } from '../src/shared/util.js';
 
 test('une image très bruitée où aucune teinte ne dépasse 0,08 % renvoie quand même une palette', () => {
   // 2000 pixels répartis en > 1250 bacs RGB distincts (aucun bac ne dépasse 0,0008 = 1,6 pixel).
@@ -42,4 +44,37 @@ test('derivePalette garantit la lisibilité sur fond sombre et clair, même avec
       assert.ok(contrast(p[hue], p.bg) >= 3.6, `${input.bg} ${hue} : ${contrast(p[hue], p.bg).toFixed(2)}`);
     }
   }
+});
+
+test('retoucher une couleur d’un thème ne fait bouger que celle-là', () => {
+  const keys = ['bg', 'surface', 'raised', 'fg', 'dim', 'main', ...HUES];
+  for (const id of Object.keys(PALETTES)) {
+    const c = normalize({ palette: id });
+    const p = resolvePalette(c);
+    const next = normalize(merge(c, recolor(c, p, 'red', '#e08080')));
+    const q = resolvePalette(next);
+    assert.deepEqual(normalize(next), next, 'normalize est stable');
+    for (const k of keys) if (k !== 'red' && !(k === 'main' && p.main === p.red)) assert.equal(q[k], p[k], `${id} ${k}`);
+    if (contrast('#e08080', p.bg) > 2) assert.equal(q.red, '#e08080', id);
+  }
+});
+
+test('changer le fond recalcule les gris, et les couleurs fixées s’oublient', () => {
+  const c = normalize({ palette: 'nord' });
+  const blue = resolvePalette(c).blue;
+  const next = normalize(merge(c, recolor(c, resolvePalette(c), 'bg', '#201a2e')));
+  assert.deepEqual([next.palette, next.custom.bg, next.custom.colors.surface, resolvePalette(next).blue], ['custom', '#201a2e', undefined, blue]);
+  const back = normalize(merge(next, { custom: { colors: calculated() } }));
+  assert.deepEqual(back.custom.colors, {});
+  assert.deepEqual(normalize({ custom: { colors: { red: 'url(x)', evil: '#ffffff', blue: '#ABCDEF' } } }).custom.colors, { blue: '#abcdef' });
+});
+
+test('les thèmes sont nombreux, bien rangés et sans doublon', () => {
+  const list = Object.values(PALETTES);
+  assert.ok(list.length > 100);
+  assert.equal(new Set(list.map((p) => p.name)).size, list.length);
+  for (const p of list) for (const h of HUES) assert.ok(contrast(p[h], p.bg) >= 2.5, `${p.name} ${h} ${contrast(p[h], p.bg).toFixed(2)}`);
+  const ids = (g) => Object.keys(PALETTES).filter(PALETTE_GROUPS[g].has);
+  assert.equal(ids('dark').length + ids('light').length, list.length);
+  assert.ok(ids('own').length >= 20);
 });
