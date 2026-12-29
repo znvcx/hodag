@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contrast, isHex } from '../src/shared/color.js';
 import { resolvePalette, normalize } from '../src/shared/model.js';
-import { HUES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../src/shared/palettes.js';
+import { HUES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, palettesFromPixels, recolor } from '../src/shared/palettes.js';
 import { merge } from '../src/shared/util.js';
 
 test('une image très bruitée où aucune teinte ne dépasse 0,08 % renvoie quand même une palette', () => {
@@ -18,9 +18,28 @@ test('une image très bruitée où aucune teinte ne dépasse 0,08 % renvoie quan
     data[i * 4 + 2] = b;
     data[i * 4 + 3] = 255;
   }
-  const found = paletteFromPixels(data);
+  const [found] = palettesFromPixels(data);
   assert.ok(isHex(found.bg), `bg invalide : ${found.bg}`);
   assert.ok(isHex(found.accent), `accent invalide : ${found.accent}`);
+});
+
+test('les couleurs d’une image deviennent plusieurs thèmes lisibles, avec ses vraies teintes', () => {
+  const paint = (...parts) => Uint8ClampedArray.from(parts.flatMap(([n, ...rgba]) => Array(n).fill(rgba).flat()));
+  // Une nuit bleue, un soleil orange, un peu de rose.
+  const night = palettesFromPixels(paint([1400, 16, 24, 52, 255], [300, 240, 140, 40, 255], [150, 220, 70, 170, 255], [90, 60, 130, 220, 255]));
+  assert.equal(night[0].name, 'Sombre, orange');
+  assert.equal(night[1].name, 'Clair, orange');
+  assert.equal(new Set(night.map((p) => p.name)).size, night.length, 'chaque proposition a son nom');
+  assert.ok(night.length >= 3 && 'blue' in night[0].colors && !('green' in night[0].colors), 'une teinte absente n’est pas inventée ici');
+  const grey = palettesFromPixels(paint([1000, 90, 90, 90, 255]));
+  assert.deepEqual([grey.length, grey[0].name], [2, 'Sombre, gris']);
+  assert.equal(palettesFromPixels(paint([500, 255, 0, 0, 0])).length, 2, 'une image toute transparente ne casse rien');
+  for (const custom of [...night, ...grey]) {
+    const c = normalize({ palette: 'custom', custom });
+    assert.deepEqual([c.custom.bg, c.custom.accent], [custom.bg, custom.accent]);
+    const p = resolvePalette(c);
+    assert.ok(contrast(p.fg, p.bg) >= 5.5 && contrast(p.dim, p.bg) >= 4.4 && contrast(p.main, p.bg) >= 3, custom.name);
+  }
 });
 
 test('derivePalette garantit la lisibilité sur fond sombre et clair, même avec des couleurs proches du fond', () => {

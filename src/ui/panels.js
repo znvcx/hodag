@@ -3,11 +3,11 @@ import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, ICONS, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
-import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
+import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, palettesFromPixels, recolor } from '../shared/palettes.js';
 import { MODS } from '../shared/shortcuts.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
-import { ask, attempt, button, h, link, toast } from './dom.js';
+import { attempt, button, h, link, toast } from './dom.js';
 import { logoThumb, mosaicOf } from './logo-view.js';
 import { renderPanel } from './nav.js';
 import { rulesEditor } from './rules.js';
@@ -43,6 +43,7 @@ export const style = () => {
     h('div', { class: 'swatches' }, SWATCHES.map(swatch)),
     h('p', { class: 'dim small' }, custom ? 'Clique sur une couleur pour la changer. Si un texte devient illisible, il est corrigé tout seul.' : 'Clique sur une couleur pour la changer. Le thème d’origine reste dans la liste, et ta version devient « La mienne ».'),
     h('div', { class: 'row' }, button('Prendre les couleurs d’une image', fromImage), custom && Object.keys(config.custom.colors).length > 0 && button('Recalculer les teintes', () => set({ accent: null, custom: { colors: calculated() } }))),
+    imageColors(dots),
     h('h2', {}, 'Thèmes'),
     h('div', { class: 'seg', role: 'group', ariaLabel: 'Thèmes à montrer', style: { marginBottom: '10px' } }, Object.entries(PALETTE_GROUPS).map(([id, g]) => h('button', { ariaPressed: String(family === id), onclick: () => { family = id; renderPanel(); } }, g.name))),
     scroller(`pals-${family}`, 'choices pals', Object.entries(PALETTES).filter(([id]) => PALETTE_GROUPS[family].has(id)).map(([id, p]) => h('button', { class: 'choice', ariaPressed: String(config.palette === id), onclick: () => set({ palette: id, accent: null }) }, h('b', {}, p.name), dots(p)))),
@@ -83,7 +84,8 @@ export const fond = () => {
       picture(`${kind}-${w.seed}-${look}`, { ...config, wallpaper: { kind, seed: w.seed, tint: 0, dim: 0 } }, palette, false), h('b', {}, WALLPAPERS[kind]))))])),
     h('div', { class: 'row', style: { margin: '16px 0 22px' } },
       w.kind !== 'image' && button('Redessiner autrement', () => paint({ seed: Math.floor(Math.random() * 99999) })),
-      button(w.kind === 'image' ? 'Changer d’image' : 'Utiliser mon image', () => ownImage(paint))),
+      button(w.kind === 'image' ? 'Changer d’image' : 'Utiliser mon image', () => ownImage(paint)),
+      w.kind === 'image' && button('Accorder les couleurs à cette image', () => matchImage(w.image))),
     ],
     shared.length > 0 && [many && h('h2', {}, 'Pour tous les écrans'), shared],
   ];
@@ -202,18 +204,38 @@ export const terminal = () => [
 
 // ------------------------------------------------------------- images
 
+/** Les accords trouvés dans une image, montrés à l'étape des couleurs : { file, list }. */
+let found = null;
+const readColors = (file, bmp) => {
+  const c = new OffscreenCanvas(160, 100).getContext('2d', { willReadFrequently: true });
+  c.drawImage(bmp, 0, 0, 160, 100);
+  found = { file, list: palettesFromPixels(c.getImageData(0, 0, 160, 100).data) };
+};
+const wearing = ({ name, ...mine }) => ({ palette: 'custom', accent: null, custom: { ...mine, colors: { ...calculated(), ...mine.colors } } });
+const worn = ({ name, ...mine }) => config.palette === 'custom' && !config.accent && ['bg', 'fg', 'accent'].every((k) => config.custom[k] === mine[k]);
+
 const fromImage = attempt(async () => {
   const file = await riz.pickImage();
   if (!file) return;
   const bmp = await decode(file);
-  const c = new OffscreenCanvas(160, 100).getContext('2d', { willReadFrequently: true });
-  c.drawImage(bmp, 0, 0, 160, 100);
-  const found = paletteFromPixels(c.getImageData(0, 0, 160, 100).data);
-  const use = await ask('Palette trouvée', ['Les couleurs viennent de ton image. Veux-tu aussi en faire ton fond d’écran ?'], 'Oui, les deux', 'Seulement les couleurs', 'Annuler');
-  if (use === null) return;
-  if (use) useImage(file, bmp);
-  set({ palette: 'custom', accent: null, custom: { ...found, fg: derivePalette({ ...found }).fg, colors: calculated() }, ...(use ? { wallpaper: { kind: 'image', image: file, tint: 0 } } : {}) });
+  readColors(file, bmp);
+  useImage(file, bmp);
+  set(wearing(found.list[0]));
+  renderPanel();
 });
+
+/** Le fond est déjà une image : le reste du bureau prend ses couleurs. */
+const matchImage = attempt(async (file) => {
+  readColors(file, await decode(file));
+  set({ ...wearing(found.list[0]), wallpaper: { tint: 0 } });
+  toast('Tes couleurs viennent de ton image. L’étape « Couleurs » en propose d’autres accords.');
+});
+
+const imageColors = (dots) => found && [
+  h('div', { class: 'lab', style: { margin: '16px 0 8px' } }, 'Trouvées dans ton image'),
+  h('div', { class: 'choices pals' }, found.list.map((p) => h('button', { class: 'choice', ariaPressed: String(worn(p)), onclick: () => set(wearing(p)) }, h('b', {}, p.name), dots(resolvePalette({ ...config, ...wearing(p), custom: p }))))),
+  config.wallpaper.image !== found.file && h('div', { class: 'row', style: { marginTop: '8px' } }, button('En faire aussi mon fond d’écran', () => set({ wallpaper: { kind: 'image', image: found.file, tint: 0 } }))),
+];
 
 const logoFromImage = attempt(async () => {
   const file = await riz.pickImage();

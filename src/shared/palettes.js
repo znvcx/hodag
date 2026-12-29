@@ -1,4 +1,4 @@
-import { contrast, fromHsl, isLight, mix, readable, toHsl } from './color.js';
+import { fromHsl, isLight, mix, readable, toHsl } from './color.js';
 
 export const HUES = ['red', 'yellow', 'green', 'cyan', 'blue', 'magenta'];
 export const HUE_NAMES = {
@@ -191,12 +191,18 @@ export function derivePalette({ bg, fg, accent, colors = {} }) {
   return out;
 }
 
-/** Trouve un fond et un accent dans les pixels d'une image (RGBA à plat). */
-export function paletteFromPixels(data) {
+const TONES = [[15, 'rouge'], [42, 'orange'], [70, 'jaune'], [160, 'vert'], [195, 'cyan'], [255, 'bleu'], [290, 'violet'], [345, 'rose'], [361, 'rouge']];
+const toneName = (hex) => { const [h, s] = toHsl(hex); return s < 0.12 ? 'gris' : TONES.find(([end]) => h < end)[1]; };
+const HOME = { red: 355, yellow: 45, green: 115, cyan: 180, blue: 218, magenta: 300 };
+const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+/** Les couleurs qui comptent dans une image (pixels RGBA à plat), et si elle est plutôt claire. */
+function colorsOf(data) {
   const bins = new Map();
   let lum = 0;
   let n = 0;
   for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue; // le transparent n'a pas de couleur
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
     const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
     const bin = bins.get(key) || [0, 0, 0, 0];
@@ -205,19 +211,41 @@ export function paletteFromPixels(data) {
     lum += (r + g + b) / 765;
     n++;
   }
-  const all = [...bins.values()]
-    .map(([r, g, b, c]) => {
-      const hex = '#' + [r, g, b].map((v) => Math.round(v / c).toString(16).padStart(2, '0')).join('');
-      return { hex, weight: c / n, hsl: toHsl(hex) };
-    });
+  if (!n) return { colors: [{ hex: '#808080', weight: 1, hsl: [0, 0, 0.5], score: 0 }], light: false };
+  const all = [...bins.values()].map(([r, g, b, c]) => {
+    const hex = '#' + [r, g, b].map((v) => Math.round(v / c).toString(16).padStart(2, '0')).join('');
+    const hsl = toHsl(hex);
+    const weight = c / n;
+    return { hex, weight, hsl, score: hsl[1] * (1 - Math.abs(hsl[2] - 0.6) * 1.4) * (0.35 + weight ** 0.35) };
+  });
   const filtered = all.filter((c) => c.weight > 0.0008);
-  const colors = filtered.length ? filtered : all;
-  const light = lum / n > 0.68;
-  const base = [...colors].sort((a, b) => b.weight - a.weight)
-    .find((c) => (light ? c.hsl[2] > 0.7 : c.hsl[2] < 0.35)) || colors[0];
-  const bg = fromHsl(base.hsl[0], Math.min(base.hsl[1], 0.45), light ? 0.93 : 0.11);
-  const vivid = colors
-    .map((c) => ({ ...c, score: c.hsl[1] * (1 - Math.abs(c.hsl[2] - 0.6) * 1.4) * (0.35 + c.weight ** 0.35) }))
-    .sort((a, b) => b.score - a.score)[0];
-  return { bg, accent: contrast(vivid.hex, bg) < 3 ? readable(vivid.hex, bg, 3) : vivid.hex };
+  return { colors: filtered.length ? filtered : all, light: lum / n > 0.68 };
+}
+
+/**
+ * Des thèmes tirés d'une image, le plus fidèle d'abord : [{ name, bg, fg, accent, colors }], prêts pour « La mienne ».
+ * Une teinte présente dans l'image est reprise ; celles qui manquent sont calculées pour s'accorder.
+ */
+export function palettesFromPixels(data) {
+  const { colors, light } = colorsOf(data);
+  const heavy = [...colors].sort((a, b) => b.weight - a.weight);
+  const vivid = [...colors].sort((a, b) => b.score - a.score);
+  const ground = (bright) => {
+    const [h, s] = (heavy.find((c) => (bright ? c.hsl[2] > 0.7 : c.hsl[2] < 0.35)) || heavy[0]).hsl;
+    return fromHsl(h, Math.min(s, 0.45), bright ? 0.93 : 0.11);
+  };
+  const accents = [];
+  for (const c of vivid) if (accents.length < 3 && (!accents.length || (c.hsl[1] > 0.25 && c.score > vivid[0].score * 0.25 && accents.every((a) => apart(a.hsl[0], c.hsl[0]) > 40)))) accents.push(c);
+  const make = (bright, seed) => {
+    const bg = ground(bright);
+    const found = {};
+    for (const k of HUES) {
+      const c = vivid.find((x) => x.hsl[1] > 0.25 && x.score > 0 && apart(x.hsl[0], HOME[k]) < 26);
+      // Même teinte, mais assez claire ou assez sombre pour servir de texte.
+      if (c) found[k] = readable(fromHsl(c.hsl[0], Math.min(c.hsl[1], 0.85), bright ? Math.min(c.hsl[2], 0.45) : Math.max(c.hsl[2], 0.58)), bg, 3.6);
+    }
+    const accent = readable(seed.hex, bg, 3);
+    return { name: `${bright ? 'Clair' : 'Sombre'}, ${toneName(seed.hex)}`, bg, fg: derivePalette({ bg, accent }).fg, accent, colors: found };
+  };
+  return [make(light, accents[0]), make(!light, accents[0]), ...accents.slice(1).map((a) => make(light, a))];
 }

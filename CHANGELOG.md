@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Quand tu prends les couleurs d'une image, tu choisis entre plusieurs thèmes clairs ou sombres faits de ses vraies teintes, et un bouton accorde ton bureau à l'image que tu as en fond d'écran.
 - Six nouveaux éléments à ajouter à ta barre : micro (rouge quand il est coupé), Wi-Fi, Bluetooth, notifications, minuteur et liste de tâches.
 
 ## Version 1.8.4 (2026-12-29)
