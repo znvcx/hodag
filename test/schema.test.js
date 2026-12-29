@@ -212,3 +212,7 @@ test('la barre et les menus ont chacun leur couleur, et restent lisibles', () =>
     }
   }
 });
+
+test('les libellés anglais des menus de YASB sont remplacés', () => {
+  assert.match(gen.yasbStyles({}), /\.graph-title\[text="Utilization"\] \{\s+-qproperty-text: "Utilisation";/);
+});

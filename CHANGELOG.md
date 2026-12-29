@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Les menus du processeur, de la mémoire et de la carte graphique sont maintenant en français.
+
 ## Version 1.9.0 (2026-12-29)
 
 - Un changement ne te plaît pas ? « Annuler le dernier changement », dans « Mon bureau », remet ton bureau précédent en un clic.

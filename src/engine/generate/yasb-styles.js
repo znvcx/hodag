@@ -13,6 +13,12 @@ const HOVER = '160ms ease-out';
 const MOVE = '320ms cubic-bezier(0.2, 0.9, 0.25, 1)';
 
 const POPUPS = ['.home-menu', '.clock-popup', '.audio-menu', '.media-menu', '.cpu-popup', '.memory-popup', '.gpu-popup', '.traffic-menu', '.open-meteo-card', '.systray-popup', '.power-menu-compact', '.context-menu', '.microphone-menu', '.wifi-menu', '.bluetooth-menu', '.notification-menu', '.pomodoro-menu', '.todo-menu'];
+// Les menus de YASB sont en anglais, sans réglage pour les traduire : la feuille de style remplace leurs libellés.
+const FRENCH = {
+  Usage: 'Utilisation', Utilization: 'Utilisation', Frequency: 'Fréquence', 'Max frequency': 'Fréquence max', 'Cores (P / L)': 'Cœurs / fils',
+  'In use': 'Utilisée', 'All memory': 'Totale', Cached: 'En cache', Available: 'Disponible', 'Swap used': 'Fichier d’échange',
+  Memory: 'Mémoire', Temperature: 'Température', 'Power draw': 'Consommation', 'Fan speed': 'Ventilateur', 'Shared memory': 'Mémoire partagée',
+};
 const MENUS = [...POPUPS, '.quick-launch-popup', '.power-menu-popup', '.power-menu-overlay'];
 
 /** Les menus des éléments facultatifs : écrits seulement s'ils sont dans la barre. */
@@ -283,6 +289,9 @@ export function yasbStyles(config) {
     add(`.${id}-popup .stats .stat-label`, `color: ${menu.dim}; font-size: 12px;`);
     add(`.${id}-popup .stats .stat-value`, 'font-size: 19px;');
   }
+  for (const [id, name] of [['cpu', 'Processeur'], ['memory', 'Mémoire'], ['gpu', 'Carte graphique']]) add(`.${id}-popup .header .text`, `-qproperty-text: "${name}";`);
+  add('.graph-title', `padding: 0 16px; color: ${menu.dim}; font-size: 12px;`);
+  for (const [en, fr] of Object.entries(FRENCH)) add(`.stat-label[text="${en}"], .graph-title[text="${en}"]`, `-qproperty-text: "${fr}";`);
   add('.traffic-menu', 'min-width: 300px; padding: 12px;');
   add('.traffic-menu .header .title', 'font-size: 15px; padding: 4px;');
   add('.traffic-menu .section', `background-color: ${rgba(menu.surface, 0.7)}; border-radius: ${rad}px; padding: 8px; margin: 4px;`);
