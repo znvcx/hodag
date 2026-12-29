@@ -6,7 +6,7 @@ import test from 'node:test';
 import Ajv from 'ajv/dist/2020.js';
 import { load } from 'js-yaml';
 import * as gen from '../src/engine/generate.js';
-import { contrast } from '../src/shared/color.js';
+import { contrast, onColor } from '../src/shared/color.js';
 import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
 import { WIDGETS, barFor, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
 import { PALETTES } from '../src/shared/palettes.js';
@@ -20,6 +20,7 @@ const all = Object.keys(WIDGETS);
 const configs = [
   ...AMBIANCES.map(fromAmbiance), ...Array.from({ length: 60 }, () => randomize(rand)),
   normalize({ bar: { left: all, center: [], right: [] } }), normalize({ bar: { left: [], center: [], right: [] } }),
+  normalize({ bar: { color: '#f5e6c8', menuColor: '#3a1d4d', menuOpacity: 70, opacity: 40, blur: true } }), normalize({ palette: 'latte', bar: { color: '#101010', shape: 'blocks' } }),
   normalize({ bar: { enabled: false }, windows: { tiling: false } }),
   normalize({ bar: { others: 'own', side: { position: 'bottom', left: all, center: [], right: [] } } }),
 ];
@@ -181,4 +182,19 @@ test('l’export retire aussi le chemin d’image du deuxième écran', () => {
     wallpaper: { kind: 'image', image: 'C:\\Users\\Alice\\a.png', side: { kind: 'image', seed: 9, image: 'C:\\Users\\Alice\\b.png' } },
   });
   assert.deepEqual([c.wallpaper.kind, c.wallpaper.image, c.wallpaper.side.kind, c.wallpaper.side.image, c.wallpaper.side.seed], ['terraces', null, 'terraces', null, 9]);
+});
+
+test('la barre et les menus ont chacun leur couleur, et restent lisibles', () => {
+  const css = gen.yasbStyles({ bar: { shape: 'solid', color: '#F5E6C8', opacity: 40, menuColor: '#3a1d4d', menuOpacity: 70 } });
+  assert.match(css, /\.yasb-bar \{\s+background-color: rgba\(245, 230, 200, 0\.4\)/);
+  assert.match(css, /\.home-menu, [^{]+\{\s+background-color: rgba\(58, 29, 77, 0\.7\)/);
+  assert.equal(gen.yasbStyles({}), gen.yasbStyles({ bar: { color: 'rouge', menuColor: '#12', menuOpacity: 'x' } }), 'une couleur invalide est ignorée');
+  for (const id of Object.keys(PALETTES)) {
+    const p = resolvePalette(normalize({ palette: id }));
+    assert.equal(onColor(p, null), p);
+    for (const bg of ['#000000', '#ffffff', '#808080', '#3a1d4d', p.main, p.second, p.raised]) {
+      const q = onColor(p, bg);
+      assert.ok(contrast(q.fg, bg) >= 4.4 && contrast(q.main, bg) >= 2.9, `${id} sur ${bg}`);
+    }
+  }
 });

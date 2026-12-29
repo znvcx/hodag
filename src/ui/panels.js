@@ -1,6 +1,6 @@
 // Le contenu des étapes de composition, de l'ambiance au terminal.
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
-import { isHex, isLight } from '../shared/color.js';
+import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS, logo } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
@@ -107,6 +107,24 @@ export const fenetres = () => [
   ],
 ];
 
+/** Une couleur de fond : celle du thème, quelques nuances qui s'accordent avec lui, ou n'importe laquelle. */
+const tone = (key, label) => {
+  const now = config.bar[key];
+  const shades = [['Noir', '#000000'], ['Surface', palette.surface], ['Relief', palette.raised], ...[['main', 'Accent'], ['second', 'Seconde couleur']].flatMap(([k, name]) => [[`${name}, discret`, mix(palette.bg, palette[k], 0.22)], [`${name}, vif`, palette[k]]])];
+  const pickTone = (v) => set({ bar: { [key]: v } });
+  return h('div', { class: 'field', role: 'group', ariaLabel: label }, h('div', { class: 'lab' }, label), h('div', { class: 'tones' },
+    [['Comme le thème', null], ...shades].map(([name, v]) => h('button', { class: 'tone', title: name, ariaLabel: name, ariaPressed: String(now === v), style: { background: v || palette.bg }, onclick: () => pickTone(v) }, v ? '' : 'Thème')),
+    h('label', { class: 'tone any', title: 'Choisir une autre couleur' }, h('input', { type: 'color', value: now || palette.bg, ariaLabel: `${label} : autre couleur`, oninput: (e) => isHex(e.target.value) && set({ bar: { [key]: e.target.value } }, { panel: false }), onchange: () => renderPanel() }), 'Autre')));
+};
+
+/** Un menu ouvert, posé sur le vrai fond : on voit la couleur et la transparence avant d'appliquer. */
+const menuSample = () => {
+  const m = onColor(palette, config.bar.menuColor);
+  const line = (icon, name, on) => h('span', { style: on ? { background: rgba(m.raised, 0.65), color: m.main } : {} }, h('i', {}, icon), name);
+  return h('div', { class: 'menusample' }, picture(`menu-${JSON.stringify([config.wallpaper, palette])}`, config, palette, false),
+    h('div', { style: { background: rgba(m.bg, config.bar.menuOpacity / 100), color: m.fg, borderRadius: config.windows.corners === 'square' ? 0 : '8px' } }, line('\uf1de', 'Configurer mon bureau', true), line('\uf11c', 'Raccourcis clavier'), line('\uf07b', 'Mes fichiers')));
+};
+
 export const barre = () => {
   const b = config.bar;
   return [
@@ -116,6 +134,12 @@ export const barre = () => {
     b.enabled && [
       h('div', { class: 'choices', style: { marginBottom: '18px' } }, Object.entries(BAR_SHAPES).map(([id, s]) => choice(b.shape === id, () => set({ bar: { shape: id } }), s.name, s.note))),
       segment('bar.position', 'Place', [['top', 'En haut'], ['bottom', 'En bas']]),
+      h('h2', {}, 'Couleur et transparence'),
+      tone('color', 'Fond de la barre'),
+      slider('bar.opacity', 'Opacité de la barre', 0, 100, ' %', { hint: b.color ? null : 'À 0 %, il ne reste que le texte et les icônes, posés sur le fond d’écran.' }),
+      tone('menuColor', 'Fond des menus'),
+      slider('bar.menuOpacity', 'Opacité des menus', 40, 100, ' %', { hint: 'Les fenêtres qui s’ouvrent depuis la barre : menu, calendrier, son, recherche.' }),
+      menuSample(),
       h('h2', {}, 'Éléments'),
       mainBarEditor(),
       info.displays.length > 1 && [
@@ -131,7 +155,7 @@ export const barre = () => {
       toggle('system.oled', 'Protéger un écran OLED', 'La barre se décale d’un pixel chaque minute, et s’éteint après 5 minutes sans clavier ni souris.'),
       further(
         toggle('bar.autohide', 'Cacher la barre quand elle ne sert pas', 'Elle revient quand la souris touche le bord.'),
-        slider('bar.height', 'Hauteur', 24, 60, ' px'), slider('bar.fontSize', 'Taille du texte', 10, 20, ' px'), slider('bar.opacity', 'Opacité', 0, 100, ' %'),
+        slider('bar.height', 'Hauteur', 24, 60, ' px'), slider('bar.fontSize', 'Taille du texte', 10, 20, ' px'),
         !['solid', 'islands'].includes(b.shape) && slider('bar.margin', 'Distance au bord', 0, 40, ' px'),
         ['floating', 'pills'].includes(b.shape) && slider('bar.radius', 'Arrondi', 0, 30, ' px'),
         ['floating', 'solid'].includes(b.shape) && toggle('bar.blur', 'Flouter derrière la barre', 'Effet verre dépoli, visible si l’opacité est basse.'),

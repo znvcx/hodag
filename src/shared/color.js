@@ -55,6 +55,15 @@ export function readable(color, bg, ratio = 4.5) {
   return out;
 }
 
+/** La palette vue sur un autre fond : le texte et les couleurs y restent lisibles. Sans `bg`, rien ne change. */
+export function onColor(p, bg) {
+  if (!bg || bg === p.bg) return p;
+  // Le texte du thème, sinon son fond, sinon le noir ou le blanc : l'un des deux convient toujours.
+  const fg = [p.fg, p.bg, '#000000'].find((c) => contrast(c, bg) >= 4.5) || '#ffffff';
+  const hues = Object.fromEntries(['main', 'second', 'red', 'yellow', 'green', 'cyan', 'blue', 'magenta'].map((k) => [k, readable(p[k], bg, 3)]));
+  return { ...p, ...hues, bg, fg, dim: readable(mix(bg, fg, 0.5), bg, 3), surface: mix(bg, fg, 0.07), raised: mix(bg, fg, 0.17) };
+}
+
 /** Texte noir ou blanc-ish à poser sur un aplat. */
 export const inkOn = (fill, palette) =>
   contrast(palette.bg, fill) >= contrast(palette.fg, fill) ? palette.bg : palette.fg;

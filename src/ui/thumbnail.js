@@ -1,12 +1,14 @@
-import { rgba } from '../shared/color.js';
+import { onColor, rgba } from '../shared/color.js';
 import { draw } from '../shared/wallpaper.js';
 
 /** Vignette d'une ambiance : son vrai fond, avec une barre et deux fenêtres esquissées. */
-export function thumbnail(c, config, p, full = true) {
+export function thumbnail(c, config, theme, full = true) {
+  let p = theme;
   const x = c.getContext('2d');
   draw(x, 384, 216, config.wallpaper.kind === 'image' ? { ...config.wallpaper, kind: 'terraces' } : config.wallpaper, p);
   if (!full) return;
   const b = config.bar;
+  p = onColor(theme, b.color);
   const top = b.position === 'top';
   const m = ['solid', 'islands'].includes(b.shape) ? 0 : 6;
   const y = top ? m : 216 - m - 15;
@@ -18,6 +20,7 @@ export function thumbnail(c, config, p, full = true) {
     if (b.shape === 'pills') rr(X, y, W, 15, 7, rgba(p.bg, 0.92));
     for (let i = 0; i < W / 20; i++) if (b.shape === 'blocks' && z === 2) rr(X + i * 20, y, 20, 15, 0, cols[i % 5]); else rr(X + 7 + i * 18, y + 5, i || z ? 10 : 14, 5, 2, z === 0 && !i ? p.main : z === 2 ? cols[i % 5] : p.dim);
   });
+  p = theme;
   const g = Math.min(12, 3 + config.windows.gap / 3);
   const r = config.windows.corners === 'square' ? 0 : 5;
   const Y = (top ? y + 15 : 0) + g + 14;

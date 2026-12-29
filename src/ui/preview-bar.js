@@ -1,13 +1,14 @@
 // La fausse barre : mêmes mesures et mêmes couleurs que les styles écrits pour YASB.
-import { inkOn, mix, rgba } from '../shared/color.js';
+import { inkOn, mix, onColor, rgba } from '../shared/color.js';
 import { FONTS, SELF_DRAWN, TINT, WIDGETS, WORKSPACE_STYLES } from '../shared/model.js';
 import { h } from './dom.js';
 import { APPS } from './preview-apps.js';
 
 /** `view` : l'aperçu, pour son rice, ses couleurs et l'état de ses bureaux. */
 export function bar(view, r) {
-  const { config: c, p } = view;
+  const { config: c } = view;
   const b = c.bar;
+  const p = onColor(view.p, b.color);
   const a = b.opacity / 100;
   const rad = Math.min(b.radius, b.height / 2);
   const bg = rgba(p.bg, a);
@@ -30,8 +31,9 @@ export function bar(view, r) {
 }
 
 function widget(view, id) {
-  const { config: c, p, wm } = view;
+  const { config: c, wm } = view;
   const b = c.bar;
+  const p = onColor(view.p, b.color);
   if (WIDGETS[id].needsTiling && !c.windows.tiling) return null;
   const color = p[TINT[id]];
   const solid = b.shape === 'blocks' && !SELF_DRAWN.includes(id);

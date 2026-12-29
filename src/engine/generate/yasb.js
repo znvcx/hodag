@@ -1,4 +1,4 @@
-import { inkOn, isLight, mix } from '../../shared/color.js';
+import { inkOn, isLight, mix, onColor } from '../../shared/color.js';
 import { TINT, WIDGETS, WORKSPACE_STYLES, barEdge, lightZones, normalize, resolvePalette } from '../../shared/model.js';
 import { shortcuts } from '../../shared/shortcuts.js';
 import { APP, APP_HOME, HELP, SETUP } from './names.js';
@@ -8,8 +8,10 @@ const span = (icon) => `<span>${icon}</span>`;
 const forYasb = (c) => c.replace('lwin', 'win').replace('page_', 'page');
 
 /** Les éléments, un par un. `bottom` : la barre est en bas, les menus s'ouvrent vers le haut. `magic` : les touches de la barre magique. */
-function widgets(c, p, bottom, magic) {
+function widgets(c, theme, bottom, magic) {
   const { bar } = c;
+  const p = onColor(theme, bar.color);
+  const menus = onColor(theme, bar.menuColor);
   const round = c.windows.corners !== 'square';
   const popup = {
     blur: true, round_corners: round, round_corners_type: 'normal', border_color: 'None',
@@ -55,11 +57,11 @@ function widgets(c, p, bottom, magic) {
         // Ceux-ci attendent leur préfixe puis une espace.
         settings: { enabled: true, prefix: '@' }, emoji: { enabled: true, prefix: ':' }, file_search: { enabled: true, prefix: '/' }, kill_process: { enabled: true, prefix: '!' }, system_commands: { enabled: true, prefix: '>' },
       },
-      popup: { width: 720, height: 480, blur: true, round_corners: round, border_color: p.main, dark_mode: !isLight(p.bg) },
+      popup: { width: 720, height: 480, blur: true, round_corners: round, border_color: menus.main, dark_mode: !isLight(menus.bg) },
       keybindings: magic.map((keys) => ({ keys, action: 'toggle_quick_launch' })), callbacks: { on_left: 'toggle_quick_launch' },
     } }),
     clock: () => ({ type: 'yasb.clock.ClockWidget', options: { label: `${span(WIDGETS.clock.icon)} {%H:%M}`, label_alt: '{%A %d %B %Y}', locale: 'fr_FR', calendar: menu('center'), callbacks: { on_left: 'toggle_calendar', on_right: 'toggle_label' } } }),
-    weather: () => ({ type: 'yasb.open_meteo.OpenMeteoWidget', options: { label: '<span>{icon}</span> {temp}', label_alt: '{location} {min_temp} / {max_temp}', units: 'metric', hide_decimal: true, update_interval: 900, weather_card: { ...menu('center'), icon_size: 48, time_format: '24h', current_line_color: p.main }, callbacks: { on_left: 'toggle_card', on_right: 'toggle_label' } } }),
+    weather: () => ({ type: 'yasb.open_meteo.OpenMeteoWidget', options: { label: '<span>{icon}</span> {temp}', label_alt: '{location} {min_temp} / {max_temp}', units: 'metric', hide_decimal: true, update_interval: 900, weather_card: { ...menu('center'), icon_size: 48, time_format: '24h', current_line_color: menus.main }, callbacks: { on_left: 'toggle_card', on_right: 'toggle_label' } } }),
     media: () => ({ type: 'yasb.media.MediaWidget', options: { label: '{title}{s}{artist}', label_alt: '{title}', separator: ' · ', hide_empty: true, max_field_size: { label: 28, label_alt: 34 }, show_thumbnail: false, controls_only: false, controls_left: true, media_menu: { ...menu('center'), show_volume_slider: true }, callbacks: { on_left: 'toggle_media_menu', on_right: 'toggle_label' } } }),
     visualizer: () => ({ type: 'yasb.audio_visualizer.AudioVisualizerWidget', options: { style: 'bars', height: Math.max(12, Math.round(bar.height * 0.45)), smoothness: 70, auto_gain: true, framerate: 60, hide_idle: true, hide_idle_after: 3000, bars: { count: 18, width: 3, gap: 3 } } }),
     volume: () => ({ type: 'yasb.volume.VolumeWidget', options: { label: '<span>{icon}</span> {level}', label_alt: '{level}', mute_text: 'muet', audio_menu: { ...menu('right'), show_apps: true }, callbacks: { on_left: 'toggle_volume_menu', on_right: 'toggle_mute' } } }),
@@ -93,7 +95,7 @@ export function yasbConfig(config) {
   const skeleton = (screens, items, position = bar.position) => ({
     enabled: true, screens, class_name: 'yasb-bar', style: bar.shape === 'islands' ? 'adaptive' : 'bar', context_menu: true,
     alignment: { position, align: 'center' },
-    blur_effect: { enabled: bar.blur && ['floating', 'solid'].includes(bar.shape), dark_mode: !isLight(p.bg), round_corners: bar.shape === 'floating' && bar.radius > 0, round_corners_type: 'normal', border_color: 'None' },
+    blur_effect: { enabled: bar.blur && ['floating', 'solid'].includes(bar.shape), dark_mode: !isLight(bar.color || p.bg), round_corners: bar.shape === 'floating' && bar.radius > 0, round_corners_type: 'normal', border_color: 'None' },
     window_flags: { always_on_top: false, windows_app_bar: !bar.autohide, hide_on_fullscreen: true, auto_hide: bar.autohide },
     dimensions: { width: '100%', height: bar.height },
     padding: { top: position === 'bottom' ? 0 : edge, bottom: position === 'bottom' ? edge : 0, left: edge, right: edge },

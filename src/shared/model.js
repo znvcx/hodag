@@ -127,6 +127,7 @@ export const DEFAULTS = {
   },
   bar: {
     enabled: true, position: 'top', shape: 'floating', height: 38, margin: 10, radius: 14, opacity: 86,
+    color: null, menuColor: null, menuOpacity: 92, // sans couleur : celle du thème
     blur: false, fontSize: 13, workspaces: 'numbers', others: 'light', font: 'ui', gauges: 'both', autohide: false,
     left: ['home', 'workspaces', 'title'], center: ['clock'],
     right: ['visualizer', 'cpu', 'memory', 'volume', 'launcher', 'help', 'setup', 'power'],
@@ -145,6 +146,7 @@ const num = (v, lo, hi, def) => (Number.isFinite(real(v)) ? Math.min(hi, Math.ma
 const frac = (v, def) => (Number.isFinite(real(v)) ? Math.min(1, Math.max(0, real(v))) : def);
 const pick = (v, options, def) => (typeof v === 'string' && Object.hasOwn(options, v) ? v : def);
 const oneOf = (v, list, def) => (list.includes(v) ? v : def);
+const ink = (v) => (isHex(v) ? v.toLowerCase() : null);
 const bool = (v, def) => (typeof v === 'boolean' ? v : def);
 
 export function normalize(input) {
@@ -198,6 +200,7 @@ export function normalize(input) {
       enabled: bool(bar.enabled, true), position: oneOf(bar.position, ['top', 'bottom'], 'top'), shape: pick(bar.shape, BAR_SHAPES, d.bar.shape),
       height: num(bar.height, 24, 60, d.bar.height), margin: num(bar.margin, 0, 40, d.bar.margin), radius: num(bar.radius, 0, 30, d.bar.radius),
       opacity: num(bar.opacity, 0, 100, d.bar.opacity), blur: bool(bar.blur, false), fontSize: num(bar.fontSize, 10, 20, d.bar.fontSize),
+      color: ink(bar.color), menuColor: ink(bar.menuColor), menuOpacity: num(bar.menuOpacity, 40, 100, d.bar.menuOpacity),
       workspaces: pick(bar.workspaces, WORKSPACE_STYLES, 'numbers'), others: oneOf(bar.others, ['same', 'light', 'own', 'none'], 'light'),
       font: oneOf(bar.font, ['ui', 'rice'], 'ui'), gauges: pick(bar.gauges, GAUGES, 'both'), autohide: bool(bar.autohide, false),
       ...zones, side: { position: oneOf(side.position, ['top', 'bottom'], 'top'), ...readZones(side, d.bar.side) },
