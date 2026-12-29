@@ -4,7 +4,7 @@ import { APP, HELP, NEXT, PROFILE, PROFILE_MONITOR, SETUP } from './names.js';
 import { doc } from './yaml.js';
 
 /** Pour chaque bureau : quel écran, et s'il reste affiché quand il est vide. */
-export function assignWorkspaces(monitors) {
+function assignWorkspaces(monitors) {
   if (!monitors || monitors.length < 2) return Array.from({ length: 9 }, (_, i) => ({ keep: i < 5 }));
   // GlazeWM numérote les écrans de gauche à droite.
   const sorted = [...monitors].sort((a, b) => a.x - b.x || a.y - b.y);

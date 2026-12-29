@@ -4,12 +4,12 @@ import { barWindows, moveTo, rectOf } from './desktop.js';
 import { wait } from '../engine/files.js';
 
 const STEP = 60; // secondes entre deux décalages
-export const IDLE = 300; // secondes sans clavier ni souris avant d'éteindre la barre
+const IDLE = 300; // secondes sans clavier ni souris avant d'éteindre la barre
 // Un petit tour, un pixel à la fois : invisible à l'œil.
 const PATH = [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [2, 2], [1, 2], [0, 2], [-1, 2], [-2, 2], [-3, 2], [-3, 1], [-3, 0], [-2, 0], [-1, 0]];
 
 /** Où va la barre au pas `n`. Elle s'écarte du bord, sans jamais en sortir. */
-export function offset(n, bottom) {
+function offset(n, bottom) {
   const [x, y] = PATH[n % PATH.length];
   return { x, y: bottom ? -y : y };
 }

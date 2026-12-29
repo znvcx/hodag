@@ -58,7 +58,7 @@ export async function decode(file) {
 export const useImage = (file, bitmap) => images.set(file, bitmap);
 
 /** Charge les images dont le rice a besoin. Une image perdue redevient un fond dessiné. */
-export async function syncImage() {
+async function syncImage() {
   for (const side of [false, true]) {
     const w = side ? config.wallpaper.side : config.wallpaper;
     if (w?.kind !== 'image' || images.has(w.image)) continue;
