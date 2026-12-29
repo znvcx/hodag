@@ -1,6 +1,6 @@
 // L'étape Raccourcis : s'entraîner sur le faux bureau, et choisir ses propres touches.
 import { normalize } from '../shared/model.js';
-import { KEYS, MODS, combo, comboLabel, refusal, shortcuts } from '../shared/shortcuts.js';
+import { KEYS, MODS, combo, comboLabel, gestures, refusal, shortcuts } from '../shared/shortcuts.js';
 import { merge } from '../shared/util.js';
 import { keysEl, segment } from './controls.js';
 import { $, button, h, link, row, toast } from './dom.js';
@@ -23,7 +23,7 @@ export function shortcutsPanel() {
       h('p', { class: 'small dim' }, 'Clique sur un raccourci pour lui donner tes propres touches. Rien ne change sur ton PC avant « Appliquer à mon PC », à la dernière étape de « Composer ».'),
       Object.keys(config.keys).length > 0 && button('Remettre toutes les touches d’origine', () => set({ keys: Object.fromEntries(Object.keys(config.keys).map((k) => [k, null])) })),
     ],
-    groups.map((g) => [h('h2', {}, g), list.filter((s) => s.group === g).map(shortcutRow)]),
+    groups.map((g) => [h('h2', {}, g), list.filter((s) => s.group === g).map(shortcutRow), gestures(config).filter((s) => s.group === g).map((s) => h('div', { class: 'short' }, h('div', {}, s.label), keysEl(s.keys)))]),
   ];
 }
 

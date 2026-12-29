@@ -106,3 +106,52 @@ export function barWindows() {
 }
 /** Déplace sans redimensionner, ni activer, ni changer l'ordre des fenêtres. */
 export const moveTo = (h, x, y) => SetWindowPos(h, 0, x, y, 0, 0, 0x4000 | NOACTIVATE | 0x5);
+
+// ------------------------------------------------ déplacer à la souris (drag.js)
+
+koffi.struct('RIZ_POINT', { x: 'int', y: 'int' });
+koffi.struct('RIZ_MOUSE', { pt: 'RIZ_POINT', data: 'uint32', flags: 'uint32', time: 'uint32', extra: 'uintptr' });
+const MouseProc = koffi.proto('intptr RIZ_MouseProc(int code, uintptr message, RIZ_MOUSE *info)');
+const SetWindowsHookExW = f('intptr SetWindowsHookExW(int id, RIZ_MouseProc *fn, intptr mod, uint32 thread)');
+const UnhookWindowsHookEx = f('bool UnhookWindowsHookEx(intptr hook)');
+const CallNextHookEx = f('intptr CallNextHookEx(intptr hook, int code, uintptr message, RIZ_MOUSE *info)');
+const GetModuleHandleW = f('intptr GetModuleHandleW(str16 name)', kernel);
+const GetAsyncKeyState = f('int16 GetAsyncKeyState(int vk)');
+const WindowFromPoint = f('intptr WindowFromPoint(RIZ_POINT p)');
+const GetAncestor = f('intptr GetAncestor(intptr h, uint32 what)');
+const GetCursorPos = f('bool GetCursorPos(_Out_ RIZ_POINT *p)');
+const IsZoomed = f('bool IsZoomed(intptr h)');
+const SetForegroundWindow = f('bool SetForegroundWindow(intptr h)');
+const NotifyWinEvent = f('void NotifyWinEvent(uint32 event, intptr h, int object, int child)');
+const keybd_event = f('void keybd_event(uint8 vk, uint8 scan, uint32 flags, uintptr extra)');
+
+const pressed = (vk) => (GetAsyncKeyState(vk) & 0x8000) !== 0;
+const [SHIFT, CTRL, LCTRL, LALT, RALT, LWIN, RWIN] = [0x10, 0x11, 0xa2, 0xa4, 0xa5, 0x5b, 0x5c];
+/** Une touche sans effet : sans elle, relâcher Alt ouvrirait le menu de l'application, et Windows le menu Démarrer. */
+const calm = () => { keybd_event(0xe8, 0, 0, 0); keybd_event(0xe8, 0, 2, 0); };
+
+export const mouseApi = {
+  rectOf, moveTo, calm,
+  /** Exactement ces touches, et pas une de plus. AltGr vaut Ctrl + Alt : seules les touches de gauche comptent alors. */
+  holds: (mods) => pressed(LALT) && !pressed(RALT) && !pressed(SHIFT) && (mods.includes('ctrl') ? pressed(LCTRL) : !pressed(CTRL)) && (mods.includes('lwin') ? pressed(LWIN) : !pressed(LWIN) && !pressed(RWIN)),
+  hookMouse(onMouse) {
+    const fn = koffi.register((code, message, info) => {
+      try {
+        if (code >= 0 && Number(message) !== 0x200) {
+          const { pt } = koffi.decode(info, 'RIZ_MOUSE');
+          if (onMouse(Number(message), pt.x, pt.y)) return 1;
+        }
+      } catch { /* dans le doute, le clic passe */ }
+      return CallNextHookEx(0, code, message, info);
+    }, koffi.pointer(MouseProc));
+    const hook = SetWindowsHookExW(14, fn, GetModuleHandleW(null), 0);
+    return () => { UnhookWindowsHookEx(hook); koffi.unregister(fn); };
+  },
+  windowAt: (x, y) => Number(GetAncestor(WindowFromPoint({ x, y }), 2)),
+  isMaximized: (h) => IsZoomed(h),
+  cursor: () => { const p = {}; GetCursorPos(p); return p; },
+  /** Windows ne laisse passer devant que le programme qui vient de recevoir une touche : `calm` en est une. */
+  activate: (h) => { calm(); SetForegroundWindow(h); },
+  /** Les événements que Windows émet quand on tire une fenêtre par sa barre de titre. */
+  announce: (h, start) => NotifyWinEvent(start ? 0xa : 0xb, h, 0, 0),
+};

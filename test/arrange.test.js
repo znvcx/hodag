@@ -196,8 +196,8 @@ test('l’aperçu montre la même grille', () => {
 
 test('la disposition est un réglage sûr, gardé d’un style à l’autre', () => {
   assert.equal(normalize({ windows: { layout: 'x' } }).windows.layout, 'row');
-  const c = normalize({ windows: { layout: 'grid' }, wallpaper: { animate: false }, system: { games: false } });
+  const c = normalize({ windows: { layout: 'grid', drag: false }, wallpaper: { animate: false }, system: { games: false } });
   assert.ok(needsCompanion(c));
-  assert.ok(!needsCompanion(normalize({ ...c, windows: { layout: 'row' } })));
+  assert.ok(!needsCompanion(normalize({ ...c, windows: { layout: 'row', drag: false } })));
   assert.equal(keepHabits(normalize({}), c).windows.layout, 'grid');
 });

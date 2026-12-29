@@ -104,5 +104,9 @@ export function shortcuts(config) {
   return list;
 }
 
+/** Les gestes de souris, pour l'aide-mémoire : ils suivent la touche principale. */
+export const gestures = (config) => (config.windows.tiling && config.windows.drag
+  ? [{ id: 'drag', label: 'Déplacer une fenêtre à la souris', group: 'Fenêtres', keys: [...config.mod.split('+').map((k) => MODIFIERS[k]), 'Clic', 'Glisser'] }] : []);
+
 /** Une combinaison, touche par touche, telle qu'on la lit sur le clavier. */
 export const comboLabel = (s) => (s.combo ? s.combo.split('+').map((k) => MODIFIERS[k] || FAMILIES[k] || KEYS[k].label) : []);

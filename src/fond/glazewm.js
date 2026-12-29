@@ -23,6 +23,7 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
   let waiting = []; // GlazeWM répond dans l'ordre des demandes
   let busy = false;
   let again = false;
+  let held = false; // une fenêtre est tirée à la souris : on ne range rien
 
   const ask = (text) => new Promise((ok) => {
     if (socket?.readyState !== WebSocket.OPEN) { ok({ success: false }); return; }
@@ -38,8 +39,7 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
     try {
       while (again && !stopped) {
         again = false;
-        arranger.setGrid(isGrid());
-        await arranger.run();
+        if (!held) { arranger.setGrid(isGrid()); await arranger.run(); }
         const { data } = await ask('query monitors');
         if (Array.isArray(data?.monitors)) onMonitors(data.monitors);
       }
@@ -78,6 +78,13 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
     };
   };
 
+  /** Pendant un déplacement à la souris, la fenêtre est détachée un instant : ce n'est pas un départ. */
+  const hold = async (on) => {
+    if (!on) await arranger.accept();
+    held = on;
+    if (!on) refresh();
+  };
+
   connect();
-  return { refresh, stop: () => { stopped = true; socket?.close(); } };
+  return { refresh, hold, stop: () => { stopped = true; socket?.close(); } };
 }

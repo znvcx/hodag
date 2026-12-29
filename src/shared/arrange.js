@@ -86,6 +86,9 @@ export class Arranger {
     if (after.some((w) => w.id === before && !w.hasFocus)) await this.ask(`command focus --container-id ${before}`);
   }
 
+  /** Ce que l'utilisateur vient de poser à la souris reste où il l'a mis : on en prend note sans rien ranger. */
+  async accept() { for (const space of await this.read()) this.known.set(space.id, leaves(space).map((w) => w.id)); }
+
   async settle(space, deep, newest) {
     let now = space;
     for (let i = 0; i < 60; i++) {

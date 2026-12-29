@@ -9,7 +9,8 @@ import { readJson, wait } from '../engine/files.js';
 import { hodagPaths, resolveEnv } from '../engine/paths.js';
 import { needsCompanion, normalize, wallpaperFor } from '../shared/model.js';
 import { openWindow } from '../window.js';
-import { alive, covered, embed, front, ghost, handleOf, setAlpha } from './desktop.js';
+import { alive, covered, embed, front, ghost, handleOf, mouseApi, setAlpha } from './desktop.js';
+import { WindowDrag } from './drag.js';
 import { GameController } from './game-controller.js';
 import { followWorkspaces } from './glazewm.js';
 import { Oled } from './oled.js';
@@ -128,11 +129,15 @@ function updatePan(monitors) {
   }
 }
 
+// Les fenêtres rangées par GlazeWM : les seules qu'on tire à la souris.
+let owned = new Set();
+const handles = (n) => (n.type === 'window' ? [Number(n.handle)] : (n.children || []).flatMap(handles));
+
 let follower = null;
 function follow() {
   if (!scene.config.windows.tiling) return;
   follower ??= followWorkspaces({
-    onMonitors: updatePan, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
+    onMonitors: (monitors) => { owned = new Set(monitors.flatMap(handles)); updatePan(monitors); }, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
     onClosed: () => { follower = null; leave(); },
   });
   follower.refresh();
@@ -142,6 +147,11 @@ function follow() {
 
 const oled = new Oled();
 const games = new GameController({ paths, getConfig: () => scene.config, onNote: note });
+
+const drag = new WindowDrag({
+  api: mouseApi, mods: () => scene.config.mod.split('+'), owns: (h) => owned.has(h), onHold: (on) => follower?.hold(on),
+  ready: () => !leaving && !locked && !games.on && scene.config.windows.tiling && scene.config.windows.drag,
+});
 
 function watch() {
   if (leaving) return;
@@ -170,6 +180,7 @@ async function main() {
   games.refreshKnown();
   await stage();
   follow();
+  drag.start();
   setInterval(watch, 1000);
   powerMonitor.on('lock-screen', () => { locked = true; watch(); });
   powerMonitor.on('unlock-screen', () => { locked = false; watch(); });

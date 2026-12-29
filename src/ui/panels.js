@@ -4,6 +4,7 @@ import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
 import { LOGOS, LOGO_GROUPS, logo } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
+import { MODS } from '../shared/shortcuts.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
 import { ask, attempt, button, h, link, toast } from './dom.js';
@@ -94,6 +95,7 @@ export const fenetres = () => [
     segment('windows.layout', 'Disposition', [['row', 'Une ligne'], ['grid', 'Deux lignes']], { hint: config.windows.layout === 'grid'
       ? 'À partir de trois fenêtres, elles se rangent par deux, l’une au-dessus de l’autre. Quatre fenêtres font une grille de deux sur deux. Tu peux toujours les déplacer à la main.'
       : 'Chaque nouvelle fenêtre se met à côté des autres. Si tu en ouvres beaucoup, choisis deux lignes : elles resteront plus larges.' }),
+    toggle('windows.drag', 'Déplacer les fenêtres à la souris', `Garde ${MODS[config.mod]} enfoncé, clique n’importe où dans une fenêtre et tire-la : elle se range là où tu la lâches.`),
     slider('windows.gap', 'Écart entre les fenêtres', 0, 60, ' px'),
     slider('windows.outer', 'Écart avec le bord de l’écran', 0, 80, ' px'),
     segment('windows.corners', 'Coins', [['rounded', 'Ronds'], ['small_rounded', 'Adoucis'], ['square', 'Carrés']]),
