@@ -6,8 +6,12 @@ import { PATTERNS } from './patterns.js';
 import { FRAG, FX, ZOOM } from './shader.js';
 import { blackPoint, drawLayers } from './wallpaper.js';
 
-/** Images par seconde suffisantes quand rien ne glisse : la pluie ou la grille en demandent plus que la brume. */
-export const calmRate = (wallpaper) => (['city', 'sunset', 'flow', 'terraces'].includes(wallpaper.kind) || PATTERNS[wallpaper.kind]?.fast ? 60 : 30);
+/** Images par seconde suffisantes quand rien ne glisse : la pluie ou la grille en demandent plus que la brume. Chaque image affichée coûte, quel que soit le dessin. */
+export const calmRate = ({ kind, speed = 100 }) => {
+  if (['city', 'sunset', 'flow', 'terraces'].includes(kind) || PATTERNS[kind]?.fast) return 60;
+  // Mesuré : d'une image à l'autre, aucun point n'y change de plus de 5 niveaux sur 255. En montrer davantage ne se verrait pas.
+  return ['ridges', 'dunes', 'nebuleuse', 'nuages', 'encre', 'labyrinthe'].includes(kind) && speed <= 100 ? 20 : 30;
+};
 
 const UNIFORMS = ['tex', 'fx', 'seed', 'res', 'shift', 'crop', 't', 'dim', 'y0', 'starry', 'light', 'phase', 'black', 'color', 'ink0', 'ink1', 'ink2', 'at'];
 

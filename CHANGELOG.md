@@ -4,6 +4,7 @@
 
 ## À venir
 
+- L'application répond plus vite, surtout dans les listes de dessins et de thèmes, et les fonds les plus vifs sont plus fluides.
 - Tu déplaces une fenêtre à la souris : garde Alt enfoncé, clique n'importe où dedans et tire-la, elle se range là où tu la lâches.
 - Tu choisis la couleur et la transparence de ta barre, et celles des menus qu'elle ouvre.
 - Tu as le choix entre 30 fonds d'écran au lieu de 9, tous animés et à tes couleurs : constellation, dunes, galaxie, lucioles, fond marin…

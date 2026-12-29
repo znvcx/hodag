@@ -81,8 +81,10 @@ body.reading #panel { display: grid; }
 .choice .end { margin-left: auto; }
 .pals { grid-template-columns: 1fr 1fr; }
 .pals .choice { padding: 8px 10px; display: block; }
-.dots { display: flex; margin-top: 6px; border-radius: 4px; overflow: hidden; height: 16px; }
-.dots i { flex: 1; }
+.dots { display: block; flex: 1; margin-top: 6px; border-radius: 4px; height: 16px; }
+/* Hors de vue, une carte n'est ni disposée ni peinte. */
+.pals .choice, .logo { content-visibility: auto; contain-intrinsic-size: auto 118px auto 90px; }
+.pals .choice { contain-intrinsic-height: auto 60px; }
 
 .hues { display: flex; gap: 10px; }
 .hue { width: 34px; height: 34px; border-radius: 50%; }
@@ -128,8 +130,8 @@ input[type=color]::-webkit-color-swatch { border: 1px solid var(--raised); borde
 .logo { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-width: 76px; padding: 8px 4px 6px; border-radius: var(--rs); background: var(--bg); box-shadow: inset 0 0 0 1px var(--raised); text-align: center; }
 .logo:hover { box-shadow: inset 0 0 0 1px var(--dim); } .logo[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--main); }
 .logo > span { height: 54px; display: grid; place-items: center; white-space: pre; font: 5px/1.25 var(--mono); }
-.logo > span canvas { width: auto !important; height: 52px !important; max-width: 68px; object-fit: contain; }
-.logos.wide { grid-template-columns: repeat(3, 1fr); } .wide .logo > span { height: 88px; font-weight: 700; }
+.logo > span canvas { max-width: 68px; height: 52px; object-fit: contain; }
+.logos.wide { grid-template-columns: repeat(3, 1fr); } .wide .logo > span { height: 88px; } .logos.wide canvas { height: auto; max-width: none; }
 .logo small { font-size: 12px; line-height: 1.2; color: var(--dim); }
 .mosaic { display: block; image-rendering: pixelated; }
 

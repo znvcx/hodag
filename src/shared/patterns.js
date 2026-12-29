@@ -88,7 +88,7 @@ vec3 scene(vec2 q) {
   col = mix(col, mix(bg, blue, .55), smoothstep(.05, .5, -b.x) * .6);
   col *= mix(.78, 1., fold); return lay(col, fg, pow(fold, 9.) * .1);
 }` },
-  soie: { name: 'Fils de soie', glsl: `
+  soie: { name: 'Fils de soie', fast: true, glsl: `
 vec3 scene(vec2 q) {
   vec3 col = mix(night, mix(bg, second, .12), q.y); float x = q.x * 1.25 + hash(ivec2(2, 2)) * 20.;
   for (int i = 0; i < 34; i++) {
@@ -191,7 +191,7 @@ vec3 scene(vec2 q) {
   }
   return col;
 }` },
-  etang: { name: 'Ronds dans l’eau', glsl: `
+  etang: { name: 'Ronds dans l’eau', fast: true, glsl: `
 vec3 scene(vec2 q) {
   vec2 n = vec2(0.); float shine = 0.;
   for (int l = 0; l < 3; l++) {

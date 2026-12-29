@@ -1,7 +1,7 @@
 // La cadence des fonds, avec une horloge et un écran simulés.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Motion } from '../src/shared/live.js';
+import { Motion, calmRate } from '../src/shared/live.js';
 
 test('au calme peu d’images, en mouvement toutes, en pause aucune', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -30,4 +30,9 @@ test('au calme peu d’images, en mouvement toutes, en pause aucune', (t) => {
   m.pause(true);
   second();
   assert.equal(second(), 0);
+});
+
+test('la cadence suit le mouvement de la scène', () => {
+  assert.deepEqual(['city', 'soie', 'contours', 'nuages'].map((kind) => calmRate({ kind, speed: 100 })), [60, 60, 30, 20]);
+  assert.equal(calmRate({ kind: 'nuages', speed: 200 }), 30, 'accélérée, elle en demande plus');
 });

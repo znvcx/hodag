@@ -1,6 +1,6 @@
 // Le faux bureau : mêmes tailles, mêmes couleurs et mêmes règles que les fichiers écrits à la fin.
 import { mix, rgba } from '../shared/color.js';
-import { Live, Motion } from '../shared/live.js';
+import { Live, Motion, calmRate } from '../shared/live.js';
 import { FONTS, barEdge, barFor, wallpaperFor } from '../shared/model.js';
 import { comboLabel, shortcuts } from '../shared/shortcuts.js';
 import { draw } from '../shared/wallpaper.js';
@@ -20,7 +20,7 @@ export class Preview {
     this.layer = h('div');
     desk.append(this.canvas, this.liveCanvas, this.layer);
     try { this.live = new Live(this.liveCanvas); } catch { this.live = null; } // pas de WebGL 2 : l'aperçu reste fixe
-    this.motion = new Motion((now, pan) => this.tick(now, pan), () => 30);
+    this.motion = new Motion((now, pan) => this.tick(now, pan), () => (this.moving ? Math.max(30, calmRate(this.config.wallpaper)) : 30));
     this.barEl = h('div');
     this.taskbar = h('div', { class: 'taskbar' }, Array.from({ length: 6 }, () => h('i')));
     this.icons = h('div', { class: 'icons' }, Array.from({ length: 5 }, () => h('i')));

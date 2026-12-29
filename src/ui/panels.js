@@ -1,14 +1,14 @@
 // Le contenu des étapes de composition, de l'ambiance au terminal.
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
-import { LOGOS, LOGO_GROUPS, logo } from '../shared/logos.js';
+import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, paletteFromPixels, recolor } from '../shared/palettes.js';
 import { MODS } from '../shared/shortcuts.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, picture, scroller, segment, slider, toggle } from './controls.js';
 import { ask, attempt, button, h, link, toast } from './dom.js';
-import { logoView, mosaicOf } from './logo-view.js';
+import { logoThumb, mosaicOf } from './logo-view.js';
 import { renderPanel } from './nav.js';
 import { rulesEditor } from './rules.js';
 import { lookAt, preview } from './stage.js';
@@ -29,10 +29,13 @@ const SWATCHES = [['bg', 'Fond'], ['fg', 'Texte'], ['accent', 'Accent'], ['surfa
 const swatch = ([key, name]) => h('label', { class: 'swatch', title: `Changer : ${name}` },
   h('input', { type: 'color', value: palette[key === 'accent' ? 'main' : key], ariaLabel: name, oninput: (e) => isHex(e.target.value) && set(recolor(config, palette, key, e.target.value), { panel: false }), onchange: () => renderPanel() }), name);
 
+const stripes = (list) => `linear-gradient(to right, ${list.map((c, i) => `${c} ${(i / list.length) * 100}% ${((i + 1) / list.length) * 100}%`).join(', ')})`;
+
 let family = 'all'; // les thèmes montrés
 export const style = () => {
   const custom = config.palette === 'custom';
-  const dots = (p) => h('span', { class: 'dots' }, [p.bg, p.raised, p.fg, ...HUES.map((k) => p[k])].map((c) => h('i', { style: { background: c } })));
+  // Un seul élément à bandes : avec plus de cent thèmes, un par couleur en ferait plus de mille.
+  const dots = (p) => h('span', { class: 'dots', style: { background: stripes([p.bg, p.raised, p.fg, ...HUES.map((k) => p[k])]) } });
   return [
     h('h1', {}, 'Donne-lui des couleurs'),
     h('p', {}, 'La palette s’applique partout à la fois : fond, barre, terminal, bordures, et même Windows.'),
@@ -166,10 +169,8 @@ export const barre = () => {
   ];
 };
 
-/** Un dessin en caractères réduit pour tenir dans sa vignette. */
-const fit = (id) => { const l = id === 'image' ? {} : logo({ logo: id }, palette); return l.lines ? Math.min(6, 84 / (l.h * 1.25), 120 / (l.w * 0.6)) : 5; };
 const logoCard = (id, name, onclick = () => set({ terminal: { logo: id } })) => h('button', { class: 'logo', title: name, ariaPressed: String(config.terminal.logo === id), onclick },
-  h('span', { style: { fontSize: `${fit(id)}px` } }, id === 'image' && !config.terminal.mosaic ? h('i', { class: 'g' }, '\uf03e') : logoView({ ...config.terminal, logo: id }, palette)), h('small', {}, name));
+  h('span', {}, id === 'image' && !config.terminal.mosaic ? h('i', { class: 'g' }, '\uf03e') : logoThumb({ ...config.terminal, logo: id }, palette, FONTS[config.font].mono)), h('small', {}, name));
 
 const logoPicker = () => [
   h('div', { class: 'lab' }, 'Dessin'),
