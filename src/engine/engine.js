@@ -149,7 +149,7 @@ export class Engine {
       if (!applied || !saved) return;
       const config = normalize(saved);
       if (config.terminal.fetch) await this.writeSummary(config);
-      const order = await readJson(this.paths.order, null);
+      const order = await readJson(this.paths.order, null).catch(() => null);
       if (this.system && this.player && needsCompanion(config) && order?.run) this.windows.launch(this.player);
     });
     if (failure) throw failure; // le bureau est remis en route avant de le signaler
@@ -157,7 +157,7 @@ export class Engine {
 
   /** Le fond animé peut tourner depuis le fichier à remplacer : on l'éteint le temps de `body`, puis on remet son ordre. */
   async withoutPlayer(body) {
-    const order = await readJson(this.paths.order, null);
+    const order = await readJson(this.paths.order, null).catch(() => null);
     if (order?.run) await this.setPlayer(null);
     try { await body(); } finally { if (order?.run) await this.setPlayer(order.config); }
   }
@@ -208,15 +208,49 @@ export class Engine {
   /** `renderWallpapers(monitors)` renvoie [{ id, data }] : c'est l'interface qui dessine. */
   apply(input, renderWallpapers, progress = () => {}) {
     return this.exclusive(() => this.applyNow(normalize(input), renderWallpapers, progress).catch(async (e) => {
-      // Un rice tournait déjà : on le relance plutôt que de laisser un bureau nu.
-      const st = await this.state();
-      if (this.system && st.applied && !this.windows.processes().has('glazewm.exe')) await this.start(normalize(st.config)).catch(() => {});
+      // Un rice tournait déjà et n'est pas en pause : on le relance plutôt que de laisser un bureau nu.
+      const st = await this.state().catch(() => null);
+      if (this.system && st?.applied && !st.paused && st.config) {
+        const prev = normalize(st.config);
+        const names = this.windows.processes();
+        const expected = prev.windows.tiling ? 'glazewm.exe' : (prev.bar.enabled ? 'yasb.exe' : null);
+        if (expected && !names.has(expected)) await this.start(prev).catch(() => {});
+      }
       throw e;
     }));
   }
 
+  writtenFiles() {
+    const out = this.outside();
+    const btop = this.at('apps', 'btop');
+    return [
+      out.glazewm, out.styles, out.yasb, out.terminal,
+      this.at('shell.ps1'), this.at('logo.txt'), this.at('fastfetch.jsonc'),
+      path.join(btop, 'themes', 'hodag.theme'), path.join(btop, 'btop.conf'),
+    ];
+  }
+
+  async snapshotWrittenFiles() {
+    const entries = await Promise.all(this.writtenFiles().map(async (file) => {
+      try { return [file, await fs.readFile(file)]; } catch (e) {
+        if (e.code === 'ENOENT') return [file, null];
+        throw e;
+      }
+    }));
+    return entries;
+  }
+
+  async restoreWrittenFiles(snapshot) {
+    for (const [file, content] of snapshot) {
+      if (content === null) await fs.rm(file, { force: true }).catch(() => {});
+      else await fs.mkdir(path.dirname(file), { recursive: true }).then(() => fs.writeFile(file, content)).catch(() => {});
+    }
+  }
+
   async applyNow(config, renderWallpapers, progress) {
     const warnings = [];
+    let fileSnapshot = null;
+    let committed = false;
     const step = async (id, label, body) => {
       progress({ id, label, status: 'run' });
       try {
@@ -266,52 +300,59 @@ export class Engine {
       }
       return `${images.length} écran${images.length > 1 ? 's' : ''}`;
     });
-    await step('config', 'Écriture des réglages', async () => {
-      if (!hot) await this.stop();
-      await this.writeFiles(config, monitors);
-      // Fait relire à un terminal déjà ouvert la liste de ses profils.
-      const wt = path.join(this.local, 'Packages', 'Microsoft.WindowsTerminal_8wekyb3d8bbwe', 'LocalState', 'settings.json');
-      if (this.system && existsSync(wt)) await fs.utimes(wt, new Date(), new Date()).catch(() => {});
-    });
-    if (this.system) {
-      await step('windows', 'Police, couleurs et barre des tâches de Windows', async () => {
-        const st = await this.state();
-        const base = st.backup.system;
-        const plan = this.systemPlan(config, wallpapers);
-        // Une option décochée depuis la dernière fois revient à l'état d'origine.
-        if (!plan.registry && st.config?.system.accent) plan.registry = base.registry;
-        if (plan.taskbar === undefined && st.config?.system.hideTaskbar) plan.taskbar = base.taskbar;
-        if (plan.iconsHidden === undefined && st.config?.system.hideIcons) plan.iconsHidden = base.iconsHidden;
-        const fontsDir = path.join(this.local, 'Microsoft', 'Windows', 'Fonts');
-        const plannedFonts = (plan.fonts || []).map((f) => ({ name: f.name, file: path.join(fontsDir, path.basename(f.file)) }));
-        const absentFonts = plannedFonts.filter((f) => !existsSync(f.file));
-        const pendingFonts = mergeFonts(st.fontsPending, absentFonts);
-        if (pendingFonts.length !== (st.fontsPending || []).length) await this.saveState({ fontsPending: pendingFonts });
-        const res = await this.windows.powershell('apply', plan);
-        const stepWarnings = [res.warnings || []].flat();
-        warnings.push(...stepWarnings);
-        const added = [res.fontsAdded || []].flat();
-        const knownKeys = new Set([...(st.fontsAdded || []), ...added].map(fontKey));
-        const recovered = pendingFonts.filter((f) => existsSync(f.file) && !knownKeys.has(fontKey(f)));
-        const nextFonts = [...(st.fontsAdded || []), ...added, ...recovered];
-        const nextPending = stepWarnings.some((w) => String(w).startsWith('Polices'))
-          ? pendingFonts.filter((f) => !existsSync(f.file))
-          : [];
-        if (added.length || recovered.length || nextPending.length !== (st.fontsPending || []).length) {
-          await this.saveState({ fontsAdded: nextFonts, fontsPending: nextPending });
-        }
-        if (wallpaperChanged && !stepWarnings.some((w) => String(w).startsWith('Fond d’écran'))) {
-          await this.saveState({ drawn: { key: wallpaperKey, files: wallpapers } });
-          await this.cleanWallpapers(wallpapers);
-        }
+    try {
+      await step('config', 'Écriture des réglages', async () => {
+        if (!hot) await this.stop();
+        fileSnapshot = await this.snapshotWrittenFiles();
+        await this.writeFiles(config, monitors);
+        // Fait relire à un terminal déjà ouvert la liste de ses profils.
+        const wt = path.join(this.local, 'Packages', 'Microsoft.WindowsTerminal_8wekyb3d8bbwe', 'LocalState', 'settings.json');
+        if (this.system && existsSync(wt)) await fs.utimes(wt, new Date(), new Date()).catch(() => {});
       });
+      if (this.system) {
+        await step('windows', 'Police, couleurs et barre des tâches de Windows', async () => {
+          const st = await this.state();
+          const base = st.backup.system;
+          const plan = this.systemPlan(config, wallpapers);
+          // Une option décochée depuis la dernière fois revient à l'état d'origine.
+          if (!plan.registry && st.config?.system.accent) plan.registry = base.registry;
+          if (plan.taskbar === undefined && st.config?.system.hideTaskbar) plan.taskbar = base.taskbar;
+          if (plan.iconsHidden === undefined && st.config?.system.hideIcons) plan.iconsHidden = base.iconsHidden;
+          const fontsDir = path.join(this.local, 'Microsoft', 'Windows', 'Fonts');
+          const plannedFonts = (plan.fonts || []).map((f) => ({ name: f.name, file: path.join(fontsDir, path.basename(f.file)) }));
+          const absentFonts = plannedFonts.filter((f) => !existsSync(f.file));
+          const pendingFonts = mergeFonts(st.fontsPending, absentFonts);
+          if (pendingFonts.length !== (st.fontsPending || []).length) await this.saveState({ fontsPending: pendingFonts });
+          const res = await this.windows.powershell('apply', plan);
+          const stepWarnings = [res.warnings || []].flat();
+          warnings.push(...stepWarnings);
+          const added = [res.fontsAdded || []].flat();
+          const knownKeys = new Set([...(st.fontsAdded || []), ...added].map(fontKey));
+          const recovered = pendingFonts.filter((f) => existsSync(f.file) && !knownKeys.has(fontKey(f)));
+          const nextFonts = [...(st.fontsAdded || []), ...added, ...recovered];
+          const nextPending = stepWarnings.some((w) => String(w).startsWith('Polices'))
+            ? pendingFonts.filter((f) => !existsSync(f.file))
+            : [];
+          if (added.length || recovered.length || nextPending.length !== (st.fontsPending || []).length) {
+            await this.saveState({ fontsAdded: nextFonts, fontsPending: nextPending });
+          }
+          if (wallpaperChanged && !stepWarnings.some((w) => String(w).startsWith('Fond d’écran'))) {
+            await this.saveState({ drawn: { key: wallpaperKey, files: wallpapers } });
+            await this.cleanWallpapers(wallpapers);
+          }
+        });
+      }
+      // Le bureau qu'on remplace reste à portée d'un clic. Réappliquer le même n'efface pas le précédent.
+      const was = await this.state();
+      const old = was.applied && was.config ? normalize(was.config) : null;
+      const same = (a, b) => JSON.stringify({ ...a, name: '' }) === JSON.stringify({ ...b, name: '' });
+      const previous = old && !same(old, config) ? old : was.previous || null;
+      await this.saveState({ config, previous, applied: true, paused: false, appliedVersion: this.version, appliedAt: new Date().toISOString() });
+      committed = true;
+    } catch (e) {
+      if (fileSnapshot && !committed) await this.restoreWrittenFiles(fileSnapshot);
+      throw e;
     }
-    // Le bureau qu'on remplace reste à portée d'un clic. Réappliquer le même n'efface pas le précédent.
-    const was = await this.state();
-    const old = was.applied && was.config ? normalize(was.config) : null;
-    const same = (a, b) => JSON.stringify({ ...a, name: '' }) === JSON.stringify({ ...b, name: '' });
-    const previous = old && !same(old, config) ? old : was.previous || null;
-    await this.saveState({ config, previous, applied: true, paused: false, appliedVersion: this.version, appliedAt: new Date().toISOString() });
     await step('start', hot ? 'Mise à jour, sans rien redémarrer' : 'Démarrage', async () => {
       if (hot && (await this.reload(config).then(() => true, () => false))) return;
       if (hot) await this.stop(); // la relecture a échoué : on repart proprement
@@ -377,7 +418,7 @@ export class Engine {
   /** Remet tout comme avant la première application. */
   async undo({ removeTools = false } = {}) {
     return this.exclusive(async () => {
-      const st = await this.state();
+      const st = await this.state().catch((e) => { if (e.cause instanceof SyntaxError) return {}; throw e; });
       const backup = await this.original();
       if (!backup) return { warnings: [] };
       await this.stop();

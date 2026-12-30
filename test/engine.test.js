@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
+import { readJson } from '../src/engine/files.js';
+import { isCompanionAlive } from '../src/engine/processes.js';
 import { TOOLS } from '../src/engine/tools.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
 
@@ -53,4 +55,61 @@ test('un téléchargement falsifié est refusé', async (t) => {
   const e = new Engine({ assets, home: base, local: base, system: false });
   await assert.rejects(e.install('btop'), /pas celui attendu/);
   assert.ok(!existsSync(e.exe('btop')));
+});
+
+test('readJson renvoie la valeur par défaut seulement si absent', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-json-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  assert.deepEqual(await readJson(path.join(base, 'absent.json'), { ok: true }), { ok: true });
+  const bad = path.join(base, 'bad.json');
+  await fs.writeFile(bad, '{tronqué');
+  await assert.rejects(readJson(bad, []), /illisible/);
+});
+
+test('isCompanionAlive vérifie le battement daté', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-comp-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const companion = path.join(base, 'compagnon.json');
+  const now = Date.now();
+  await fs.writeFile(companion, JSON.stringify({ pid: process.pid, beat: now - 300_000 }));
+  assert.equal(await isCompanionAlive({ companion }, { now }), false);
+  await fs.writeFile(companion, JSON.stringify({ pid: process.pid, beat: now - 5_000 }));
+  assert.equal(await isCompanionAlive({ companion }, { now }), true);
+});
+
+test('après un échec, un bureau en pause n’est pas relancé et les fichiers sont restaurés', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-rollback-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const e = new Engine({ assets, home: path.join(base, 'home'), local: path.join(base, 'local'), system: false });
+  const out = e.outside();
+  await fs.mkdir(path.dirname(out.yasb), { recursive: true });
+  await fs.writeFile(out.yasb, 'ancien-yasb');
+  const prevConfig = fromAmbiance(AMBIANCES[0]);
+  await e.saveState({ applied: true, paused: true, config: prevConfig, backup: { files: {}, system: null } });
+  let started = 0;
+  let running = new Set();
+  e.system = true;
+  e.start = async () => { started++; };
+  e.stop = async () => {};
+  e.windows = {
+    processes: () => running,
+    accentRegistry: () => ({}),
+    powershell: async (cmd) => {
+      if (cmd === 'snapshot') return { snapshot: { monitors: [] } };
+      if (cmd === 'apply') throw new Error('échec windows');
+      return {};
+    },
+  };
+  e.monitors = async () => [{ id: 'm1', x: 0, y: 0, w: 1920, h: 1080 }];
+
+  const nextConfig = { ...fromAmbiance(AMBIANCES[1]), windows: { ...fromAmbiance(AMBIANCES[1]).windows, tiling: false }, bar: { ...fromAmbiance(AMBIANCES[1]).bar, enabled: true } };
+  await e.apply(nextConfig, render).then(() => assert.fail('devrait échouer'), (err) => assert.match(err.message, /échec windows/));
+  assert.equal(started, 0, 'un bureau en pause ne doit pas être relancé');
+  assert.equal(await fs.readFile(out.yasb, 'utf8'), 'ancien-yasb', 'les fichiers modifiés doivent être restaurés');
+
+  // Si le bureau n'est pas en pause et n'utilise pas GlazeWM, on vérifie yasb.exe.
+  await e.saveState({ paused: false, config: { ...prevConfig, windows: { ...prevConfig.windows, tiling: false }, bar: { ...prevConfig.bar, enabled: true } } });
+  running = new Set();
+  await e.apply(nextConfig, render).catch(() => {});
+  assert.equal(started, 1, 'relance si non en pause et yasb.exe absent');
 });
