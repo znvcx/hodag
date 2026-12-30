@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-30",
+    "changes": [
+      "Quand une installation ou un réglage Windows échoue ou tarde trop, le message t'explique plus clairement quoi faire."
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-30",
     "changes": [

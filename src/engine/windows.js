@@ -58,6 +58,8 @@ export async function powershell(action, data = null) {
   job.child.stdin.on('error', () => {}); // PowerShell s'est arrêté avant de lire : l'erreur utile est la sienne
   job.child.stdin.end(JSON.stringify(data));
   try { return JSON.parse((await job).stdout); } catch (e) {
+    // Délai dépassé : le message de Node ne montre que la ligne de commande, avec les chemins du compte.
+    if (e.killed) throw new Error(`Windows n’a pas répondu à temps pour l’opération « ${action} ». Ferme les programmes les plus lourds, ou redémarre le PC, puis réessaie.`, { cause: e });
     throw new Error(`Windows a refusé l’opération « ${action} ». ${String(e.stderr || e.message).split('\n')[0]}`, { cause: e });
   }
 }

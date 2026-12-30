@@ -73,8 +73,13 @@ export async function install(id, dest, work, onProgress = () => {}) {
   await fs.mkdir(out, { recursive: true });
   try {
     await fs.writeFile(file, data);
-    if (file.endsWith('.msi')) await run(BIN.msiexec, ['/a', `"${file}"`, '/qn', `TARGETDIR="${out}"`], { timeout: 180000, windowsVerbatimArguments: true });
-    else await run(BIN.tar, ['-xf', file, '-C', out], { timeout: 120000 });
+    const extraction = file.endsWith('.msi')
+      ? run(BIN.msiexec, ['/a', `"${file}"`, '/qn', `TARGETDIR="${out}"`], { timeout: 180000, windowsVerbatimArguments: true })
+      : run(BIN.tar, ['-xf', file, '-C', out], { timeout: 120000 });
+    await extraction.catch((e) => {
+      const why = e.killed ? 'délai dépassé' : `code ${e.code}`;
+      throw new Error(`Impossible d’extraire ${tool.name} (${why}). Termine les autres installations en cours, vérifie que ton antivirus ne bloque pas le dossier Hodag, puis réessaie.`, { cause: e });
+    });
     const inner = path.join(out, ...tool.inner);
     if (!existsSync(path.join(inner, tool.exe))) throw new Error(`${tool.name} : le programme manque dans l’archive.`);
     await fs.writeFile(path.join(inner, '.version'), tool.version);

@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Quand une installation ou un réglage Windows échoue ou tarde trop, le message t'explique plus clairement quoi faire.
+
 ## Version 1.11.0 (2026-12-30)
 
 - Ton fond d’écran, tes polices, ta sauvegarde et ton choix de participation sont mieux protégés si une opération s’interrompt, et les fichiers .riz invalides sont mieux refusés à l’import.
