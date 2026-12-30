@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -8,9 +9,20 @@ export async function write(file, text) {
   // Fichier identique : ne pas y toucher évite à la barre de se recharger pour rien.
   if ((await fs.readFile(file, 'utf8').catch(() => null)) === text) return;
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.riz`;
-  await fs.writeFile(tmp, text, { flush: true }); // jusqu'au disque avant de remplacer l'ancien
-  await retry(() => fs.rename(tmp, file));
+  const tmp = path.join(path.dirname(file), `.hodag-${randomUUID()}.tmp`);
+  const handle = await fs.open(tmp, 'wx');
+  try {
+    try {
+      await handle.writeFile(text);
+      await handle.sync(); // jusqu'au disque avant de remplacer l'ancien
+    } finally {
+      await handle.close();
+    }
+    await retry(() => fs.rename(tmp, file));
+  } catch (error) {
+    await retry(() => fs.rm(tmp, { force: true })).catch(() => {});
+    throw error;
+  }
 }
 
 /** L'antivirus ou l'explorateur tiennent parfois un fichier une seconde. */

@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Tes réglages s’enregistrent plus fiablement quand plusieurs opérations arrivent en même temps.
 - Hodag peut te compter parmi ses utilisateurs, si tu le veux bien : la question est posée au premier lancement, et le choix se change dans « À propos ».
 
 ## Version 1.10.0 (2026-12-29)

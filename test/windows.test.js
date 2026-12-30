@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
+import { write } from '../src/engine/files.js';
 import { TOOLS } from '../src/engine/tools.js';
 import { BIN, accentRegistry, processes } from '../src/engine/windows.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
@@ -13,6 +14,27 @@ import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
 const monitors = [{ id: 'A', x: 0, y: 0, w: 3440, h: 1440, wallpaper: '' }, { id: 'B', x: -1440, y: 0, w: 1440, h: 2560, wallpaper: '' }];
 const render = async (m) => m.map((x) => ({ id: x.id, data: Buffer.from('png') }));
 const rice = fromAmbiance(AMBIANCES[0]);
+
+test('les écritures concurrentes remplacent le fichier avec un contenu entier', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'riz écritures '));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'state.json');
+  const contents = Array.from({ length: 8 }, (_, i) => JSON.stringify({ value: String(i).repeat(4096) }));
+  const results = await Promise.allSettled(contents.map((content) => write(file, content)));
+  for (const result of results) assert.equal(result.status, 'fulfilled', String(result.reason));
+  assert.ok(contents.includes(await fs.readFile(file, 'utf8')));
+  assert.deepEqual(await fs.readdir(dir), ['state.json']);
+});
+
+test('un remplacement impossible nettoie son fichier temporaire', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'riz écritures '));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const target = path.join(dir, 'state.json');
+  await fs.mkdir(target);
+  await assert.rejects(write(target, '{}'));
+  assert.deepEqual(await fs.readdir(dir), ['state.json']);
+  assert.ok((await fs.stat(target)).isDirectory());
+});
 
 async function setup(t, { snapshot = {}, warnings = [] } = {}) {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'riz faux '));
