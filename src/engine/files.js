@@ -25,6 +25,41 @@ export async function write(file, text) {
   }
 }
 
+/** Copie d'un coup vers un temporaire unique puis remplace la destination, en gardant les octets d'origine. */
+export async function copyAtomic(src, dest) {
+  const dir = path.dirname(dest);
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = path.join(dir, `.hodag-${randomUUID()}.tmp`);
+  let srcHandle;
+  let dstHandle;
+  try {
+    srcHandle = await fs.open(src, 'r');
+    dstHandle = await fs.open(tmp, 'wx');
+    try {
+      const buf = Buffer.allocUnsafe(64 * 1024);
+      let pos = 0;
+      for (;;) {
+        const { bytesRead } = await srcHandle.read(buf, 0, buf.length, pos);
+        if (!bytesRead) break;
+        await dstHandle.write(buf, 0, bytesRead, pos);
+        pos += bytesRead;
+      }
+      await dstHandle.sync();
+    } finally {
+      await srcHandle.close().catch(() => {});
+      srcHandle = null;
+      await dstHandle.close();
+      dstHandle = null;
+    }
+    await retry(() => fs.rename(tmp, dest));
+  } catch (error) {
+    if (srcHandle) await srcHandle.close().catch(() => {});
+    if (dstHandle) await dstHandle.close().catch(() => {});
+    await retry(() => fs.rm(tmp, { force: true })).catch(() => {});
+    throw error;
+  }
+}
+
 /** L'antivirus ou l'explorateur tiennent parfois un fichier une seconde. */
 export async function retry(body, times = 12) {
   for (let i = 1; ; i++) {

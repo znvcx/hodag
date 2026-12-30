@@ -109,3 +109,12 @@ test('adresse vide : ni question, ni envoi', async () => {
   await t.sync();
   assert.equal(received.length, 0);
 });
+
+test('l’écriture du choix est atomique et ne laisse aucun temporaire', () => {
+  const t = create();
+  t.set(false);
+  const entries = fs.readdirSync(path.dirname(file));
+  assert.deepEqual(entries, ['participation.json']);
+  assert.equal(create().status().enabled, false);
+  assert.equal(create().status().ask, false);
+});

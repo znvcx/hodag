@@ -14,12 +14,14 @@ export async function saveState(paths, patch) {
 
 /** Le bureau d'origine. Gardé en double : si state.json s'abîme, on ne prendra pas le rice en place pour l'original. */
 export async function readOriginal(paths) {
-  return (await readState(paths)).backup || readJson(paths.at('sauvegarde', 'origine.json'), null);
+  const state = await readState(paths);
+  if (state.restored) return null;
+  return state.backup || readJson(paths.at('sauvegarde', 'origine.json'), null);
 }
 
 export async function keepOriginal(paths, backup) {
   await write(paths.at('sauvegarde', 'origine.json'), JSON.stringify(backup, null, 2));
-  await saveState(paths, { backup });
+  await saveState(paths, { backup, restored: false });
   return backup;
 }
 

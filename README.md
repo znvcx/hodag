@@ -123,7 +123,7 @@ Les touches citées dans cette page sont celles d'origine.
 
 **Si tu es perdu :** `Alt + Maj + E` arrête tout et te rend des fenêtres normales. « Tout annuler » remet le bureau d'avant.
 
-**Tes données :** ni compte, ni publicité, ni statistiques. La météo et la recherche web passent par leurs propres services, seulement si tu t'en sers.
+**Tes données :** ni compte, ni publicité, ni traceur. Si tu l'acceptes, Hodag signale seulement qu'il est utilisé (voir « Participation »). La météo et la recherche web passent par leurs propres services, seulement si tu t'en sers.
 
 **Températures dans la barre :** si [HWCTRL](https://github.com/znvcx/HWCTRL) est présent sur le PC, l'étape Barre propose d'afficher la température du processeur et de la carte graphique à côté de leur utilisation. Hodag ne les lit pas lui-même, car il faut des droits administrateur ; si HWCTRL est fermé, un tiret les remplace.
 

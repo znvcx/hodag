@@ -1,5 +1,6 @@
 // Installe, applique, lance et annule. Aucun droit administrateur nécessaire :
 // les outils vivent dans %LOCALAPPDATA%\Hodag, supprimer ce dossier les supprime.
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,13 +8,28 @@ import path from 'node:path';
 import { FONTS, needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { barItems } from '../shared/util.js';
 import { captureBackup, keepOriginal, readOriginal, readState, saveState } from './backup.js';
-import { readJson, write } from './files.js';
+import { copyAtomic, readJson, write } from './files.js';
 import * as gen from './generate.js';
 import { AsyncLock } from './lock.js';
 import { hodagPaths } from './paths.js';
 import { canReloadProcesses, hushWm, isCompanionAlive, reloadProcesses, runWm, setPlayerOrder, startPlayer, startProcesses, startTools, stopProcesses } from './processes.js';
 import { TOOLS, install, isInstalled, neededTools } from './tools.js';
 import * as realWindows from './windows.js';
+
+const fontKey = (f) => String(f?.file || '').toLowerCase();
+function mergeFonts(...lists) {
+  const seen = new Set();
+  const out = [];
+  for (const list of lists) {
+    for (const f of list || []) {
+      const key = fontKey(f);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(f);
+    }
+  }
+  return out;
+}
 
 export class Engine {
   constructor({ assets, home = os.homedir(), local = process.env.LOCALAPPDATA, system = true, player = null, app = null, version = '', windows = realWindows } = {}) {
@@ -224,25 +240,30 @@ export class Engine {
     }
     let monitors = [{ id: null, x: 0, y: 0, w: 1920, h: 1080, primary: true }];
     let wallpapers = [];
+    let wallpaperKey = null;
+    let wallpaperChanged = false;
     await step('wallpaper', 'Dessin du fond d’écran', async () => {
       if (this.system) monitors = (await this.monitors()).map((m) => ({ ...m, primary: m.x === 0 && m.y === 0 }));
       // Même dessin, mêmes écrans : l'image déjà en place convient, sans la refaire ni faire clignoter le bureau.
       const key = JSON.stringify([monitors.map((m) => { const { speed, animate, side, ...look } = wallpaperFor(config.wallpaper, m.primary); return look; }), resolvePalette(config), monitors.map((m) => [m.id, m.w, m.h])]);
+      wallpaperKey = key;
       const { drawn } = await this.state();
       if (drawn?.key === key && drawn.files.every((f) => existsSync(f.file))) { wallpapers = drawn.files; return 'inchangé'; }
       const images = await renderWallpapers(monitors, config);
       const dir = this.at('fonds');
       await fs.mkdir(dir, { recursive: true });
-      const old = await fs.readdir(dir);
       // Nom neuf à chaque fois : Windows ignore un fond dont le chemin n'a pas changé.
-      const stamp = Date.now().toString(36);
+      const stamp = `${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
       wallpapers = await Promise.all(images.map(async (img, i) => {
         const file = path.join(dir, `${stamp}-${i}.png`);
         await fs.writeFile(file, img.data);
         return { id: img.id, file };
       }));
-      await Promise.all(old.map((f) => fs.rm(path.join(dir, f), { force: true }).catch(() => {})));
-      await this.saveState({ drawn: { key, files: wallpapers } });
+      wallpaperChanged = true;
+      if (!this.system) {
+        await this.saveState({ drawn: { key: wallpaperKey, files: wallpapers } });
+        await this.cleanWallpapers(wallpapers);
+      }
       return `${images.length} écran${images.length > 1 ? 's' : ''}`;
     });
     await step('config', 'Écriture des réglages', async () => {
@@ -261,10 +282,28 @@ export class Engine {
         if (!plan.registry && st.config?.system.accent) plan.registry = base.registry;
         if (plan.taskbar === undefined && st.config?.system.hideTaskbar) plan.taskbar = base.taskbar;
         if (plan.iconsHidden === undefined && st.config?.system.hideIcons) plan.iconsHidden = base.iconsHidden;
+        const fontsDir = path.join(this.local, 'Microsoft', 'Windows', 'Fonts');
+        const plannedFonts = (plan.fonts || []).map((f) => ({ name: f.name, file: path.join(fontsDir, path.basename(f.file)) }));
+        const absentFonts = plannedFonts.filter((f) => !existsSync(f.file));
+        const pendingFonts = mergeFonts(st.fontsPending, absentFonts);
+        if (pendingFonts.length !== (st.fontsPending || []).length) await this.saveState({ fontsPending: pendingFonts });
         const res = await this.windows.powershell('apply', plan);
-        warnings.push(...[res.warnings || []].flat());
+        const stepWarnings = [res.warnings || []].flat();
+        warnings.push(...stepWarnings);
         const added = [res.fontsAdded || []].flat();
-        if (added.length) await this.saveState({ fontsAdded: [...(st.fontsAdded || []), ...added] });
+        const knownKeys = new Set([...(st.fontsAdded || []), ...added].map(fontKey));
+        const recovered = pendingFonts.filter((f) => existsSync(f.file) && !knownKeys.has(fontKey(f)));
+        const nextFonts = [...(st.fontsAdded || []), ...added, ...recovered];
+        const nextPending = stepWarnings.some((w) => String(w).startsWith('Polices'))
+          ? pendingFonts.filter((f) => !existsSync(f.file))
+          : [];
+        if (added.length || recovered.length || nextPending.length !== (st.fontsPending || []).length) {
+          await this.saveState({ fontsAdded: nextFonts, fontsPending: nextPending });
+        }
+        if (wallpaperChanged && !stepWarnings.some((w) => String(w).startsWith('Fond d’écran'))) {
+          await this.saveState({ drawn: { key: wallpaperKey, files: wallpapers } });
+          await this.cleanWallpapers(wallpapers);
+        }
       });
     }
     // Le bureau qu'on remplace reste à portée d'un clic. Réappliquer le même n'efface pas le précédent.
@@ -328,6 +367,13 @@ export class Engine {
     });
   }
 
+  async cleanWallpapers(active) {
+    const dir = this.at('fonds');
+    const keep = new Set(active.map((w) => path.resolve(w.file).toLowerCase()));
+    const files = await fs.readdir(dir).catch(() => []);
+    await Promise.all(files.filter((f) => !keep.has(path.resolve(dir, f).toLowerCase())).map((f) => fs.rm(path.join(dir, f), { force: true }).catch(() => {})));
+  }
+
   /** Remet tout comme avant la première application. */
   async undo({ removeTools = false } = {}) {
     return this.exclusive(async () => {
@@ -339,22 +385,24 @@ export class Engine {
       const warnings = [];
       for (const [k, saved] of Object.entries(backup.files)) {
         if (saved) {
-          await fs.mkdir(path.dirname(out[k]), { recursive: true });
-          await fs.copyFile(this.at('sauvegarde', saved), out[k]);
+          await copyAtomic(this.at('sauvegarde', saved), out[k]);
         } else {
           await fs.rm(out[k], { force: true });
           await fs.rmdir(path.dirname(out[k])).catch(() => {}); // seulement s'il est vide
         }
       }
       if (this.system && backup.system) {
-        const res = await this.windows.powershell('restore', { ...backup.system, fontsAdded: st.fontsAdded || [], shortcut: gen.STARTUP_LINK, shortcutFond: gen.STARTUP_FOND_LINK, actionsDir: gen.ACTIONS_DIR });
+        const existingKeys = new Set((st.fontsAdded || []).map(fontKey));
+        const recovered = (st.fontsPending || []).filter((f) => existsSync(f.file) && !existingKeys.has(fontKey(f)));
+        const fontsAdded = [...(st.fontsAdded || []), ...recovered];
+        const res = await this.windows.powershell('restore', { ...backup.system, fontsAdded, shortcut: gen.STARTUP_LINK, shortcutFond: gen.STARTUP_FOND_LINK, actionsDir: gen.ACTIONS_DIR });
         warnings.push(...[res.warnings || []].flat());
         if (warnings.length) return { warnings }; // la sauvegarde reste : on peut réessayer
         if (backup.system.backgroundType === 2) warnings.push('Ton fond était un diaporama : relance-le dans Paramètres, Personnalisation.');
         if (backup.system.backgroundType === 3) warnings.push('Ton fond était « Windows à la une » : réactive-le dans Paramètres, Personnalisation.');
       }
       const { config } = st;
-      await write(this.at('state.json'), JSON.stringify({ config, applied: false }, null, 2));
+      await write(this.at('state.json'), JSON.stringify({ config, applied: false, restored: true }, null, 2));
       await fs.rm(this.at('sauvegarde', 'origine.json'), { force: true });
       // Les fonds d'origine recopiés servent encore à Windows : ils restent dans « sauvegarde ».
       await fs.rm(this.at('fonds'), { recursive: true, force: true });

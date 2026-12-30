@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
-import { write } from '../src/engine/files.js';
+import { copyAtomic, write } from '../src/engine/files.js';
 import { TOOLS } from '../src/engine/tools.js';
 import { BIN, accentRegistry, processes } from '../src/engine/windows.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
@@ -179,6 +179,78 @@ test('le fond animé s’éteint le temps de remplacer la version portable, puis
   assert.deepEqual([during, await order(), did('launch').length - before], [false, true, 1]);
   await assert.rejects(engine.resume(async () => { throw new Error('occupé'); }), /occupé/);
   assert.deepEqual([await order(), did('launch').length - before], [true, 2], 'le fond revient même si le remplacement échoue');
+});
+
+test('la copie atomique préserve les octets et nettoie son temporaire en cas d’échec', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'riz copie '));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const src = path.join(dir, 'orig.bin');
+  const dest = path.join(dir, 'dest.bin');
+  const bytes = Buffer.from([0, 255, 13, 10, 128, 42, 1, 2]);
+  await fs.writeFile(src, bytes);
+  await copyAtomic(src, dest);
+  assert.deepEqual(await fs.readFile(dest), bytes);
+  assert.deepEqual((await fs.readdir(dir)).sort(), ['dest.bin', 'orig.bin']);
+
+  const blocked = path.join(dir, 'blocked');
+  await fs.mkdir(blocked);
+  await assert.rejects(copyAtomic(src, blocked));
+  assert.deepEqual((await fs.readdir(dir)).sort(), ['blocked', 'dest.bin', 'orig.bin']);
+});
+
+test('les anciens fonds restent en place si Windows refuse le nouveau fond', async (t) => {
+  const { engine } = await setup(t);
+  await engine.apply(rice, render);
+  const firstFiles = (await engine.state()).drawn.files.map((f) => path.basename(f.file));
+  assert.ok(firstFiles.length === 2);
+
+  const origPs = engine.windows.powershell.bind(engine.windows);
+  engine.windows.powershell = async (action, data) => {
+    if (action === 'apply') return { ok: true, warnings: ['Fond d’écran : refus'], fontsAdded: [] };
+    return origPs(action, data);
+  };
+  const next = { ...structuredClone(rice), palette: 'nord' };
+  const res = await engine.apply(next, render);
+  assert.ok(res.warnings.some((w) => w.startsWith('Fond d’écran')));
+  const dirFiles = await fs.readdir(engine.at('fonds'));
+  for (const f of firstFiles) assert.ok(dirFiles.includes(f), 'l’ancien fond actif est conservé');
+  assert.deepEqual((await engine.state()).drawn.files.map((f) => path.basename(f.file)), firstFiles);
+
+  engine.windows.powershell = origPs;
+  await engine.apply(next, render);
+  const afterFiles = await fs.readdir(engine.at('fonds'));
+  for (const f of firstFiles) assert.ok(!afterFiles.includes(f), 'l’ancienne génération est nettoyée après confirmation');
+});
+
+test('les polices copiées avant une interruption sont réconciliées à la restauration', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  const fontsDir = path.join(engine.local, 'Microsoft', 'Windows', 'Fonts');
+  const fontFile = path.join(fontsDir, 'TestFont-Regular.ttf');
+  await fs.mkdir(fontsDir, { recursive: true });
+  await fs.writeFile(fontFile, 'ttf');
+  const st = await engine.state();
+  await engine.saveState({ fontsPending: [{ name: 'TestFont (TrueType)', file: fontFile }] });
+  assert.ok(!(st.fontsAdded || []).some((f) => f.file === fontFile));
+
+  await engine.undo();
+  const sent = did('restore')[0][1];
+  assert.ok(sent.fontsAdded.some((f) => f.file === fontFile));
+});
+
+test('une sauvegarde résiduelle après restauration n’est pas réutilisée', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  const oldBackup = (await engine.state()).backup;
+  await engine.undo();
+  // Simule une interruption juste après l'écriture de state.json (restored: true) et avant la suppression de origine.json.
+  await fs.mkdir(engine.at('sauvegarde'), { recursive: true });
+  await fs.writeFile(engine.at('sauvegarde', 'origine.json'), JSON.stringify(oldBackup, null, 2));
+  assert.equal((await engine.state()).restored, true);
+
+  await engine.apply(rice, render);
+  assert.equal(did('snapshot').length, 2, 'une nouvelle photo du bureau est prise');
+  assert.equal((await engine.state()).restored, false);
 });
 
 test('« Réparer » trouve ce qui manque et le remet en route', async (t) => {

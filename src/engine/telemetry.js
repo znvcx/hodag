@@ -19,8 +19,22 @@ export function createTelemetry({ app, version, file, url }) {
     }
   };
   const save = (s) => {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(s));
+    const dir = path.dirname(file);
+    fs.mkdirSync(dir, { recursive: true });
+    const tmp = path.join(dir, `.${path.basename(file)}-${crypto.randomUUID()}.tmp`);
+    let fd;
+    try {
+      fd = fs.openSync(tmp, 'wx');
+      fs.writeFileSync(fd, JSON.stringify(s));
+      fs.fsyncSync(fd);
+      fs.closeSync(fd);
+      fd = undefined;
+      fs.renameSync(tmp, file);
+    } catch (error) {
+      if (fd !== undefined) try { fs.closeSync(fd); } catch {}
+      try { fs.rmSync(tmp, { force: true }); } catch {}
+      throw error;
+    }
   };
   const status = () => {
     const s = load();

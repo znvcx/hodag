@@ -261,7 +261,7 @@ handle('import', async () => {
     if ((await fs.stat(r.filePaths[0])).size > 100000) throw new Error(); // un vrai rice pèse 2 Ko
     data = JSON.parse(await fs.readFile(r.filePaths[0], 'utf8'));
   } catch { throw new Error('Ce fichier n’est pas un rice lisible.'); }
-  if (!data || typeof data !== 'object' || !data.palette) throw new Error('Ce fichier n’est pas un rice.');
+  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.palette !== 'string' || !data.palette.trim()) throw new Error('Ce fichier n’est pas un rice.');
   return normalize(data);
 });
 

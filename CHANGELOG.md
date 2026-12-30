@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.11.0 (2026-12-30)
 
 - Tes réglages s’enregistrent plus fiablement quand plusieurs opérations arrivent en même temps.
 - Hodag peut te compter parmi ses utilisateurs, si tu le veux bien : la question est posée au premier lancement, et le choix se change dans « À propos ».
