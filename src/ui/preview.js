@@ -33,6 +33,17 @@ export class Preview {
     window.addEventListener('blur', () => this.rest(true));
     window.addEventListener('focus', () => this.rest(false));
     this.away = false;
+    // La carte graphique a été réinitialisée (pilote, veille) : image fixe en attendant, puis le mouvement reprend.
+    this.liveCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.revive(null); });
+    this.liveCanvas.addEventListener('webglcontextrestored', () => {
+      try { this.revive(new Live(this.liveCanvas)); } catch { /* toujours indisponible : l'aperçu reste fixe */ }
+    });
+  }
+
+  /** Change de moteur d'animation (`null` : aucun) et redessine le fond avec. */
+  revive(live) {
+    Object.assign(this, { live, moving: false, painted: null });
+    if (this.source) this.again();
   }
 
   reset() {

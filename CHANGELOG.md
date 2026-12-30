@@ -4,6 +4,7 @@
 
 ## À venir
 
+- L'aperçu de ton bureau se remet mieux en route après un souci d'affichage.
 - Quand une installation ou un réglage Windows échoue ou tarde trop, le message t'explique plus clairement quoi faire.
 
 ## Version 1.11.0 (2026-12-30)
