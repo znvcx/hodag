@@ -961,15 +961,6 @@ const TIER_MODELS = {
 };
 
 const clip = (v, max = 600) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
-const clipSentence = (v, max = 600) => {
-  const s = String(v ?? '').replace(/\r/g, '').trim();
-  if (s.length <= max) return s;
-  const cut = s.slice(0, max);
-  const sent = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '), cut.lastIndexOf('.\n'), cut.lastIndexOf('… '));
-  if (sent >= Math.floor(max * 0.4)) return cut.slice(0, sent + 1).trim();
-  const word = cut.lastIndexOf(' ');
-  return (word > 0 ? cut.slice(0, word) : cut).trim();
-};
 const strList = (v, max, each = 400) => (Array.isArray(v) ? v : []).slice(0, max).map((x) => clip(typeof x === 'string' ? x : JSON.stringify(x), each)).filter(Boolean);
 const oneOf = (v, allowed, fallback) => (allowed.includes(String(v).toLowerCase()) ? String(v).toLowerCase() : fallback);
 
@@ -1087,8 +1078,8 @@ Détermine de quel type de projet il s'agit (site statique, application web avec
 Pour chaque sous-agent ci-dessous, dis s'il a un objet dans CE projet.
 - « pertinent » vaut false quand le code du projet ne peut pas contenir ce que le sous-agent cherche (ex. : authentification et droits dans un site sans serveur ni compte, persistance des données quand rien n'est enregistré, journaux de pannes quand rien ne tourne côté serveur). Ne le garde pas pour un risque hypothétique ou extérieur au dépôt.
 - Si le sujet existe, même en petit : true. L'absence de tests ou de défaut connu ne suffit pas à l'écarter.
-- « raison » : une phrase (max 200 caractères).
-- « precision » : une ou deux phrases disant où et quoi chercher dans ce projet précis (vide si sans objet, max 600 caractères).
+- « raison » : une phrase.
+- « precision » : une ou deux phrases disant où et quoi chercher dans ce projet précis (vide si sans objet).
 
 Sous-agents :
 ${TASKS.map((t) => `- ${t.id} : ${t.title}. ${t.focus}`).join('\n')}
@@ -1112,7 +1103,7 @@ async function ensureProfile() {
   for (const t of TASKS) {
     const entry = raw?.[t.id];
     if (!entry) continue;
-    taches[t.id] = { pertinent: entry.pertinent !== false, raison: clipSentence(String(entry.raison ?? ''), 200), precision: clipSentence(String(entry.precision ?? ''), 600) };
+    taches[t.id] = { pertinent: entry.pertinent !== false, raison: clip(String(entry.raison ?? ''), 200), precision: clip(String(entry.precision ?? ''), 400) };
   }
   if (!Object.keys(taches).length || TASKS.every((t) => taches[t.id]?.pertinent === false)) {
     say('[avertissement] Profil inexploitable : tout le catalogue reste actif.');
