@@ -156,7 +156,7 @@ export const LOGOS = {
     const heat = [[0.05, 0.5, 0.26], [-0.14, 0.05, 0.17], [0.13, -0.25, 0.14], [-0.05, -0.6, 0.1]].reduce((s, [a, b, r]) => s + (r * r) / ((x - a) ** 2 + (y - b) ** 2 + 0.002), 0);
     return heat > 1 ? ramp([p.yellow, p.red, p.magenta], (1 - y) / 1.8) : mix(p.bg, p.magenta, 0.3 + (y + 1) * 0.1);
   }),
-  ghost: twin('Fantôme', `
+  'ghost-px': twin('Fantôme', `
     .....mmm ...mmmmm ..mmmmmm .mmmmmmm .mwwwmmm .wwwwwmm .wwkkwmm .wwkkwmm
     .mwwwmmm .mmmmmmm .mmmmmmm .mmmmmmm .MmmmmmM .MMmmMMm .MM.MMM. ..M..M..`),
   invader: twin('Envahisseur', `
@@ -165,7 +165,7 @@ export const LOGOS = {
   mage: twin('Magicien', `
     .......b ......bb ......by .....bbb ....bbbb ....byyy BBBBBBBB ....ookk
     ....oooo ...wwwoo ...wwwww ..bwwwww ..bbwwww .bbbbwww .bBbbbww .bBbbbbb`),
-  skull: twin('Crâne', `
+  'skull-px': twin('Crâne', `
     ....wwww ..wwwwww .wwwwwww .wwwwwww .wwwwwww .wkkkkww .wkrkkww .wkkkkww
     .wwwwwwk ..wwwwwk ...wwwww ...WWWWW ...wkwkw ...wkwkw ...WkWkW ........`),
   kitty: twin('Chaton', `
@@ -186,10 +186,10 @@ export const LOGOS = {
   octopus: twin('Pieuvre', `
     ....pppp ..pppppp .ppppppp .ppppppp .pwwpppp .pkwpppp .pkwpppp .ppppppp
     .pppppkk .ppppppp pppppppp pPppPppP pP.pP.pp p..p..p. pp.pp.p. .p..p...`),
-  owl: twin('Hibou', `
+  'owl-px': twin('Hibou', `
     .n...... .nn..... .nnnnnnn .nnnnnnn .nyyynnn nyyyyynn nyykkyny nyykkyyo
     nyyyyyno .nyyynnn nnnnnnnn nnNwNwNw nnwNwNwN NnNwNwNw .NnnnnnN ...oo...`),
-  robot: twin('Robot', `
+  'robot-px': twin('Robot', `
     .......r .......d ......dd .ddddddd .dDDDDDD .dDccDDD ddDccDDD ddDDDDDD
     .dDDwwww .ddddddd ...ddddd .ddddddd .d.ddyyr .d.ddddd ...dd... ..ddd...`),
   alien: twin('Alien', `
@@ -198,28 +198,28 @@ export const LOGOS = {
   ufo: twin('Soucoupe', `
     ......cc ....cccc ...ccwcc ...ccccc ..dddddd .ddddddd ddyddydd dddddddd
     .DDDDDDD ...DDDDD .....yyy ....yyyy ....yyyy ...yyyyy ...yyyyy ..yyyyyy`),
-  rocket: twin('Fusée', `
+  'rocket-px': twin('Fusée', `
     .......r ......rr ......rr .....www .....www .....wbb .....wbc .....wbb
     .....www ....rwww ...rrwww ..rrrwww ..rr.WWW ......oo ......yo .......y`),
-  mushroom: twin('Champignon', `
+  'mushroom-px': twin('Champignon', `
     .....rrr ...rrrww ..rrrwww .rrrrwww .wwrrrww wwwwrrrr wwwwrrrr wwwrrrrr
     rrrrrrrr RRRwwwww ...wkwww ...wkwww ...wwwww ...wwwww ...WWwww ....WWWW`),
-  flame: twin('Flamme', `
+  'flame-px': twin('Flamme', `
     .......r ......rr .....rrr .....rro ....rroo ..r.rroo .rr.rooo .rrrrooy
     .rrroooy rrroooyy rrrooyyy rrrooyyw rrrooyww .rrrooyw ..rrrooy ....rrrr`),
-  heart: twin('Cœur', `
+  'heart-px': twin('Cœur', `
     ........ ..rrr... .rrrrr.. rrwwrrr. rwwrrrrr rwrrrrrr rrrrrrrr rrrrrrrr
     Rrrrrrrr .rrrrrrr ..rrrrrr ...rrrrr ....rrrr .....rrr ......rr .......r`),
   gem: twin('Diamant', `
     ........ ........ ...ccccc ..ccwwww .ccwwccc cccwcccc CCCCCCCC cCcccccc
     .cCccccc ..cCcccc ...cCccc ....cCcc .....cCc ......cC .......c ........`),
-  potion: twin('Potion', `
+  'potion-px': twin('Potion', `
     .....nnn .....nnn ....dddd .....dww .....d.. .....d.. ....dd.. ...dd..m
     ..dd..mm .ddmmmmm .dmmwmmm .dmwmmmm .dmmmmsm .dmmsmmm ..dmmmmm ...ddddd`),
-  crown: twin('Couronne', `
+  'crown-px': twin('Couronne', `
     ........ ........ .......r r......y y.....yy yy..g.yy yyy.yyyy yyyyyyyy
     ywyyyyyy yyyyyyyy yYyyyyYY ybyyrryy yYyyyyYY YYYYYYYY ........ ........`),
-  torii: twin('Torii', `
+  'torii-px': twin('Torii', `
     ........ rr...... rrrrrrrr .RRRRRRR ..rr...R ..rr...r ..rrrrrr ..RRRRRR
     ..rr.... ..rr.... ..rr.... ..rr.... ..rr.... ..rr.... .kkkk... GGGGGGGG`),
   tulip: twin('Tulipe', `
@@ -233,12 +233,12 @@ export const LOGOS = {
     ...w..wn..n..... ..gg..wyyyoo.... .gyyywwyyyooog.. .yywyywyyyyyyyy.
     rrrrrrrrrrrrrrrr rwrrwwrrwwrrwwrr rrwwrrwwrrwwrrwr .rrrrrrrrrrrrrr.
     .RrrrrrrrrrrrrR. ..RrrrrrrrrrrR.. ...RRrrrrrrRR... .....RRRRRR.....`),
-  coffee: pixels('Café', `
+  'coffee-px': pixels('Café', `
     ....d...d....... .....d...d...... ....d...d....... ................
     ..wwwwwwwwww.... .wnnnnnnnnnnw... .wwnnnnnnnnwwww. .wwwwwwwwwwww.ww
     .wwwwwwwwwwww..w .wwwmwwmwwwww..w .wwmmmmmmwwww.ww .wwwmmmmwwwwwww.
     .wwwwmmwwwwww... ..WwwwwwwwwW.... ...WWWWWWWW..... DDDDDDDDDDDDDD..`),
-  cactus: pixels('Cactus', `
+  'cactus-px': pixels('Cactus', `
     .......pp....... ......pyyp...... ......gggg...... ......gGgg..gg..
     .gg...gggg..gg.. .gG...ggGg..Gg.. .gg...gGgg..gg.. .gGg..gggg.ggg..
     .ggggggGgggGg... ..gGggggGggg.... ......gGgg...... ......ggGg......
@@ -248,12 +248,12 @@ export const LOGOS = {
     ....GGnGGGg.ggg. .......n..gggggg ..ggg..nn.nGggG. .gggggg.nnn..G..
     .GGgGGnnn....... ......nnN....... .......nnN...... .......nnNn.....
     ..bbbbbbbbbbbb.. ..BbbbbbbbbbbB.. ...BBBBBBBBBB... ....B......B....`),
-  whale: pixels('Baleine', `
+  'whale-px': pixels('Baleine', `
     ....c..c........ .....cc......... ......c.......b. ......c......bb.
     ...bbbbbb..bb.b. ..bbbbbbbb..bbb. .bbbbbbbbbb..b.. bbbbbbbbbbbbbb..
     bbkbbbbbbbbbbb.. bbbbbbbbbbbbbb.. wwwwwwbbbbbbb... wwwwwwwbBbbb....
     .wwwwwwBBbb..... ...wwwwww....... c..cc...cc..cc.. .cc..ccc..cc..cc`),
-  duck: pixels('Canard', `
+  'duck-px': pixels('Canard', `
     .....yyyy....... ....yyyyyy...... ....yykyyy...... ..ooyyyyyy......
     .oooyyyyyy...... ....yyyyyy...... .....yyyy.....y. ...yyyyyyyyyyyy.
     ..yyyyyyyyyyyyy. ..yyyyyYYYyyyyy. ..yyyyyyyYYyyyy. ..Yyyyyyyyyyyy..
@@ -268,7 +268,7 @@ export const LOGOS = {
     bbBwwwwkkwBbbbbb bbBwwwwwwwBbbbbb bbbbbbbbbbbbbbbb bbbbbbbbbbbbbbbb
     bbwwwwwwwwwwwwbb bbwddddddddddwbb bbwwwwwwwwwwwwbb bbwdddddddwwwwbb
     bbwwwwwwwwwwwwbb bbwddddddddwwwbb bbwwwwwwwwwwwwbb BBWWWWWWWWWWWWBB`),
-  sword: pixels('Épée', `
+  'sword-px': pixels('Épée', `
     .............ccc ............ccwc ...........ccwcc ..........ccwcc.
     .........ccwcc.. ........ccwcc... .......ccwcc.... ......ccwcc.....
     .yy..ccwcc...... .yyyccwcc....... ..yyycc......... ...yyy..........

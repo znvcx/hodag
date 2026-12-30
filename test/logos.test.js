@@ -8,6 +8,7 @@ import { normalize, resolvePalette } from '../src/shared/model.js';
 const plain = (s) => s.replace(/\x1b\[[\d;]*m/g, ''); // eslint-disable-line no-control-regex
 
 test('chaque dessin est complet, sur fond sombre comme sur fond clair', () => {
+  assert.ok(Object.keys(LOGOS).length >= 97, 'les 16 dessins pixels ne doivent pas être écrasés');
   for (const palette of ['hodag', 'latte']) {
     for (const [id, l] of Object.entries(LOGOS)) {
       const c = normalize({ palette, terminal: { logo: id } });
