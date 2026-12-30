@@ -159,6 +159,10 @@ Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` 
 - Lively et Wallpaper Engine cachent le fond de Hodag : l'application prévient.
 - Après « Tout annuler », un diaporama ou « Windows à la une » se réactive à la main dans les Paramètres.
 
+## Participation
+
+Au premier lancement, Hodag demande s'il peut te compter parmi ses utilisateurs. Sans ton accord, rien n'est envoyé. Avec, il envoie une fois par semaine au plus à [ping.zrx.one](https://ping.zrx.one/) son nom, sa version et un numéro tiré au hasard. Rien sur toi, ton bureau ou ton PC. Le choix se change à tout moment dans « À propos » ; ton installation est alors retirée des chiffres.
+
 ## Nouveautés
 
 Voir [CHANGELOG.md](CHANGELOG.md), ou le bouton « Nouveautés » dans l'application.

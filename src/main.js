@@ -7,6 +7,7 @@ import { Engine } from './engine/engine.js';
 import { AsyncLock } from './engine/lock.js';
 import { resolveEnv } from './engine/paths.js';
 import { Styles } from './engine/styles.js';
+import { hodagTelemetry } from './engine/telemetry.js';
 import { TOOLS, neededTools } from './engine/tools.js';
 import { fetchUpdate, findUpdate, placeInstaller, placePortable, replaced, sweep, takePlace } from './engine/update.js';
 import { launch, processes } from './engine/windows.js';
@@ -29,9 +30,10 @@ const LINKS = {
   nouveautes: 'https://github.com/znvcx/hodag/releases/latest', projet: 'https://github.com/znvcx/hodag', souci: 'https://github.com/znvcx/hodag/issues/new', licence: 'https://github.com/znvcx/hodag/blob/main/LICENSE',
   glazewm: 'https://github.com/glzr-io/glazewm', yasb: 'https://github.com/amnweb/yasb',
   fastfetch: 'https://github.com/fastfetch-cli/fastfetch', btop: 'https://github.com/aristocratos/btop4win',
-  unixporn: 'https://www.reddit.com/r/unixporn/top/?t=all', terminal: 'ms-windows-store://pdp/?ProductId=9N0DX20HK701',
+  unixporn: 'https://www.reddit.com/r/unixporn/top/?t=all', chiffres: 'https://ping.zrx.one/', terminal: 'ms-windows-store://pdp/?ProductId=9N0DX20HK701',
 };
 const styles = new Styles(engine.at('styles.json'));
+const telemetry = hodagTelemetry({ root: engine.root, version: app.getVersion(), live: app.isPackaged && !env.dry });
 let win;
 let ghost; // page sans fenêtre, quand on change de style application fermée
 /** « --style=suivant » : le raccourci clavier qui passe d'un style enregistré à l'autre. */
@@ -72,6 +74,7 @@ else {
     return switching(process.argv) ? resumed.then(nextStyle) : open();
   });
   if (app.isPackaged && !old) sweep(engine.at('maj'));
+  telemetry.start(); // n'envoie rien sans accord
   app.on('window-all-closed', async () => { await hush(false); app.quit(); });
 }
 
@@ -115,6 +118,7 @@ handle('start-info', async () => ({
   state: await publicState(),
   step: wanted(process.argv),
   version: app.getVersion(),
+  participation: telemetry.status(),
   hwctrl: !!process.env.APPDATA && existsSync(path.join(process.env.APPDATA, 'HWCTRL')),
 }));
 
@@ -132,6 +136,11 @@ const hush = (on) => hushLock.acquire(async () => {
   hushed = on && did;
 }).catch(() => {});
 handle('hush', (on) => hush(on === true));
+
+handle('participate', (yes) => {
+  if (typeof yes !== 'boolean') throw new Error('Demande refusée.');
+  return telemetry.set(yes);
+});
 
 handle('changelog', async () => JSON.parse(await fs.readFile(path.join(here, 'changelog.json'), 'utf8')));
 

@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-30",
+    "changes": [
+      "Hodag peut te compter parmi ses utilisateurs, si tu le veux bien : la question est posée au premier lancement, et le choix se change dans « À propos »."
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-29",
     "changes": [

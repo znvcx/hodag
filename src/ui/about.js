@@ -1,5 +1,6 @@
 // L'onglet À propos : à quoi sert Hodag, ce qu'il installe, ce qu'il fait et ne fait pas.
 import { h, link } from './dom.js';
+import { participationSection } from './participation.js';
 import { info } from './state.js';
 
 const tools = [
@@ -20,8 +21,9 @@ export const aboutPanel = () => h('article', { class: 'read' },
       h('li', {}, 'Ton bureau d’origine est sauvegardé avant la première modification. « Tout annuler », dans « Mon bureau », le remet en place.'),
       h('li', {}, 'Aucun droit administrateur, aucun fichier système modifié. Tout tient dans ', link('un seul dossier', () => riz.open('root')), ', plus les réglages des logiciels ci-dessus.'))),
   h('section', {}, h('h2', {}, 'Tes données'),
-    h('p', {}, 'Hodag n’a ni compte, ni publicité, ni statistiques. Il se connecte à GitHub pour télécharger ces logiciels et chercher ses mises à jour, rien d’autre. La recherche web de la barre magique et la météo passent par leurs propres services, seulement si tu t’en sers.'),
+    h('p', {}, 'Hodag n’a ni compte, ni publicité, ni traceur. Il se connecte à GitHub pour télécharger ces logiciels et chercher ses mises à jour. Si tu l’as accepté, il signale aussi qu’il est utilisé (voir « Participation »). La recherche web de la barre magique et la météo passent par leurs propres services, seulement si tu t’en sers.'),
     h('p', {}, 'Le mode jeu lit le nom du programme en plein écran, jamais le contenu du jeu.')),
+  participationSection(),
   h('section', {}, h('h2', {}, 'Le projet'),
     h('p', {}, `Version ${info.version}. Logiciel libre et gratuit, sous `, link('licence MIT', () => riz.open('licence')), '. ',
       link('Voir le code sur GitHub', () => riz.open('projet')), ' ou ', link('signaler un problème', () => riz.open('souci')), '.')));

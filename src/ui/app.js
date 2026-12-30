@@ -5,6 +5,7 @@ import { shortcutsPanel, stopRecording } from './keys.js';
 import { aboutPanel } from './about.js';
 import { deskPanel, loadDesk } from './desk.js';
 import { announce, newsPanel } from './news.js';
+import { askParticipation } from './participation.js';
 import { hooks, jump, panels, renderAll, renderPanel } from './nav.js';
 import * as compose from './panels.js';
 import { isWide, preview, refresh, renderUnder, skin, wide } from './stage.js';
@@ -22,8 +23,8 @@ onChange((panel) => {
   renderUnder();
 });
 
-const { displays, state, step, version, hwctrl } = await riz.startInfo();
-setInfo({ displays: displays.sort((a, b) => b.primary - a.primary), state, version, hwctrl });
+const { displays, state, step, version, hwctrl, participation } = await riz.startInfo();
+setInfo({ displays: displays.sort((a, b) => b.primary - a.primary), state, version, hwctrl, participation });
 preview.setDisplay(displays[0]);
 await restore();
 skin();
@@ -35,6 +36,7 @@ renderUnder();
 refresh();
 // Les glyphes arrivent après le premier rendu : une seconde passe suffit.
 document.fonts.load(`16px '${FONTS[config.font].mono}'`).then(() => preview.repaint());
-if (step) jump(step); else announce();
 document.body.dataset.ready = '1';
+await askParticipation(); // seule à l'écran : le reste attend la réponse
+if (step) jump(step); else announce();
 lookForUpdate();

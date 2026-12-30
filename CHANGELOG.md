@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Hodag peut te compter parmi ses utilisateurs, si tu le veux bien : la question est posée au premier lancement, et le choix se change dans « À propos ».
+
 ## Version 1.10.0 (2026-12-29)
 
 - Trop de styles enregistrés ? « Supprimer les anciens », dans « Mon bureau », fait le ménage en une fois : tu gardes les 10 derniers ou aucun, et ceux que tu as nommés restent.

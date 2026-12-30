@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson, wait } from '../engine/files.js';
 import { hodagPaths, resolveEnv } from '../engine/paths.js';
+import { hodagTelemetry } from '../engine/telemetry.js';
 import { needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { openWindow } from '../window.js';
 import { alive, covered, embed, front, ghost, handleOf, mouseApi, opaque, setAlpha } from './desktop.js';
@@ -19,7 +20,8 @@ import { exposed, paceFor } from './view.js';
 import { Zone } from './zone.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const paths = hodagPaths(resolveEnv().root);
+const env = resolveEnv();
+const paths = hodagPaths(env.root);
 /** Le journal repart de zéro au-delà de 100 Ko. */
 const note = async (text) => {
   const { size } = await fs.stat(paths.log).catch(() => ({ size: 0 }));
@@ -201,6 +203,8 @@ async function main() {
   follow();
   drag.start();
   setInterval(watch, 1000);
+  // Un bureau en place sert tous les jours, même si l'application n'est plus ouverte. N'envoie rien sans accord.
+  hodagTelemetry({ root: env.root, version: app.getVersion(), live: app.isPackaged && !env.dry }).start();
   powerMonitor.on('lock-screen', () => { locked = true; watch(); });
   powerMonitor.on('unlock-screen', () => { locked = false; watch(); });
   let timer;
