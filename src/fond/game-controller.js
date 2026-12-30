@@ -71,7 +71,8 @@ export class GameController {
     const { system, windows } = this.getConfig();
     if (ahead.full && ahead.path && ahead.path !== this.unknown && !this.known.has(ahead.path.toLowerCase())) {
       this.unknown = ahead.path; // un jeu tout juste installé : Windows vient peut-être de l'apprendre
-      this.refreshKnown();
+      // Inutile pour un jeu déjà reconnu par son dossier. Une règle, elle, peut être retirée et le plein écran exclusif cesser.
+      if (ahead.exclusive || !isGame(ahead, this.known)) this.refreshKnown();
     }
     if (this.games.tick(system.games && isGame(ahead, this.known, windows.rules))) this.setGame(this.games.on);
   }

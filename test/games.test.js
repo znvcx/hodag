@@ -38,6 +38,24 @@ test('GameMode.reset remet on et count à zéro', () => {
   assert.equal(g.tick(true), true);
 });
 
+test('le registre n’est pas relu pour un jeu reconnu sans lui', () => {
+  let reads = 0;
+  const ctrl = new GameController({
+    paths: {},
+    getConfig: () => ({ windows: { rules: [{ app: 'emu', do: 'game' }] }, system: { games: false } }),
+    loadKnown: async () => { reads++; return new Set(); },
+  });
+  const show = (exe, more) => ctrl.tick(front(exe, more));
+  show('E:\\steamapps\\common\\Hades\\Hades.exe');
+  assert.equal(reads, 0, 'reconnu par son dossier');
+  show('C:\\x\\Emu.exe');
+  assert.equal(reads, 1, 'la règle peut être retirée à chaud');
+  ['a.exe', 'b.exe', 'a.exe'].forEach((exe) => show(exe));
+  assert.equal(reads, 4, 'relu à chaque retour : Windows a pu apprendre le jeu');
+  show('plein.exe', { exclusive: true });
+  assert.equal(reads, 5, 'le plein écran exclusif peut cesser');
+});
+
 test('GameController conserve jeu.json si la remise en état échoue', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-game-'));
   const game = path.join(dir, 'jeu.json');

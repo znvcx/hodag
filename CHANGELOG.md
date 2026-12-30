@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Ton PC travaille un peu moins quand tu reviens sur certains de tes jeux.
 - Les seize dessins en pixels du terminal masqués par leurs homonymes en ASCII sont de nouveau disponibles.
 - Tes styles et ton état sont mieux protégés si un fichier est momentanément illisible ou verrouillé.
 - Un échec pendant l'application remet tes anciens fichiers en place et laisse ton bureau en pause s'il l'était.
