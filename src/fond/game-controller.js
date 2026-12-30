@@ -1,7 +1,7 @@
 // Contrôleur du mode jeu : met GlazeWM et YASB en retrait pendant un jeu plein écran,
 // et persiste ce qu'il a changé dans jeu.json pour pouvoir le défaire après un arrêt brutal.
 import * as fs from 'node:fs/promises';
-import { readJson } from '../engine/files.js';
+import { readJson, write } from '../engine/files.js';
 import { AsyncLock } from '../engine/lock.js';
 import { run } from '../engine/windows.js';
 import { GameMode, isGame, knownGames } from './games.js';
@@ -20,6 +20,8 @@ export class GameController {
   }
 
   get on() { return this.games.on; }
+
+  reset() { this.games.reset(); }
 
   refreshKnown() {
     return this.loadKnown().then((list) => { this.known = list; });
@@ -43,13 +45,24 @@ export class GameController {
       if (on && !did) {
         const { windows, bar } = this.getConfig();
         const next = { paused: windows.tiling && !(await this.isPaused()), bar: bar.enabled };
-        await fs.writeFile(this.paths.game, JSON.stringify(next));
+        await write(this.paths.game, JSON.stringify(next));
         if (next.paused) await this.glaze('command', 'wm-toggle-pause');
         if (next.bar) await this.showBar(false);
       } else if (!on && did) {
-        await fs.rm(this.paths.game, { force: true });
-        if (did.bar) await this.showBar(true).catch(() => {});
-        if (did.paused && (await this.isPaused())) await this.glaze('command', 'wm-toggle-pause');
+        const barOk = !did.bar || (await this.showBar(true).then(() => true, () => false));
+        let pauseOk = true;
+        if (did.paused) {
+          try {
+            if (await this.isPaused()) await this.glaze('command', 'wm-toggle-pause');
+          } catch {
+            pauseOk = false;
+          }
+        }
+        if (barOk && pauseOk) await fs.rm(this.paths.game, { force: true });
+        else {
+          await write(this.paths.game, JSON.stringify({ bar: did.bar && !barOk, paused: did.paused && !pauseOk }));
+          throw new Error('Remise en état incomplète.');
+        }
       }
     }).catch((e) => this.onNote(`Mode jeu : ${e.message}`));
   }

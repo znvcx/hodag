@@ -21,6 +21,9 @@ export function isGame(front, known, rules = []) {
 export class GameMode {
   constructor() { this.on = false; this.count = 0; }
 
+  /** Remet l'état à zéro pour que le jeu soit détecté à nouveau. */
+  reset() { this.on = false; this.count = 0; }
+
   /** Rend vrai si l'état vient de changer. */
   tick(playing) {
     this.count = playing === this.on ? 0 : this.count + 1;

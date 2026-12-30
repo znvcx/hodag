@@ -5,7 +5,7 @@ import * as fs from 'node:fs/promises';
 import { watch as watchDir } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readJson, wait } from '../engine/files.js';
+import { readJson, wait, write } from '../engine/files.js';
 import { hodagPaths, resolveEnv } from '../engine/paths.js';
 import { hodagTelemetry } from '../engine/telemetry.js';
 import { needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
@@ -39,7 +39,7 @@ let scene = null;
 let leaving = false;
 let locked = false;
 
-const read = async () => { const o = await readJson(paths.order, null); return o?.run ? normalize(o.config) : null; };
+const read = async () => { const o = await readJson(paths.order, null).catch(() => null); return o?.run ? normalize(o.config) : null; };
 
 async function load(config) {
   const picture = async (primary) => {
@@ -66,6 +66,8 @@ async function stage() {
   }
 }
 
+const beat = () => write(paths.companion, JSON.stringify({ pid: process.pid, beat: Date.now() })).catch(() => {});
+
 async function leave() {
   if (leaving) return;
   leaving = true;
@@ -74,7 +76,8 @@ async function leave() {
   await fade(0);
   // Un nouvel ordre a pu arriver pendant le fondu (« Relancer » juste après « Pause »).
   const next = await read();
-  if (next) { leaving = false; await load(next); await stage(); await fade(1); follow(); return; }
+  if (next) { leaving = false; games.reset(); await load(next); await stage(); await fade(1); follow(); return; }
+  await fs.rm(paths.companion, { force: true }).catch(() => {});
   app.exit(0);
 }
 
@@ -195,7 +198,7 @@ async function main() {
   await app.whenReady();
   const config = await read();
   if (!config || !needsCompanion(config)) return app.exit(0);
-  await fs.writeFile(paths.companion, JSON.stringify({ pid: process.pid })); // « Réparer » vérifie qu'il est vivant
+  await beat(); // « Réparer » vérifie qu'il est vivant (PID et battement daté)
   await load(config);
   await games.setGame(false); // un arrêt brutal en plein jeu a pu laisser la barre cachée
   games.refreshKnown();
@@ -203,6 +206,7 @@ async function main() {
   follow();
   drag.start();
   setInterval(watch, 1000);
+  setInterval(beat, 30_000).unref();
   // Un bureau en place sert tous les jours, même si l'application n'est plus ouverte. N'envoie rien sans accord.
   hodagTelemetry({ root: env.root, version: app.getVersion(), live: app.isPackaged && !env.dry }).start();
   powerMonitor.on('lock-screen', () => { locked = true; watch(); });
