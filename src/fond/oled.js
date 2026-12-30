@@ -22,7 +22,8 @@ export class Oled {
     if (!enabled) { this.release(); return; }
     if (quiet) { this.lift(); return; }
     if (powerMonitor.getSystemIdleTime() >= IDLE) this.cover(); else this.lift();
-    if (autohide || ++this.since < STEP) return;
+    // Le voile ne suit pas la barre : tant qu'il est là, elle reste dessous.
+    if (autohide || this.veils.length || ++this.since < STEP) return;
     this.since = 0;
     this.step++;
     this.shift((home, bottom) => offset(this.step, bottom));

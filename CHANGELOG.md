@@ -4,6 +4,7 @@
 
 ## À venir
 
+- La protection de ton écran OLED cache mieux ta barre quand tu t'absentes.
 - L’invite de ton terminal est mieux protégée quand tu ouvres un dossier venu d’ailleurs.
 - La présentation de l'application décrit plus précisément ce qu'elle fait sur ton PC.
 - L'aperçu de ton bureau se remet mieux en route après un souci d'affichage.
