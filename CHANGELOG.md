@@ -4,6 +4,7 @@
 
 ## À venir
 
+- La réparation détecte mieux quand l'arrière-plan animé s'est arrêté.
 - Le mode jeu ne reste plus bloqué après un relancement en plein jeu, et ta barre est mieux protégée en cas d'arrêt brutal.
 - Le comptage d'utilisation ne reste plus bloqué si l'horloge de ton PC a été avancée.
 - L'aperçu sollicite moins ton PC quand aucune barre n'est affichée.

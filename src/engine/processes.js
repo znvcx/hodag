@@ -95,8 +95,9 @@ export async function hushWm(ctx, on) {
   return true;
 }
 
-export async function isCompanionAlive(paths) {
-  const { pid } = await readJson(paths.companion, {});
+export async function isCompanionAlive(paths, { now = Date.now(), maxAge = 120_000 } = {}) {
+  const { pid, beat } = await readJson(paths.companion, {}).catch(() => ({}));
   if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (typeof beat === 'number' && Math.abs(now - beat) > maxAge) return false;
   try { return process.kill(pid, 0); } catch (e) { return e.code === 'EPERM'; } // signal 0 : ne fait que vérifier
 }
