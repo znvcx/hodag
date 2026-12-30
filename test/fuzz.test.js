@@ -50,3 +50,8 @@ test('un rice abîmé redevient un rice sain', () => {
   }
   assert.equal({}.polluted, undefined);
 });
+
+test('l’invite retire les caractères de contrôle lus dans .git/HEAD', () => {
+  const script = gen.shellScript(DEFAULTS);
+  assert.ok(script.includes("$git = $git -replace '\\p{Cc}', ''"));
+});

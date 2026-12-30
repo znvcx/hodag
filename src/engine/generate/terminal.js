@@ -63,6 +63,8 @@ function global:prompt {
     if ([IO.File]::Exists($head)) {
       $ref = [IO.File]::ReadAllText($head).Trim()
       $git = if ($ref.StartsWith('ref: refs/heads/')) { $ref.Substring(16) } else { $ref.Substring(0, 7) }
+      # Ce fichier peut venir d'un dossier inconnu : aucune séquence de contrôle ne doit atteindre le terminal.
+      $git = $git -replace '\\p{Cc}', ''
       break
     }
     $d = [IO.Path]::GetDirectoryName($d)
