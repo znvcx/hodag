@@ -136,13 +136,13 @@ Les touches citées dans cette page sont celles d'origine.
 | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | la fiche du PC dans le terminal |
 | [btop](https://github.com/aristocratos/btop4win) | le moniteur système (facultatif) |
 
-Les versions sont figées et leur empreinte SHA-256 est vérifiée. Tout va dans `%LOCALAPPDATA%\Hodag`, sans droits administrateur. Les réglages sont écrits aux emplacements habituels (`~/.glzr/glazewm`, `~/.config/yasb`) après sauvegarde de ce qui s'y trouvait.
+Les versions sont figées et leur empreinte SHA-256 est vérifiée. Ces outils vont dans `%LOCALAPPDATA%\Hodag`, sans droits administrateur. La police choisie est installée pour ton compte seulement, et le profil du terminal est ajouté à Windows Terminal. Les réglages sont écrits aux emplacements habituels (`~/.glzr/glazewm`, `~/.config/yasb`) après sauvegarde de ce qui s'y trouvait.
 
 ## Le compagnon : fond animé, mode jeu, écran OLED, fenêtres sur deux lignes ou à la souris
 
 `Hodag.exe --fond` reste en arrière-plan. Il dessine le fond en continu, entre l'image fixe et les icônes du bureau. Il lit `%LOCALAPPDATA%\Hodag\fond.json`, suit les bureaux de GlazeWM pour faire glisser le décor, dessine moitié moins d'images quand tes fenêtres n'en laissent voir que des bandes, baisse sa finesse si la carte graphique peine, et se met en pause quand des fenêtres couvrent tout l'écran (sur tous les écrans si c'est un jeu ou une vidéo en plein écran), quand la session est verrouillée ou sur batterie. En cas de panne il s'efface et l'image fixe reste ; la raison est notée dans `fond.log`.
 
-**Mode jeu.** Quand un jeu passe en plein écran, GlazeWM se met en pause, les barres se cachent et le fond s'arrête ; tout revient quand tu en sors. Un jeu est reconnu s'il est connu de Windows, s'il est rangé par une boutique (Steam, Epic, EA…) ou si une règle le dit. Seul le nom du programme est lu.
+**Mode jeu.** Quand un jeu passe en plein écran, GlazeWM se met en pause, les barres se cachent et le fond s'arrête ; tout revient quand tu en sors. Un jeu est reconnu s'il est connu de Windows, s'il est rangé par une boutique (Steam, Epic, EA…), s'il prend l'écran en exclusivité ou si une règle le dit. Seul le nom du programme est lu.
 
 **Fenêtres sur deux lignes.** En option (« Composer », étape Fenêtres). GlazeWM ne sait qu'aligner : le compagnon écoute ses événements et déplace les fenêtres pour en mettre deux par colonne (`src/shared/arrange.js`, partagé avec l'aperçu). Il n'intervient que si une fenêtre arrive ou part, ce que tu déplaces à la main reste en place.
 

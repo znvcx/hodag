@@ -4,6 +4,7 @@
 
 ## À venir
 
+- La présentation de l'application décrit plus précisément ce qu'elle fait sur ton PC.
 - L'aperçu de ton bureau se remet mieux en route après un souci d'affichage.
 - Quand une installation ou un réglage Windows échoue ou tarde trop, le message t'explique plus clairement quoi faire.
 
