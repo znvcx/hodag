@@ -3,6 +3,7 @@
     "version": "1.11.0",
     "date": "2026-12-30",
     "changes": [
+      "Ton fond d’écran, tes polices, ta sauvegarde et ton choix de participation sont mieux protégés si une opération s’interrompt, et les fichiers .riz invalides sont mieux refusés à l’import.",
       "Tes réglages s’enregistrent plus fiablement quand plusieurs opérations arrivent en même temps.",
       "Hodag peut te compter parmi ses utilisateurs, si tu le veux bien : la question est posée au premier lancement, et le choix se change dans « À propos »."
     ]
