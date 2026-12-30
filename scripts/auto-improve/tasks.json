@@ -24,6 +24,14 @@
     "focus": "Vérifie la validation des arguments transmis à PowerShell (`src/engine/system.ps1`, `src/engine/windows.js`), la sûreté des appels FFI `koffi` (`src/fond/desktop.js`), la vérification d'intégrité des téléchargements/mises à jour (`src/engine/tools.js`, `src/engine/update.js`) et les dépendances."
   },
   {
+    "id": "consentement-vie-privee",
+    "area": "sécurité",
+    "title": "Consentement et vie privée",
+    "scope": "fix",
+    "sensitive": true,
+    "focus": "Vérifie la règle « rien ne part sans accord, un retrait efface » (`src/engine/telemetry.js`, appelée aussi par `src/fond/main.js`) : champs effectivement envoyés, retrait en attente (`forget`/`forgetUntil`), deux processus concurrents, et conformité du texte affiché par `src/ui/participation.js` avec ce qui part réellement."
+  },
+  {
     "id": "bugs-logique",
     "area": "bugs",
     "title": "Erreurs de logique et cas limites",
@@ -78,6 +86,13 @@
     "title": "Persistance et intégrité des données",
     "scope": "fix",
     "focus": "Vérifie les lectures/écritures de fichiers de configuration et d'état (écritures atomiques, fichiers temporaires uniques et nettoyés), la validation des schémas/imports .riz et la cohérence en cas de plantage ou d'interruption."
+  },
+  {
+    "id": "compatibilite-versions",
+    "area": "données",
+    "title": "Compatibilité après mise à jour",
+    "scope": "fix",
+    "focus": "Vérifie que la nouvelle version relit correctement les données créées par d'anciennes versions (`state.json`, `styles.json`, fichiers `.riz` importés), puis leur normalisation et les parcours `repair`/`resume` (« Mettre mon bureau à jour », `src/engine/engine.js`, `src/main.js`). Ajoute ou entretiens des jeux d'essai d'anciennes versions dans `test/`."
   },
   {
     "id": "observabilite",
