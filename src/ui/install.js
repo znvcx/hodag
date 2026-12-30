@@ -158,7 +158,9 @@ export const undoAll = attempt(async () => {
     renderAll();
   }
   hooks.enter(at('bureau') ? 'bureau' : 'installer');
-  if (res.warnings.length) await ask('À vérifier', res.warnings, 'Compris', 'Fermer');
+  // Sauvegarde toujours là : le moteur s'est arrêté en route, ce n'est pas un simple conseil.
+  if (res.warnings.length && res.state.hasBackup) await ask('Le retour en arrière n’est pas terminé', ['Une partie de ton bureau d’avant n’a pas pu être remise. Ta sauvegarde est gardée : relance « Tout annuler » pour réessayer. Ce qui a bloqué :', ...res.warnings], 'Compris', 'Fermer');
+  else if (res.warnings.length) await ask('À vérifier', res.warnings, 'Compris', 'Fermer');
   else toast('Ton bureau d’avant est de retour.');
 });
 
