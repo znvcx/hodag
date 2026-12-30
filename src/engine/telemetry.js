@@ -62,7 +62,9 @@ export function createTelemetry({ app, version, file, url }) {
       if (cur?.forget === s.forget) save({ enabled: cur.enabled, ...(cur.instance && { instance: cur.instance }) });
       s = load();
     }
-    if (!s?.enabled || Date.now() - (Date.parse(s.lastSentAt) || 0) < 7 * DAY) return;
+    const last = Date.parse(s?.lastSentAt) || 0;
+    const elapsed = Date.now() - last;
+    if (!s?.enabled || (elapsed >= 0 && elapsed < 7 * DAY)) return;
     await post({ instance: s.instance, app, version });
     const cur = load();
     if (cur?.instance === s.instance) save({ ...cur, lastSentAt: new Date().toISOString() });

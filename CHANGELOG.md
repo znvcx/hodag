@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Le comptage d'utilisation ne reste plus bloqué si l'horloge de ton PC a été avancée.
 - L'aperçu sollicite moins ton PC quand aucune barre n'est affichée.
 - Quand le retour à ton bureau d’avant n’aboutit pas complètement, tu le vois clairement et tu sais quoi faire.
 - La protection de ton écran OLED cache mieux ta barre quand tu t'absentes.

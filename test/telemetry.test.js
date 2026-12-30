@@ -110,6 +110,16 @@ test('adresse vide : ni question, ni envoi', async () => {
   assert.equal(received.length, 0);
 });
 
+test('une date d’envoi dans le futur est ignorée et ne bloque pas le comptage', async () => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const future = new Date(Date.now() + 30 * 86400_000).toISOString();
+  fs.writeFileSync(file, JSON.stringify({ enabled: true, instance: '00000000-0000-4000-8000-000000000001', lastSentAt: future }));
+  const t = create();
+  await t.sync();
+  assert.equal(received.length, 1);
+  assert.equal(received[0].instance, '00000000-0000-4000-8000-000000000001');
+});
+
 test('l’écriture du choix est atomique et ne laisse aucun temporaire', () => {
   const t = create();
   t.set(false);
