@@ -70,4 +70,17 @@ export async function retry(body, times = 12) {
   }
 }
 
-export const readJson = async (file, fallback) => { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return fallback; } };
+export async function readJson(file, fallback) {
+  let raw;
+  try {
+    raw = await retry(() => fs.readFile(file, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return fallback;
+    throw e;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new Error(`Le fichier ${path.basename(file)} est illisible (${e.message}).`, { cause: e });
+  }
+}

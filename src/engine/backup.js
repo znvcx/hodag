@@ -7,16 +7,25 @@ import { readJson, write } from './files.js';
 export const readState = (paths) => readJson(paths.state, {});
 
 export async function saveState(paths, patch) {
-  const next = { ...(await readState(paths)), ...patch };
+  let current;
+  try {
+    current = await readState(paths);
+  } catch (e) {
+    if (e.cause instanceof SyntaxError) {
+      await fs.copyFile(paths.state, `${paths.state}.abime`).catch(() => {});
+      current = {};
+    } else throw e;
+  }
+  const next = { ...current, ...patch };
   await write(paths.state, JSON.stringify(next, null, 2));
   return next;
 }
 
 /** Le bureau d'origine. Gardé en double : si state.json s'abîme, on ne prendra pas le rice en place pour l'original. */
 export async function readOriginal(paths) {
-  const state = await readState(paths);
-  if (state.restored) return null;
-  return state.backup || readJson(paths.at('sauvegarde', 'origine.json'), null);
+  const state = await readState(paths).catch(() => null);
+  if (state?.restored) return null;
+  return state?.backup || readJson(paths.at('sauvegarde', 'origine.json'), null);
 }
 
 export async function keepOriginal(paths, backup) {
