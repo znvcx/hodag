@@ -24,10 +24,22 @@ export function addEntry(releases, text, date = today()) {
   return [{ ...pending, date, changes }, ...releases.slice(1)];
 }
 
+function compareVersions(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  }
+  return 0;
+}
+
 /** Donne un numéro aux nouveautés en attente. */
 export function release(releases, version, date = today()) {
   if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error('Version attendue au format X.Y.Z.');
-  if (releases.some((r) => r.version === version)) return releases;
+  const latest = releases.find((r) => r.version)?.version ?? null;
+  if (latest === version) return releases;
+  if (releases.some((r) => r.version === version)) throw new Error(`La version ${version} est déjà publiée et n'est pas la dernière (${latest}).`);
+  if (latest && compareVersions(version, latest) <= 0) throw new Error(`La version ${version} doit être supérieure à la dernière publiée (${latest}).`);
   if (releases[0]?.version !== null) throw new Error('Aucune nouveauté en attente : rien à publier.');
   return [{ ...releases[0], version, date }, ...releases.slice(1)];
 }
@@ -47,10 +59,32 @@ function save(releases) {
   fs.writeFileSync(PAGE, page(releases));
 }
 
+function verifyExecutable(file, targetVersion, pkgMtimeMs) {
+  const stat = fs.statSync(file);
+  if (stat.mtimeMs < pkgMtimeMs) {
+    throw new Error(`${path.basename(file)} est plus ancien que package.json : relance npm run build.`);
+  }
+  if (process.platform === 'win32') {
+    const escaped = file.replaceAll("'", "''");
+    const out = execSync(`powershell -NoProfile -Command "(Get-Item -LiteralPath '${escaped}').VersionInfo.ProductVersion"`, { encoding: 'utf8' }).trim();
+    if (out && out !== targetVersion && !out.startsWith(`${targetVersion}.`)) {
+      throw new Error(`${path.basename(file)} est en version ${out}, attendu ${targetVersion}.`);
+    }
+  }
+}
+
 function main([first, second]) {
   const releases = JSON.parse(fs.readFileSync(SOURCE, 'utf8'));
   if (first === '--notes') {
-    const sums = ['Hodag-installation.exe', 'Hodag-portable.exe'].map((f) => `${createHash('sha256').update(fs.readFileSync(at(`dist/${f}`))).digest('hex')}  ${f}`);
+    const pkgPath = at('package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    if (pkg.version !== second) throw new Error(`package.json est en version ${pkg.version}, attendu ${second}.`);
+    const pkgMtimeMs = fs.statSync(pkgPath).mtimeMs;
+    const sums = ['Hodag-installation.exe', 'Hodag-portable.exe'].map((f) => {
+      const full = at(`dist/${f}`);
+      verifyExecutable(full, second, pkgMtimeMs);
+      return `${createHash('sha256').update(fs.readFileSync(full)).digest('hex')}  ${f}`;
+    });
     process.stdout.write(notes(releases, second, sums.join('\n')));
   } else if (first === '--release') {
     const next = release(releases, second);

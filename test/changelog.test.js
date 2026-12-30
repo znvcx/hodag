@@ -24,5 +24,14 @@ test('ajoute un résumé, puis publie', () => {
   assert.equal(out[0].version, '1.1.0');
   assert.equal(release(out, '1.1.0'), out);
   assert.match(notes(out, '1.1.0', 'abc'), /- c\n- b\n[^]*abc/);
-  for (const bad of [() => addEntry(base, ' '), () => addEntry(base, '--relase'), () => release(base, '1.1.0'), () => release(two, '1.1'), () => notes(base, '9.9.9', '')]) assert.throws(bad);
+  for (const bad of [
+    () => addEntry(base, ' '),
+    () => addEntry(base, '--relase'),
+    () => release(base, '1.1.0'),
+    () => release(two, '1.1'),
+    () => release(out, '1.0.0'),
+    () => release(addEntry(out, 'nouveauté', '2026-01-05'), '1.0.5'),
+    () => release(addEntry(out, 'nouveauté', '2026-01-05'), '1.0.0'),
+    () => notes(base, '9.9.9', ''),
+  ]) assert.throws(bad);
 });
