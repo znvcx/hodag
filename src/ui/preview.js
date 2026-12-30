@@ -142,6 +142,8 @@ export class Preview {
     this.icons.style.top = `${area.y + 24}px`;
     const nodes = [!system.hideIcons && this.icons, ...this.windows(inner, area)];
     if (config.bar.enabled) nodes.push(this.drawBar({ x: edge, w: w - 2 * edge, y: top ? edge : hh - edge - config.bar.height - under }));
+    // Plus de barre : son visualiseur, sorti de la page, n'a plus à être animé.
+    else if (this.barKey) { this.barKey = this.bars = null; this.rest(this.away); }
     if (under) nodes.push(this.taskbar);
     sync(this.layer, nodes.filter(Boolean));
     this.motion.slide((Math.min(3, this.wm.current) / 3) * 2 - 1);

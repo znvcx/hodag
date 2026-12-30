@@ -4,6 +4,7 @@
 
 ## À venir
 
+- L'aperçu sollicite moins ton PC quand aucune barre n'est affichée.
 - Quand le retour à ton bureau d’avant n’aboutit pas complètement, tu le vois clairement et tu sais quoi faire.
 - La protection de ton écran OLED cache mieux ta barre quand tu t'absentes.
 - L’invite de ton terminal est mieux protégée quand tu ouvres un dossier venu d’ailleurs.
