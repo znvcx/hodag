@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.13.0 (2026-12-31)
 
 - L’étape « Fichiers » et l’aide-mémoire disent ce que la souris sait faire dans chaque explorateur.
 - Un nouvel explorateur au choix à l’étape « Fichiers » : superfile, avec ses panneaux côte à côte et tes disques à gauche, à tes couleurs.
