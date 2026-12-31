@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- À la dernière étape, deux nouvelles options : un pointeur de souris à tes couleurs, et ton fond d’écran sur l’écran de verrouillage. Décoche-les, et les tiens reviennent.
+
 ## Version 1.14.0 (2026-12-31)
 
 - Encore un explorateur au choix à l’étape « Fichiers » : Sigma, une vraie application en français, à la souris, avec onglets, aperçus et tes couleurs.

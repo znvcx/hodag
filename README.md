@@ -51,6 +51,10 @@ Trente fonds dessinés à la taille de ton écran et avec tes couleurs : dunes, 
 
 Le fond ménage ton PC : il s'arrête quand tes fenêtres le cachent, pendant un jeu, quand la session est verrouillée ou sur batterie.
 
+### Accorder le reste de Windows
+
+À la dernière étape, si tu le veux : un pointeur de souris à tes couleurs, et ton fond d'écran sur l'écran de verrouillage. Décoche l'option et applique : les tiens reviennent.
+
 ### Laisser tes fenêtres se ranger
 
 - Chaque nouvelle fenêtre prend sa place à côté des autres, sur une ou deux lignes.
@@ -164,6 +168,7 @@ Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` 
 - Au changement de bureau, les fenêtres apparaissent d'un coup : GlazeWM n'a pas de transition. Seuls la barre et le fond glissent.
 - Les fenêtres lancées en administrateur peuvent échapper au rangement.
 - Lively et Wallpaper Engine cachent le fond de Hodag : l'application prévient.
+- Certains jeux et certaines applications dessinent leur propre pointeur : le tien n'y apparaît pas.
 - Après « Tout annuler », un diaporama ou « Windows à la une » se réactive à la main dans les Paramètres.
 
 ## Participation

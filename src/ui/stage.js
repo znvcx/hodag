@@ -4,6 +4,7 @@ import { inkOn, readable } from '../shared/color.js';
 import { FONTS } from '../shared/model.js';
 import { $, button, h, stale } from './dom.js';
 import { renderPanel } from './nav.js';
+import { dressPointer } from './pointers.js';
 import { Preview } from './preview.js';
 import { back, canUndo, config, dress, imageOf, info, palette, set } from './state.js';
 
@@ -19,6 +20,7 @@ export function refresh() {
 const worn = {};
 export function skin() {
   const p = palette;
+  dressPointer($('#screen'), config.system.cursor ? p : null);
   const r = { square: 0, small_rounded: 8, rounded: 14 }[config.windows.corners];
   const vars = {
     bg: p.bg, surface: p.surface, raised: p.raised, fg: p.fg, dim: readable(p.dim, p.surface, 4.5), main: p.main, second: p.second, ink: inkOn(p.main, p), red: p.red, green: p.green,

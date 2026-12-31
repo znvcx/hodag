@@ -49,6 +49,7 @@ async function setup(t, { snapshot = {}, warnings = [] } = {}) {
       log.push([action, data]);
       if (action === 'monitors') return { monitors };
       if (action === 'snapshot') return { snapshot: { monitors: structuredClone(monitors), registry: [{ path: 'x', name: 'y', exists: false }], taskbar: 2, iconsHidden: false, backgroundType: 0, ...snapshot } };
+      if (action === 'extras') return { cursor: data.cursor && [{ name: 'Arrow', exists: true, kind: 'String', value: 'mien.cur' }], lock: data.lock && { file: `${data.lock}.jpg`, mode: 'spotlight' } };
       return { ok: true, warnings, fontsAdded: action === 'apply' ? [{ name: 'f', file: 'f.ttf' }] : undefined };
     },
     async run(exe, args) {
@@ -95,6 +96,38 @@ test('première application, retouche sans redémarrer, puis retour à l’origi
   assert.equal(sent.fontsAdded.length, 2);
   assert.equal(up.size, 0);
   assert.ok(!existsSync(engine.at('sauvegarde', 'origine.json')));
+});
+
+test('pointeur et écran de verrouillage : photographiés quand on les demande, rendus quand on les reprend', async (t) => {
+  const { engine, did } = await setup(t);
+  await engine.apply(rice, render);
+  assert.equal(did('extras').length, 0);
+  assert.deepEqual([did('apply')[0][1].cursor, did('apply')[0][1].lock], [undefined, undefined], 'rien sans accord');
+
+  const on = structuredClone(rice);
+  Object.assign(on.system, { cursor: true, lock: true });
+  await engine.apply(on, render);
+  const sent = did('apply').at(-1)[1];
+  assert.ok(existsSync(sent.cursor.find((c) => c.name === 'Arrow').value));
+  assert.equal(sent.lock.file, sent.wallpapers[0].file, 'le fond de l’écran principal');
+  await engine.apply(on, render);
+  assert.equal(did('extras').length, 1, 'jamais une photo des nôtres');
+  assert.equal(did('apply').at(-1)[1].lock, undefined, 'même image : rien à refaire');
+
+  const { warnings } = await engine.apply(rice, render);
+  const back = did('apply').at(-1)[1];
+  assert.equal(back.cursor[0].value, 'mien.cur');
+  assert.match(back.lock.file, /verrouillage\.jpg$/);
+  assert.match(warnings.join(), /à la une/);
+  assert.ok(!existsSync(engine.at('pointeurs')));
+  await engine.apply(rice, render);
+  assert.equal(did('apply').at(-1)[1].cursor, undefined, 'rendus une seule fois');
+
+  await engine.apply(on, render);
+  assert.equal(did('extras').length, 2);
+  await engine.undo();
+  assert.equal(did('restore')[0][1].cursor[0].value, 'mien.cur');
+  assert.equal(did('restore')[0][1].lock.mode, 'spotlight');
 });
 
 test('un état abîmé ne fait pas oublier le bureau d’origine', async (t) => {

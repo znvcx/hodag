@@ -110,6 +110,32 @@ export class Engine {
   original() { return readOriginal(this.paths); }
   keep(backup) { return keepOriginal(this.paths, backup); }
 
+  /** Le pointeur et l'écran de verrouillage ne sont photographiés que le jour où on nous les confie : ils sont encore ceux de l'utilisateur. */
+  async captureExtras(config, warnings) {
+    const backup = await this.original();
+    if (!backup?.system) return {};
+    const ask = {
+      cursor: (config.system.cursor && !backup.system.cursor) || undefined,
+      lock: config.system.lock && !backup.system.lock ? this.at('sauvegarde', 'verrouillage') : undefined,
+    };
+    if (!ask.cursor && !ask.lock) return backup.system;
+    const { cursor, lock, warnings: said } = await this.windows.powershell('extras', ask);
+    warnings.push(...[said || []].flat());
+    const system = { ...backup.system, ...(cursor && { cursor }), ...(lock && { lock }) };
+    await this.keep({ ...backup, system });
+    return system;
+  }
+
+  /** Écrit les pointeurs, et rend ce que Windows doit retenir pour les prendre. */
+  async writeCursors(config) {
+    const values = [{ name: '', exists: true, kind: 'String', value: 'Hodag' }, { name: 'Scheme Source', exists: true, kind: 'DWord', value: 0 }];
+    for (const [name, { file, data }] of Object.entries(gen.cursorFiles(config))) {
+      await write(this.at('pointeurs', file), data);
+      values.push({ name, exists: true, kind: 'String', value: this.at('pointeurs', file) });
+    }
+    return values;
+  }
+
   // --------------------------------------------------------------- écriture
 
   async writeFiles(config, monitors) {
@@ -335,8 +361,13 @@ export class Engine {
       if (this.system) {
         await step('windows', 'Police, couleurs et barre des tâches de Windows', async () => {
           const st = await this.state();
-          const base = st.backup.system;
+          const base = await this.captureExtras(config, warnings);
           const plan = this.systemPlan(config, wallpapers);
+          // Sans photo de l'ancien, on n'y touche pas : on ne saurait pas le remettre.
+          if (base.cursor) plan.cursor = config.system.cursor ? await this.writeCursors(config) : base.cursor;
+          const lockFile = wallpapers.find((w) => monitors.find((m) => m.id === w.id)?.primary)?.file || wallpapers[0]?.file;
+          if (base.lock && !config.system.lock) plan.lock = base.lock;
+          else if (base.lock && lockFile && st.lockFile !== lockFile) plan.lock = { file: lockFile };
           // Une option décochée depuis la dernière fois revient à l'état d'origine.
           if (!plan.registry && st.config?.system.accent) plan.registry = base.registry;
           if (plan.taskbar === undefined && st.config?.system.hideTaskbar) plan.taskbar = base.taskbar;
@@ -349,6 +380,17 @@ export class Engine {
           const res = await this.windows.powershell('apply', plan);
           const stepWarnings = [res.warnings || []].flat();
           warnings.push(...stepWarnings);
+          const failed = (label) => stepWarnings.some((w) => String(w).startsWith(label));
+          if (plan.lock && !failed('Écran de verrouillage')) await this.saveState({ lockFile: config.system.lock ? lockFile : null });
+          // Rendus à l'utilisateur : s'il nous les confie à nouveau plus tard, on photographiera ceux qu'il aura alors.
+          const given = { cursor: base.cursor && !config.system.cursor && !failed('Pointeur'), lock: base.lock && !config.system.lock && !failed('Écran de verrouillage') };
+          if (given.cursor || given.lock) {
+            const backup = await this.original();
+            const system = Object.fromEntries(Object.entries(backup.system).filter(([k]) => !given[k]));
+            await this.keep({ ...backup, system });
+            if (given.cursor) await fs.rm(this.at('pointeurs'), { recursive: true, force: true }).catch(() => {});
+            if (given.lock) this.lockNote(base, warnings);
+          }
           const added = [res.fontsAdded || []].flat();
           const knownKeys = new Set([...(st.fontsAdded || []), ...added].map(fontKey));
           const recovered = pendingFonts.filter((f) => existsSync(f.file) && !knownKeys.has(fontKey(f)));
@@ -462,6 +504,7 @@ export class Engine {
         const res = await this.windows.powershell('restore', { ...backup.system, fontsAdded, shortcut: gen.STARTUP_LINK, shortcutFond: gen.STARTUP_FOND_LINK, actionsDir: gen.ACTIONS_DIR });
         warnings.push(...[res.warnings || []].flat());
         if (warnings.length) return { warnings }; // la sauvegarde reste : on peut réessayer
+        this.lockNote(backup.system, warnings);
         if (backup.system.backgroundType === 2) warnings.push('Ton fond était un diaporama : relance-le dans Paramètres, Personnalisation.');
         if (backup.system.backgroundType === 3) warnings.push('Ton fond était « Windows à la une » : réactive-le dans Paramètres, Personnalisation.');
       }
@@ -469,11 +512,17 @@ export class Engine {
       await write(this.at('state.json'), JSON.stringify({ config, applied: false, restored: true }, null, 2));
       await fs.rm(this.at('sauvegarde', 'origine.json'), { force: true });
       // Les fonds d'origine recopiés servent encore à Windows : ils restent dans « sauvegarde ».
-      await fs.rm(this.at('fonds'), { recursive: true, force: true });
+      for (const dir of ['fonds', 'pointeurs']) await fs.rm(this.at(dir), { recursive: true, force: true });
       for (const f of [gen.SETUP, gen.HELP, gen.NEXT]) await fs.rm(this.at(f), { force: true });
       if (removeTools) await fs.rm(this.at('apps'), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
       return { warnings };
     });
+  }
+
+  /** Windows ne laisse pas relancer ces deux modes à la place de l'utilisateur. */
+  lockNote({ lock }, warnings) {
+    const mode = { slideshow: 'un diaporama', spotlight: '« Windows à la une »' }[lock?.mode];
+    if (mode) warnings.push(`Ton écran de verrouillage montrait ${mode} : réactive-le dans Paramètres, Personnalisation, Écran de verrouillage.`);
   }
 
   exclusive(body, { wait = false } = {}) {

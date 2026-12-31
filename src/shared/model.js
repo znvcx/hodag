@@ -172,7 +172,7 @@ export const DEFAULTS = {
     side: { position: 'top', left: ['workspaces'], center: ['clock'], right: ['volume'] }, // les autres écrans, si `others` vaut « own »
   },
   terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', mosaic: null, padding: 18, cursor: 'bar', retro: false, frameless: true },
-  system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false },
+  system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false, cursor: false, lock: false },
   explorer: 'windows',
   mod: 'alt',
   keys: {}, // seulement ce qui s'écarte des touches d'origine

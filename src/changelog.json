@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-31",
+    "changes": [
+      "À la dernière étape, deux nouvelles options : un pointeur de souris à tes couleurs, et ton fond d’écran sur l’écran de verrouillage. Décoche-les, et les tiens reviennent."
+    ]
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-31",
     "changes": [

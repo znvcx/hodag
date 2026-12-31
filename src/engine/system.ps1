@@ -2,7 +2,8 @@
 # Ce fichier garde son BOM : sans lui, PowerShell 5.1 lirait mal les accents.
 #   snapshot  lit l'état actuel        apply  applique des réglages
 #   restore   remet un état lu avant   monitors  liste les écrans
-param([Parameter(Mandatory)][ValidateSet('monitors', 'snapshot', 'apply', 'restore')][string]$Action)
+#   extras    lit le pointeur et l'écran de verrouillage, au moment où on les demande
+param([Parameter(Mandatory)][ValidateSet('monitors', 'snapshot', 'apply', 'restore', 'extras')][string]$Action)
 $ErrorActionPreference = 'Stop'
 
 Add-Type -TypeDefinition @'
@@ -73,6 +74,9 @@ namespace Riz {
       IntPtr r;
       foreach (var s in new[] { "ImmersiveColorSet", "WindowsThemeElement" }) SendMessageTimeout(new IntPtr(0xffff), 0x1A, IntPtr.Zero, s, 2, 1000, out r);
     }
+    // 0x57 : relire les pointeurs du registre. 0x2029 : leur taille, que Windows oublie sinon.
+    [DllImport("user32", EntryPoint = "SystemParametersInfoW")] static extern bool Spi(uint a, uint b, IntPtr c, uint d);
+    public static void Cursors(int size) { Spi(0x57, 0, IntPtr.Zero, 2); if (size > 32) Spi(0x2029, 0, new IntPtr(size), 1); }
     public static void Font(string f, bool add) {
       IntPtr r;
       if (add) AddFontResourceEx(f, 0, IntPtr.Zero); else RemoveFontResourceEx(f, 0, IntPtr.Zero);
@@ -114,6 +118,55 @@ function Snapshot {
 function Set-Taskbar([int]$state) { if ([Riz.Win]::Taskbar() -ne $state) { [Riz.Win]::Taskbar($state) } }
 function Set-Icons([bool]$hidden) { if ([Riz.Win]::IconsHidden() -ne $hidden) { [Riz.Win]::ToggleIcons() } }
 
+# La valeur sans nom est celle du modèle choisi : PowerShell ne sait pas l'écrire, .NET si.
+$CursorRoles = 'Arrow', 'Help', 'AppStarting', 'Wait', 'Crosshair', 'IBeam', 'NWPen', 'No', 'SizeNS', 'SizeWE', 'SizeNWSE', 'SizeNESW', 'SizeAll', 'UpArrow', 'Hand', '', 'Scheme Source'
+function Get-Cursors {
+  $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Control Panel\Cursors')
+  try {
+    foreach ($n in $CursorRoles) {
+      if ($k -and $k.GetValueNames() -contains $n) { @{ name = $n; exists = $true; kind = [string]$k.GetValueKind($n); value = $k.GetValue($n, $null, 'DoNotExpandEnvironmentNames') } }
+      else { @{ name = $n; exists = $false } }
+    }
+  } finally { if ($k) { $k.Close() } }
+}
+function Set-Cursors($values) {
+  $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Control Panel\Cursors')
+  try {
+    foreach ($v in $values) { if ($v.exists) { $k.SetValue($v.name, $v.value, $v.kind) } else { $k.DeleteValue($v.name, $false) } }
+    $size = [int]$k.GetValue('CursorBaseSize', 32)
+  } finally { $k.Close() }
+  [Riz.Win]::Cursors($size)
+}
+function Open-Lock {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $null = [Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime]
+  $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+}
+# `$base` : le chemin sans extension, choisie d'après le contenu.
+function Save-Lock($base) {
+  Open-Lock
+  $in = [IO.WindowsRuntimeStreamExtensions]::AsStreamForRead([Windows.System.UserProfile.LockScreen]::GetImageStream())
+  $m = New-Object IO.MemoryStream
+  try { $in.CopyTo($m) } finally { $in.Close() }
+  $bytes = $m.ToArray()
+  if ($bytes.Length -lt 4) { throw 'image actuelle illisible' }
+  $file = $base + $(if ($bytes[0] -eq 0x89) { '.png' } elseif ($bytes[0] -eq 0x42) { '.bmp' } else { '.jpg' })
+  [IO.File]::WriteAllBytes($file, $bytes)
+  $mode = if ((Get-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'RotatingLockScreenEnabled').value -eq 1) { 'spotlight' }
+    elseif ((Get-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lock Screen' 'SlideshowEnabled').value -eq 1) { 'slideshow' } else { 'image' }
+  @{ file = $file; mode = $mode }
+}
+function Set-Lock($file) {
+  Open-Lock
+  $as = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }
+  $typed = ($as | Where-Object { $_.IsGenericMethod -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0].MakeGenericMethod([Windows.Storage.StorageFile])
+  $plain = @($as | Where-Object { -not $_.IsGenericMethod })[0]
+  $open = $typed.Invoke($null, @([Windows.Storage.StorageFile]::GetFileFromPathAsync([IO.Path]::GetFullPath($file))))
+  if (-not $open.Wait(10000)) { throw 'Windows ne répond pas' }
+  $done = $plain.Invoke($null, @([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($open.Result)))
+  if (-not $done.Wait(15000)) { throw 'Windows ne répond pas' }
+}
+
 function New-Link($file, $exe, $arguments, $folder) {
   $l = (New-Object -ComObject WScript.Shell).CreateShortcut($file)
   $l.TargetPath = $exe; $l.Arguments = $arguments; if ($folder) { $l.WorkingDirectory = $folder }; $l.Save()
@@ -121,7 +174,7 @@ function New-Link($file, $exe, $arguments, $folder) {
 
 $result = @{ ok = $true; warnings = @() }
 function Try-Step($label, [scriptblock]$body) {
-  try { & $body } catch { $script:result.warnings += "$label : $($_.Exception.Message)" }
+  try { & $body } catch { $script:result.warnings += "$label : $($_.Exception.GetBaseException().Message)" }
 }
 $data = (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) $(if ($data.shortcut) { $data.shortcut } else { 'Hodag.lnk' })
@@ -131,6 +184,10 @@ $ActionsDir = Join-Path ([Environment]::GetFolderPath('Programs')) $(if ($data.a
 $null = . { switch ($Action) { # rien d'autre que la réponse ne doit sortir
   'monitors' { $result.monitors = @([Riz.Win]::Monitors()) }
   'snapshot' { $result.snapshot = Snapshot }
+  'extras' {
+    if ($data.cursor) { Try-Step 'Pointeur de souris' { $script:result.cursor = @(Get-Cursors) } }
+    if ($data.lock) { Try-Step 'Écran de verrouillage' { $script:result.lock = Save-Lock $data.lock } }
+  }
   'apply' {
     if ($data.fonts) { Try-Step 'Polices' {
       $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
@@ -156,6 +213,8 @@ $null = . { switch ($Action) { # rien d'autre que la réponse ne doit sortir
       $changed = @($data.registry | Where-Object { $now = Get-Reg $_.path $_.name; $now.exists -ne $_.exists -or [string]$now.value -ne [string]$_.value })
       if ($changed.Count) { $changed | ForEach-Object { Set-Reg $_ }; [Riz.Win]::ColorsChanged() }
     } }
+    if ($data.cursor) { Try-Step 'Pointeur de souris' { Set-Cursors $data.cursor } }
+    if ($data.lock) { Try-Step 'Écran de verrouillage' { Set-Lock $data.lock.file } }
     if ($null -ne $data.taskbar) { Try-Step 'Barre des tâches' { Set-Taskbar $data.taskbar } }
     if ($null -ne $data.iconsHidden) { Try-Step 'Icônes du bureau' { Set-Icons $data.iconsHidden } }
     if ($data.links) { Try-Step 'Boutons Configurer et Raccourcis' {
@@ -201,6 +260,8 @@ $null = . { switch ($Action) { # rien d'autre que la réponse ne doit sortir
       } else { [Riz.Win]::NoWallpaper() }
     }
     Try-Step 'Couleurs de Windows' { $data.registry | ForEach-Object { Set-Reg $_ }; [Riz.Win]::ColorsChanged() }
+    if ($data.cursor) { Try-Step 'Pointeur de souris' { Set-Cursors $data.cursor } }
+    if ($data.lock -and (Test-Path -LiteralPath $data.lock.file)) { Try-Step 'Écran de verrouillage' { Set-Lock $data.lock.file } }
     Try-Step 'Barre des tâches' { Set-Taskbar $data.taskbar }
     Try-Step 'Icônes du bureau' { Set-Icons $data.iconsHidden }
     if ($data.fontsAdded) { Try-Step 'Polices' {

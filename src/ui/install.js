@@ -4,7 +4,8 @@ import { renderScreens } from '../shared/render.js';
 import { further, keysEl, toggle } from './controls.js';
 import { ask, attempt, button, h, link, row, toast } from './dom.js';
 import { at, hooks, jump, renderAll, renderPanel } from './nav.js';
-import { config, info, put, rename, setInfo } from './state.js';
+import { pointers } from './pointers.js';
+import { config, info, palette, put, rename, setInfo } from './state.js';
 
 let job = null; // installation en cours ou terminée
 let checks = null; // ce que le PC a déjà, et ce qui gênerait
@@ -33,6 +34,9 @@ export function installPanel() {
     checks && obstacles(checks),
     blocked && note('Hodag demande Windows 11. Tu peux composer un rice ici, mais pas l’appliquer.', [], true),
     toggle('system.accent', 'Accorder Windows à ma palette', 'Mode clair ou sombre, et couleur des menus.'),
+    toggle('system.cursor', 'Pointeur de souris à mes couleurs', 'Passe la souris sur l’aperçu pour l’essayer.'),
+    config.system.cursor && pointers(palette),
+    toggle('system.lock', 'Écran de verrouillage assorti', 'Il montre le fond de ton écran principal, sans l’animation.'),
     toggle('system.hideTaskbar', 'Cacher la barre des tâches', 'Elle reste là : pousse la souris tout en bas pour la voir.'),
     toggle('system.hideIcons', 'Cacher les icônes du bureau', 'Tes fichiers ne bougent pas, ils restent dans le dossier Bureau.'),
     toggle('system.autostart', 'Démarrer avec Windows'),
