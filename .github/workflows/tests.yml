@@ -45,11 +45,15 @@ jobs:
         shell: pwsh
         run: |
           $unpacked = 'dist/win-unpacked/resources/app.asar.unpacked'
+          if (-not (Test-Path "$unpacked/assets/yazi/mime-ext.yazi/main.lua")) {
+            Write-Error 'Extension de Yazi absente de app.asar.unpacked'
+            exit 1
+          }
           if (-not (Test-Path "$unpacked/src/engine/system.ps1")) {
             Write-Error 'src/engine/system.ps1 absent de app.asar.unpacked'
             exit 1
           }
-          $koffi = Get-ChildItem -Path "$unpacked/node_modules/koffi" -Recurse -Filter '*.node' -ErrorAction SilentlyContinue
+          $koffi = Get-ChildItem -Path "$unpacked/node_modules" -Recurse -Filter '*.node' -ErrorAction SilentlyContinue
           if (-not $koffi) {
             Write-Error 'Module natif .node de koffi absent de app.asar.unpacked'
             exit 1
