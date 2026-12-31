@@ -1,5 +1,5 @@
 // Le contenu des fausses fenêtres.
-import { inkOn } from '../shared/color.js';
+import { inkOn, mix } from '../shared/color.js';
 import { FOLDER, KINDS } from '../shared/explorers.js';
 import { FONTS } from '../shared/model.js';
 import { h } from './dom.js';
@@ -99,10 +99,27 @@ function superfile({ p, config: c }) {
     h('div', { style: { display: 'flex', gap: '1ch' } }, box('Processes', ['No processes running']), box('Metadata', ['Name  coucher.png', 'Size  2.10 MiB']), box('Clipboard', ['No content'])));
 }
 
-const IN_TERMINAL = { yazi, superfile };
+/** Sigma à nos couleurs : le rail d'icônes, l'onglet, le chemin et la liste détaillée. */
+function sigma({ p }) {
+  const glyph = (icon, on) => h('i', { class: 'g', style: { color: on ? p.main : p.dim, fontSize: '17px' } }, icon);
+  const cell = (flex, text, color = p.dim) => h('span', { style: { flex: `${flex} 1 0`, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', color } }, text);
+  const row = (kind, name, size, date) => h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center', padding: '8px 14px', borderBottom: `1px solid ${p.raised}` } },
+    h('i', { class: 'g', style: { color: p[kind.color], fontSize: '17px', width: '20px' } }, kind.icon), cell(5, name, p.fg), cell(2, size), cell(3, date));
+  return h('div', { style: { height: '100%', display: 'flex', fontSize: '13.5px', background: p.bg } },
+    h('div', { style: { width: '44px', flex: 'none', margin: '6px', borderRadius: '8px', background: p.surface, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', padding: '14px 0' } },
+      glyph('\uf015'), glyph('\uf07c', true), glyph('\uf02e'), glyph('\uf013'), glyph('\uf1f8')),
+    h('div', { style: { flex: 1, minWidth: 0, overflow: 'hidden', padding: '10px 8px 0 0' } },
+      h('div', { style: { display: 'inline-block', padding: '5px 34px 5px 12px', border: `1px solid ${p.main}`, borderRadius: '8px', color: p.fg, background: mix(p.bg, p.main, 0.18) } }, 'Images'),
+      h('div', { style: { display: 'flex', gap: '18px', alignItems: 'center', margin: '10px 0', padding: '0 8px', color: p.fg } }, '←', '→', '↑', h('span', { style: { flex: 1, padding: '6px 12px', border: `1px solid ${p.raised}`, borderRadius: '8px', color: p.dim } }, 'C:  ›  Users  ›  Images')),
+      h('div', { style: { display: 'flex', gap: '12px', padding: '7px 14px 7px 46px', borderBlock: `1px solid ${p.raised}`, fontWeight: 700 } }, cell(5, 'NOM'), cell(2, 'TAILLE'), cell(3, 'MODIFIÉ')),
+      row({ icon: FOLDER.icon, color: 'yellow' }, 'Captures', '24 MB', 'Hier à 10:35'), row({ icon: FOLDER.icon, color: 'yellow' }, 'Vacances', '1.2 GB', '21 mai 2026'),
+      row(KINDS.image, 'coucher.png', '2.1 MB', 'il y a 3 min'), row(KINDS.image, 'lagon.jpg', '3.4 MB', '21 mai 2026'), row(KINDS.video, 'plage.mp4', '86 MB', '20 mai 2026'), row(KINDS.archive, 'photos.zip', '140 MB', '2 avr. 2026')));
+}
+
+const OWN = { yazi, superfile, sigma };
 
 export function files({ p, config }) {
-  const own = IN_TERMINAL[config.explorer];
+  const own = OWN[config.explorer];
   if (own) return own({ p, config });
   const row = (icon, name, c) => h('div', { style: { padding: '9px 20px', display: 'flex', gap: '14px', fontSize: '15px' } }, h('i', { class: 'g', style: { color: p[c], fontSize: '19px' } }, icon), name);
   return h('div', { style: { padding: '12px 0' } }, [['\uf07b', 'Documents', 'yellow'], ['\uf07b', 'Images', 'yellow'], ['\uf07b', 'Musique', 'yellow'], ['\uf07b', 'Téléchargements', 'yellow'], ['\uf1c5', 'capture.png', 'magenta'], ['\uf15c', 'notes.txt', 'blue']].map((x) => row(...x)));

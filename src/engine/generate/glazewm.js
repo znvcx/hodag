@@ -38,9 +38,11 @@ export function glazewm(config, monitors) {
   const labels = WORKSPACE_STYLES[bar.workspaces].labels;
   const px = (n) => `${n}px`;
   const term = `shell-exec wt.exe ${c.terminal.frameless ? '--focus ' : ''}-p`;
+  // Sans guillemets, même avec des espaces : GlazeWM cherche lui-même où finit le chemin, et refuse ceux entre guillemets.
+  const { launcher, program } = EXPLORERS[c.explorer];
   const commands = {
     terminal: () => [`${term} ${PROFILE}`],
-    files: () => [EXPLORERS[c.explorer].tool ? `${term} "${PROFILE_FILES}"` : 'shell-exec explorer.exe'],
+    files: () => [launcher ? `${term} "${PROFILE_FILES}"` : program ? `shell-exec ${APP}\\${program}` : 'shell-exec explorer.exe'],
     web: () => ['shell-exec explorer.exe https://duckduckgo.com'],
     btop: () => [`${term} "${PROFILE_MONITOR}"`],
     help: () => [`shell-exec ${APP}\\${HELP}`],

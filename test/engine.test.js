@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
+import { SIGMA_SETTINGS } from '../src/engine/generate.js';
 import { readJson } from '../src/engine/files.js';
 import { isCompanionAlive } from '../src/engine/processes.js';
 import { Styles } from '../src/engine/styles.js';
@@ -24,7 +25,7 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   await fs.writeFile(out.yasb, 'config perso de quelqu’un');
 
   // Installations en parallèle ici pour gagner du temps ; l'application les fait l'une après l'autre.
-  await Promise.all(['yasb', 'fastfetch', 'btop', 'yazi', 'superfile'].map((id) => e.install(id)));
+  await Promise.all(['yasb', 'fastfetch', 'btop', 'yazi', 'superfile', 'sigma'].map((id) => e.install(id)));
   await e.install('glazewm');
   for (const id of Object.keys(TOOLS)) assert.ok(existsSync(e.exe(id)), id);
   assert.ok(existsSync(e.at('apps', 'glazewm', 'cli', 'glazewm.exe')));
@@ -41,6 +42,14 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   await e.apply({ ...fromAmbiance(AMBIANCES[0]), explorer: 'superfile' }, render);
   for (const f of ['superfile.cmd', 'superfile/superfile/config.toml', 'superfile/superfile/theme/hodag.toml']) assert.ok(existsSync(e.at(f)), f);
   assert.match(await fs.readFile(out.terminal, 'utf8'), /superfile\.cmd/);
+  await e.apply({ ...fromAmbiance(AMBIANCES[0]), explorer: 'sigma' }, render);
+  const settings = e.at(SIGMA_SETTINGS);
+  await fs.writeFile(settings, JSON.stringify({ ...await readJson(settings), theme: 'light', animations: 'long' }));
+  await e.apply({ ...fromAmbiance(AMBIANCES[1]), explorer: 'sigma' }, render);
+  const { theme, animations } = await readJson(settings);
+  assert.deepEqual([theme, animations], ['extension:hodag.couleurs:hodag', 'long'], 'nos couleurs, et les réglages de l’utilisateur');
+  await e.install('sigma');
+  assert.equal((await readJson(settings)).animations, 'long', 'une nouvelle version garde ses réglages');
   await e.apply(fromAmbiance(AMBIANCES[0]), render);
   await e.apply(fromAmbiance(AMBIANCES[2]), render);
   assert.equal((await e.state()).config.name, AMBIANCES[2].name);

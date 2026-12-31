@@ -17,13 +17,22 @@ const SUPERFILE_KEYS = [
   { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
   { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' }, { keys: ['Molette'], label: 'Parcourir la liste (les clics ne font rien)' },
 ];
+const SIGMA_KEYS = [
+  { keys: ['Double clic'], label: 'Ouvrir le fichier ou le dossier' }, { keys: ['Clic droit'], label: 'Voir tout ce qu’on peut faire' }, { keys: ['Espace'], label: 'Aperçu rapide' },
+  { keys: ['Ctrl', 'C'], label: 'Copier' }, { keys: ['Ctrl', 'X'], label: 'Couper' }, { keys: ['Ctrl', 'V'], label: 'Coller' }, { keys: ['F2'], label: 'Renommer' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
+  { keys: ['Ctrl', 'T'], label: 'Ouvrir un onglet' }, { keys: ['Ctrl', 'S'], label: 'Afficher deux dossiers côte à côte' }, { keys: ['Ctrl', 'F'], label: 'Filtrer la liste' },
+];
 
-/** `tool` : le logiciel à télécharger, s'il en faut un, et son poids en Mo. `launcher` : le fichier qui l'ouvre avec nos réglages. */
+/** `tool` : le logiciel à télécharger, s'il en faut un, et son poids en Mo. `launcher` : pour ceux du terminal, le fichier qui l'ouvre avec nos réglages. `program` : pour les autres, le programme lui-même. */
 export const EXPLORERS = {
   windows: { name: 'Explorateur Windows', hand: 'À la souris', note: 'Celui que tu connais, rien à installer', tool: null, keys: [] },
   yazi: { name: 'Yazi', hand: 'Au clavier, et un peu à la souris', note: 'En colonnes, à tes couleurs, avec l’aperçu des images', tool: 'yazi', size: 17, launcher: 'yazi.cmd', keys: YAZI_KEYS },
   superfile: { name: 'superfile', hand: 'Au clavier et à la molette, sans les clics', note: 'En panneaux, avec tes disques à gauche. En anglais, images en gros pixels', tool: 'superfile', size: 15, launcher: 'superfile.cmd', keys: SUPERFILE_KEYS },
+  sigma: { name: 'Sigma', hand: 'À la souris et au clavier', note: 'Une vraie application en français, avec onglets et aperçus', tool: 'sigma', size: 20, program: 'apps\\sigma\\Sigma File Manager.exe', keys: SIGMA_KEYS },
 };
+
+/** Où Sigma range tout ce qu'il retient, dans le dossier de Hodag. */
+export const SIGMA_DATA = 'apps/sigma/sigma-file-manager-data';
 
 export const FOLDER = { icon: '\uf07b', color: 'main' };
 /** Familles de fichiers : une icône et une couleur de la palette chacune. */

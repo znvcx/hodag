@@ -8,6 +8,7 @@ const tools = [
   ['fastfetch', 'fastfetch', 'montre la fiche du PC à l’ouverture du terminal'], ['btop', 'btop', 'surveille le processeur, la mémoire et le réseau'],
   ['yazi', 'Yazi', 'montre tes fichiers dans le terminal, si tu le choisis'],
   ['superfile', 'superfile', 'fait de même, en panneaux, si tu le préfères'],
+  ['sigma', 'Sigma', 'montre tes fichiers dans une vraie fenêtre, à la souris, si tu le choisis'],
 ];
 
 export const aboutPanel = () => h('article', { class: 'read' },

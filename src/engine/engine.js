@@ -5,15 +5,16 @@ import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { EXPLORERS } from '../shared/explorers.js';
 import { FONTS, needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { barItems } from '../shared/util.js';
 import { captureBackup, keepOriginal, readOriginal, readState, saveState } from './backup.js';
-import { copyAtomic, readJson, write } from './files.js';
+import { copyAtomic, readJson, readJsonOrReset, write } from './files.js';
 import * as gen from './generate.js';
 import { AsyncLock } from './lock.js';
 import { hodagPaths } from './paths.js';
-import { canReloadProcesses, hushWm, isCompanionAlive, reloadProcesses, runWm, setPlayerOrder, startPlayer, startProcesses, startTools, stopProcesses } from './processes.js';
+import { canReloadProcesses, closeWindow, hushWm, isCompanionAlive, reloadProcesses, runWm, setPlayerOrder, startPlayer, startProcesses, startTools, stopProcesses } from './processes.js';
 import { TOOLS, install, isInstalled, neededTools } from './tools.js';
 import * as realWindows from './windows.js';
 
@@ -124,7 +125,7 @@ export class Engine {
     await write(this.at('logo.txt'), gen.logoFile(config));
     await this.writeSummary(config);
     if (config.explorer === 'yazi') for (const f of gen.YAZI_PLUGIN) await write(this.at('yazi', 'plugins', f), await fs.readFile(path.join(this.assets, 'yazi', f), 'utf8'));
-    for (const [f, content] of Object.entries(gen.explorerFiles(config))) await write(this.at(f), content);
+    for (const [f, content] of Object.entries(gen.explorerFiles(config, await this.sigmaBefore(config)))) await write(this.at(f), content);
     const btop = this.at('apps', 'btop');
     if (config.system.monitor && existsSync(btop)) {
       await write(path.join(btop, 'themes', 'hodag.theme'), gen.btopTheme(config));
@@ -136,6 +137,22 @@ export class Engine {
       }
       await write(conf, text);
     }
+  }
+
+  /** Sigma réécrit ces fichiers à sa façon : on les relit pour n'y changer que nos couleurs. */
+  async sigmaBefore(config) {
+    if (config.explorer !== 'sigma') return {};
+    return Object.fromEntries(await Promise.all([gen.SIGMA_SETTINGS, gen.SIGMA_EXTENSIONS].map(async (f) => [f, await readJsonOrReset(this.at(f), {})])));
+  }
+
+  /** Ouvert, Sigma écraserait nos couleurs en se fermant : on le ferme d'abord, s'il y a quelque chose à changer. Rend de quoi le rouvrir. */
+  async closeSigma(config, warnings) {
+    const before = await this.sigmaBefore(config);
+    if (!this.system || config.explorer !== 'sigma' || isDeepStrictEqual(before, gen.sigmaFiles(config, before))) return null;
+    const exe = this.exe('sigma');
+    const state = await closeWindow(this.processCtx(), exe);
+    if (state === 'open') warnings.push('Sigma est resté ouvert, peut-être pour finir une copie. Ferme-le, puis applique à nouveau pour qu’il prenne tes couleurs.');
+    return state === 'closed' ? () => this.windows.launch({ exe, args: [] }) : null;
   }
 
   writeSummary(config) { return write(this.at('fastfetch.jsonc'), gen.fastfetch(config, this.root, this.version)); }
@@ -182,7 +199,7 @@ export class Engine {
         { ...line({ ...this.app, args: [...this.app.args, '--style=suivant'] }), file: this.at(gen.NEXT) },
       ] : [],
     };
-    plan.actions = config.bar.enabled && barItems(config.bar).includes('launcher') ? [...gen.ACTIONS, ...(EXPLORERS[config.explorer].tool ? [gen.actionFiles(EXPLORERS[config.explorer].name)] : [])] : [];
+    plan.actions = config.bar.enabled && barItems(config.bar).includes('launcher') ? [...gen.ACTIONS, ...(EXPLORERS[config.explorer].tool ? [gen.actionFiles(EXPLORERS[config.explorer])] : [])] : [];
     if (config.system.accent) plan.registry = this.windows.accentRegistry(p);
     if (config.system.hideTaskbar) plan.taskbar = 1;
     plan.iconsHidden = config.system.hideIcons ? true : undefined;
@@ -255,6 +272,7 @@ export class Engine {
     const warnings = [];
     let fileSnapshot = null;
     let committed = false;
+    let reopen = null;
     const step = async (id, label, body) => {
       progress({ id, label, status: 'run' });
       try {
@@ -307,8 +325,9 @@ export class Engine {
     try {
       await step('config', 'Écriture des réglages', async () => {
         if (!hot) await this.stop();
+        reopen = await this.closeSigma(config, warnings);
         fileSnapshot = await this.snapshotWrittenFiles();
-        await this.writeFiles(config, monitors);
+        await this.writeFiles(config, monitors).finally(() => reopen?.());
         // Fait relire à un terminal déjà ouvert la liste de ses profils.
         const wt = path.join(this.local, 'Packages', 'Microsoft.WindowsTerminal_8wekyb3d8bbwe', 'LocalState', 'settings.json');
         if (this.system && existsSync(wt)) await fs.utimes(wt, new Date(), new Date()).catch(() => {});

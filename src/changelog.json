@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-31",
+    "changes": [
+      "Encore un explorateur au choix à l’étape « Fichiers » : Sigma, une vraie application en français, à la souris, avec onglets, aperçus et tes couleurs."
+    ]
+  },
+  {
     "version": "1.13.0",
     "date": "2026-12-31",
     "changes": [

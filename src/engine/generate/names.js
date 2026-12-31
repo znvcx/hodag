@@ -29,4 +29,4 @@ export const PROFILE = 'Hodag';
 export const PROFILE_MONITOR = 'Hodag moniteur';
 export const PROFILE_FILES = 'Hodag fichiers';
 /** L'explorateur choisi, trouvé par la barre magique. */
-export const actionFiles = (name) => ({ name: `Mes fichiers avec ${name}`, exe: '%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wt.exe', args: `-p "${PROFILE_FILES}"` });
+export const actionFiles = ({ name, program }) => ({ name: `Mes fichiers avec ${name}`, ...(program ? { exe: `${APP}\\${program}`, args: '' } : { exe: '%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wt.exe', args: `-p "${PROFILE_FILES}"` }) });

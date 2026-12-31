@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { EXPLORERS } from '../shared/explorers.js';
+import { EXPLORERS, SIGMA_DATA } from '../shared/explorers.js';
 import { retry } from './files.js';
 import { BIN, run } from './windows.js';
 
@@ -38,6 +38,11 @@ export const TOOLS = {
     name: 'superfile', role: 'montre tes fichiers dans le terminal', version: '1.6.1', size: 14683054, exe: 'spf.exe',
     url: 'https://github.com/yorukot/superfile/releases/download/v1.6.1/superfile-windows-v1.6.1-amd64.zip',
     sha256: 'dd7156c51bbbba7a0a0d1fcb10ebf60560762c4917729c40450641e27e2cb7c5', inner: ['dist', 'superfile-windows-v1.6.1-amd64'],
+  },
+  sigma: {
+    name: 'Sigma', role: 'montre tes fichiers à tes couleurs', version: '2.4.0', size: 19864713, exe: 'Sigma File Manager.exe', keep: path.basename(SIGMA_DATA),
+    url: 'https://github.com/aleksey-hoffman/sigma-file-manager/releases/download/v2.4.0/Sigma-File-Manager-2.4.0-windows-portable.zip',
+    sha256: '57020507a12867cf53cefd45324393e36a9cba4dd886f6b41561a4da3f791c95', inner: ['Sigma File Manager'],
   },
 };
 
@@ -94,9 +99,17 @@ export async function install(id, dest, work, onProgress = () => {}) {
     const inner = path.join(out, ...tool.inner);
     if (!existsSync(path.join(inner, tool.exe))) throw new Error(`${tool.name} : le programme manque dans l’archive.`);
     await fs.writeFile(path.join(inner, '.version'), tool.version);
-    await fs.rm(dest, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
-    await fs.mkdir(path.dirname(dest), { recursive: true });
-    await retry(() => fs.rename(inner, dest));
+    // Ce que l'utilisateur a réglé dans le logiciel suit la nouvelle version, et retourne à sa place si elle ne peut pas être posée.
+    const kept = tool.keep && existsSync(path.join(dest, tool.keep)) ? [path.join(dest, tool.keep), path.join(inner, tool.keep)] : null;
+    if (kept) await retry(() => fs.rename(...kept));
+    try {
+      await fs.rm(dest, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+      await fs.mkdir(path.dirname(dest), { recursive: true });
+      await retry(() => fs.rename(inner, dest));
+    } catch (e) {
+      if (kept) await fs.mkdir(dest, { recursive: true }).then(() => fs.rename(kept[1], kept[0])).catch(() => {});
+      throw e;
+    }
   } finally {
     await fs.rm(tmp, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }

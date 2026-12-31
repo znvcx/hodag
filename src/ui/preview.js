@@ -209,7 +209,7 @@ export class Preview {
   app(name) {
     const { p, config: c } = this;
     const t = c.terminal;
-    const inTerm = name === 'files' && !!EXPLORERS[c.explorer].tool;
+    const inTerm = name === 'files' && !!EXPLORERS[c.explorer].launcher;
     const isTerm = name === 'terminal' || name === 'btop' || inTerm;
     const body = h('div', { class: `in${isTerm && t.retro ? ' crt' : ''}`, style: {
       background: isTerm ? 'var(--term)' : p.bg, color: p.fg, padding: isTerm ? `${name === 'btop' || inTerm ? 6 : t.padding}px` : 0,

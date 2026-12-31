@@ -101,3 +101,17 @@ export async function isCompanionAlive(paths, { now = Date.now(), maxAge = 120_0
   if (typeof beat === 'number' && Math.abs(now - beat) > maxAge) return false;
   try { return process.kill(pid, 0); } catch (e) { return e.code === 'EPERM'; } // signal 0 : ne fait que vérifier
 }
+
+/** Demande à ce programme, reconnu à son chemin, de fermer sa fenêtre, et lui laisse quelques secondes. Rend « absent », « closed » ou « open ». */
+export async function closeWindow(ctx, exe) {
+  if (!ctx.windows.processes().has(path.basename(exe).toLowerCase())) return 'absent';
+  const script = `$name = [IO.Path]::GetFileNameWithoutExtension($env:HODAG_EXE)
+function Mine { @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:HODAG_EXE }) }
+$all = Mine
+if (-not $all.Count) { 'absent'; exit }
+$all | ForEach-Object { $null = $_.CloseMainWindow() }
+for ($i = 0; $i -lt 24 -and (Mine).Count; $i++) { Start-Sleep -Milliseconds 250 }
+if ((Mine).Count) { 'open' } else { 'closed' }`;
+  const { stdout } = await ctx.windows.run(ctx.windows.BIN.powershell, ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 20000, env: { ...process.env, HODAG_EXE: exe } }).catch(() => ({ stdout: 'open' }));
+  return stdout.trim();
+}

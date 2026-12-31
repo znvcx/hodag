@@ -60,3 +60,18 @@ test('superfile : isolé, à la palette, et sans touche en double', () => {
   assert.equal(new Set(keys).size, keys.length);
   assert.deepEqual(gen.explorerFiles(plain), {});
 });
+
+test('Sigma : ouvert sans terminal, à la palette, sans perdre ce qu’il contient', () => {
+  const c = normalize({ explorer: 'sigma' });
+  assert.ok(neededTools(c).includes('sigma'));
+  assert.ok(commands(c).includes('shell-exec %LOCALAPPDATA%\\Hodag\\apps\\sigma\\Sigma File Manager.exe'));
+  assert.doesNotMatch(gen.terminalFragment(c), /Hodag fichiers/);
+  const first = gen.sigmaFiles(c);
+  assert.equal(first[gen.SIGMA_SETTINGS].language.locale, 'fr');
+  const again = gen.sigmaFiles({ ...c, palette: 'nord' }, { [gen.SIGMA_SETTINGS]: { __schemaVersion: 30, windowCloseBehavior: 'keepRunning' }, [gen.SIGMA_EXTENSIONS]: { installedExtensions: { autre: { version: '2' } }, recentCommandIds: ['x'] } });
+  assert.deepEqual(again[gen.SIGMA_SETTINGS], { __schemaVersion: 30, windowCloseBehavior: 'keepRunning', theme: 'extension:hodag.couleurs:hodag' });
+  assert.deepEqual(Object.keys(again[gen.SIGMA_EXTENSIONS].installedExtensions), ['autre', 'hodag.couleurs']);
+  assert.notDeepEqual(gen.sigmaTheme(c), gen.sigmaTheme({ ...c, palette: 'nord' }));
+  for (const palette of ['nord', 'latte']) for (const v of Object.values(gen.sigmaTheme({ palette }).variables)) assert.match(v, /^\d{1,3} \d+\.\d% \d+\.\d%$/);
+  assert.equal(gen.sigmaTheme({ palette: 'latte' }).baseTheme, 'light');
+});

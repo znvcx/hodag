@@ -209,7 +209,7 @@ export const terminal = () => [
 /** L'explorateur en miniature, avec la palette et la police du moment. */
 const explorerPicture = (id) => {
   const c = { ...config, explorer: id };
-  const mono = !!EXPLORERS[id].tool;
+  const mono = !!EXPLORERS[id].launcher;
   return h('span', { class: 'pic mini', ariaHidden: 'true' }, h('span', { style: { background: palette.bg, color: palette.fg, fontFamily: mono ? `'${FONTS[config.font].mono}'` : 'Segoe UI' } }, filesView({ p: palette, config: c })));
 };
 
@@ -223,8 +223,8 @@ export const fichiers = () => {
       explorerPicture(id), h('b', {}, e.name), h('small', {}, `${e.hand}. ${e.note}`)))),
     open?.binds.length > 0 && h('div', { class: 'short', style: { marginTop: '18px' } }, h('div', {}, open.label), keysEl(comboLabel(open))),
     chosen.tool && [
-      !open?.binds.length && h('p', { class: 'small dim', style: { marginTop: '18px' } }, 'Tu n’as pas de raccourci pour l’ouvrir. Tu le trouveras dans la barre magique, ou dans la liste des profils du terminal, sous le nom « Hodag fichiers ».'),
-      h('p', { class: 'small dim' }, `Téléchargé seulement quand tu appliques (${chosen.size} Mo). Il prend les couleurs, la police et la transparence de ton terminal.`),
+      !open?.binds.length && h('p', { class: 'small dim', style: { marginTop: '18px' } }, 'Tu n’as pas de raccourci pour l’ouvrir. Tu le trouveras dans la barre magique.' + (chosen.launcher ? ' Il est aussi dans la liste des profils du terminal, sous le nom « Hodag fichiers ».' : '')),
+      h('p', { class: 'small dim' }, `Téléchargé seulement quand tu appliques (${chosen.size} Mo). ${chosen.launcher ? 'Il prend les couleurs, la police et la transparence de ton terminal.' : 'Il prend tes couleurs. S’il est ouvert quand tu appliques, il se ferme et se rouvre.'}`),
       h('h2', {}, 'Les touches à connaître'),
       chosen.keys.map((k) => h('div', { class: 'short' }, h('div', {}, k.label), keysEl(k.keys))),
     ],

@@ -27,13 +27,14 @@ function spoil(rice) {
   }
   return out;
 }
-const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c), ...['yazi', 'superfile'].flatMap((explorer) => Object.values(gen.explorerFiles({ ...c, explorer })))];
+const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c), ...['yazi', 'superfile', 'sigma'].flatMap((explorer) => Object.values(gen.explorerFiles({ ...c, explorer })))];
 
 test('un rice abîmé redevient un rice sain', () => {
   const commands = new Set(AMBIANCES.map(fromAmbiance).flatMap((c) => load(gen.glazewm(c)).keybindings.flatMap((k) => k.commands)));
   for (const n of ['float', 'leave', 'game', ...'123456789']) load(gen.glazewm({ windows: { rules: [{ app: 'x', do: n }] } })).window_rules.forEach((r) => r.commands.forEach((x) => commands.add(x)));
   for (const frameless of [true, false]) load(gen.glazewm({ terminal: { frameless } })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
   load(gen.glazewm({ explorer: 'yazi' })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
+  load(gen.glazewm({ explorer: 'sigma' })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
   load(gen.glazewm({ explorer: 'yazi', terminal: { frameless: false } })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
   for (let i = 0; i < 3000; i++) {
     const c = normalize(spoil(fromAmbiance(AMBIANCES[i % AMBIANCES.length])));

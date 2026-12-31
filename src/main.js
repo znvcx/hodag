@@ -29,7 +29,7 @@ const engine = new Engine({ assets, version: app.getVersion(), app: command(app)
 const LINKS = {
   nouveautes: 'https://github.com/znvcx/hodag/releases/latest', projet: 'https://github.com/znvcx/hodag', souci: 'https://github.com/znvcx/hodag/issues/new', licence: 'https://github.com/znvcx/hodag/blob/main/LICENSE',
   glazewm: 'https://github.com/glzr-io/glazewm', yasb: 'https://github.com/amnweb/yasb',
-  fastfetch: 'https://github.com/fastfetch-cli/fastfetch', btop: 'https://github.com/aristocratos/btop4win', yazi: 'https://github.com/sxyazi/yazi', superfile: 'https://github.com/yorukot/superfile',
+  fastfetch: 'https://github.com/fastfetch-cli/fastfetch', btop: 'https://github.com/aristocratos/btop4win', yazi: 'https://github.com/sxyazi/yazi', superfile: 'https://github.com/yorukot/superfile', sigma: 'https://github.com/aleksey-hoffman/sigma-file-manager',
   unixporn: 'https://www.reddit.com/r/unixporn/top/?t=all', chiffres: 'https://ping.zrx.one/', terminal: 'ms-windows-store://pdp/?ProductId=9N0DX20HK701',
 };
 const styles = new Styles(engine.at('styles.json'));
