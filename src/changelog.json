@@ -1,6 +1,6 @@
 [
   {
-    "version": null,
+    "version": "1.12.0",
     "date": "2026-12-31",
     "changes": [
       "Hodag s’ouvre toujours, même si le fichier où il garde tes réglages a été abîmé par une coupure : ce fichier est mis de côté.",

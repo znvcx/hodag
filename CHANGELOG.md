@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.12.0 (2026-12-31)
 
 - Hodag s’ouvre toujours, même si le fichier où il garde tes réglages a été abîmé par une coupure : ce fichier est mis de côté.
 - Dans Yazi, la touche Entrée ouvre bien tes fichiers et tes dossiers.
