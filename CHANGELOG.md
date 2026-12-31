@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Dans Yazi, la touche Entrée ouvre bien tes fichiers et tes dossiers.
 - Tu choisis ton explorateur de fichiers à la nouvelle étape « Fichiers » : celui de Windows, ou Yazi, en colonnes et à tes couleurs, avec un aperçu avant d’installer.
 - Ton PC travaille un peu moins quand tu reviens sur certains de tes jeux.
 - Les seize dessins en pixels du terminal masqués par leurs homonymes en ASCII sont de nouveau disponibles.

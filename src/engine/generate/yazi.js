@@ -91,8 +91,9 @@ export function yaziTheme(config) {
   );
 }
 
-const ENTER = `--- Écrit par Hodag : Entrée ouvre aussi les dossiers.
---- @sync entry
+// « @sync » doit rester la toute première ligne : ailleurs, Yazi l'ignore et Entrée n'ouvre plus rien.
+const ENTER = `--- @sync entry
+-- Écrit par Hodag : Entrée ouvre aussi les dossiers.
 return {
 	entry = function()
 		local h = cx.active.current.hovered

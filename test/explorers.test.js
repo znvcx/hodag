@@ -40,3 +40,8 @@ test('le thème suit la palette, et chaque extension n’a qu’une icône', () 
   const exts = Object.values(KINDS).flatMap((k) => k.exts);
   assert.equal(new Set(exts).size, exts.length);
 });
+
+test('le module d’Entrée commence par « @sync », sans quoi Yazi n’ouvre rien', () => {
+  const plugin = gen.yaziFiles(normalize({ explorer: 'yazi' }))['plugins/hodag-entrer.yazi/main.lua'];
+  assert.equal(plugin.split('\n')[0], '--- @sync entry');
+});
