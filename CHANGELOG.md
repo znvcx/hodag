@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.15.0 (2026-12-31)
 
 - La fenêtre de Hodag se range avec tes autres fenêtres au lieu de passer derrière, et s’adapte aux petites places.
 - À la dernière étape, deux nouvelles options : un pointeur de souris à tes couleurs, et ton fond d’écran sur l’écran de verrouillage. Décoche-les, et les tiens reviennent.
