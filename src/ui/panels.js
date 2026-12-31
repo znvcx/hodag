@@ -5,12 +5,14 @@ import { EXPLORERS } from '../shared/explorers.js';
 import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, HEATED, ICONS, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, palettesFromPixels, recolor } from '../shared/palettes.js';
+import { MONITOR_BOXES, MONITOR_COLORS, MONITOR_DEFAULTS, MONITOR_GRAPHS, MONITOR_MODELS, MONITOR_SORTS, monitorColors } from '../shared/monitor.js';
 import { MODS, comboLabel, shortcuts } from '../shared/shortcuts.js';
 import { barItems } from '../shared/util.js';
 import { mainBarEditor, sideBarEditor } from './bar-editor.js';
 import { choice, further, keysEl, picture, scroller, segment, slider, toggle } from './controls.js';
 import { attempt, button, h, link, toast } from './dom.js';
 import { logoThumb, mosaicOf } from './logo-view.js';
+import { monitorView } from './monitor-view.js';
 import { renderPanel } from './nav.js';
 import { files as filesView } from './preview-apps.js';
 import { rulesEditor } from './rules.js';
@@ -202,9 +204,59 @@ export const terminal = () => [
     slider('terminal.fontSize', 'Taille du texte', 8, 24, ' pt'), slider('terminal.padding', 'Marge intérieure', 0, 60, ' px'),
     segment('terminal.cursor', 'Curseur', [['bar', 'Barre'], ['filledBox', 'Bloc'], ['underscore', 'Trait'], ['vintage', 'Rétro']]),
     toggle('terminal.frameless', 'Sans barre de titre', 'Le terminal n’est plus qu’un rectangle de texte.'),
-    toggle('system.monitor', 'Ajouter le moniteur système', 'btop : des graphiques du processeur, de la mémoire et du réseau, à tes couleurs.'),
   ),
 ];
+
+/** Le moniteur en miniature, dans un modèle. */
+const monitorPicture = (patch) => h('span', { class: 'pic mini', ariaHidden: 'true' }, h('span', { style: { background: palette.bg, color: palette.fg, fontFamily: `'${FONTS[config.font].mono}'` } }, monitorView({ p: palette, config: { ...config, monitor: { ...config.monitor, ...patch } } })));
+
+const monitorBox = ([id, name]) => {
+  const { boxes } = config.monitor;
+  const on = boxes.includes(id);
+  return h('button', { class: 'switch', role: 'switch', ariaChecked: String(on), onclick: () => (on && boxes.length === 1 ? toast('Garde au moins un cadre.') : set({ monitor: { boxes: on ? boxes.filter((b) => b !== id) : [...boxes, id] } })) }, h('span', {}, name), h('i'));
+};
+
+const MONITOR_NAMES = { cpu: 'Processeur', mem: 'Mémoire', net: 'Réseau', proc: 'Programmes', low: 'Calme', mid: 'Occupé', high: 'À fond' };
+const monitorSwatch = (k) => h('label', { class: 'swatch', title: `Changer : ${MONITOR_NAMES[k]}` },
+  h('input', { type: 'color', value: monitorColors(config.monitor, palette)[k], ariaLabel: MONITOR_NAMES[k], oninput: (e) => isHex(e.target.value) && set({ monitor: { colors: { [k]: e.target.value } } }, { panel: false }), onchange: () => renderPanel() }), MONITOR_NAMES[k]);
+
+export const moniteur = () => {
+  const m = config.monitor;
+  const open = shortcuts(config).find((s) => s.id === 'btop');
+  const same = (patch) => JSON.stringify({ ...m, ...patch }) === JSON.stringify(m);
+  return [
+    h('h1', {}, 'Compose ton moniteur'),
+    h('p', {}, 'Une fenêtre qui montre en direct ce que fait ton PC. Elle s’appelle btop, et prend la police et la transparence de ton terminal.'),
+    toggle('system.monitor', 'Installer le moniteur système'),
+    config.system.monitor && [
+      open?.binds.length > 0 && h('div', { class: 'short' }, h('div', {}, open.label), keysEl(comboLabel(open))),
+      h('h2', {}, 'Modèles'),
+      h('div', { class: 'cards' }, Object.values(MONITOR_MODELS).map((x) => h('button', { class: 'card', ariaPressed: String(same(x.set)), onclick: () => set({ monitor: x.set }) }, monitorPicture(x.set), h('b', {}, x.name), h('small', {}, x.note)))),
+      h('h2', {}, 'Ce qui s’affiche'),
+      Object.entries(MONITOR_BOXES).flatMap((b) => [monitorBox(b), b[0] === 'mem' && m.boxes.includes('mem') && toggle('monitor.disks', 'Disques', 'À côté de la mémoire.')]),
+      h('h2', {}, 'Disposition'),
+      m.boxes.includes('cpu') && m.boxes.length > 1 && segment('monitor.cpuBottom', 'Processeur', [[false, 'En haut'], [true, 'En bas']]),
+      m.boxes.includes('proc') && (m.boxes.includes('mem') || m.boxes.includes('net')) && segment('monitor.procLeft', 'Programmes', [[true, 'À gauche'], [false, 'À droite']]),
+      m.boxes.includes('mem') && m.boxes.includes('net') && segment('monitor.memBelow', 'Mémoire', [[false, 'Au-dessus du réseau'], [true, 'En dessous']]),
+      segment('monitor.graph', 'Graphiques', Object.entries(MONITOR_GRAPHS)),
+      segment('monitor.rounded', 'Coins', [[false, 'Carrés'], [true, 'Ronds']]),
+      h('h2', {}, 'Couleurs'),
+      h('p', { class: 'small dim' }, 'Elles suivent ta palette. Clique pour en choisir une autre : les cadres d’abord, puis les graphiques, du calme au plus chargé.'),
+      h('div', { class: 'swatches' }, Object.keys(MONITOR_COLORS).map(monitorSwatch)),
+      Object.values(m.colors).some(Boolean) && h('div', { class: 'row' }, button('Revenir à ma palette', () => set({ monitor: { colors: MONITOR_DEFAULTS.colors } }))),
+      m.boxes.includes('proc') && [
+        h('h2', {}, 'Liste des programmes'),
+        segment('monitor.sort', 'Classée par', Object.entries(MONITOR_SORTS)),
+        toggle('monitor.tree', 'En arbre', 'Chaque programme avec ceux qu’il a lancés.'),
+      ],
+      h('div', { style: { marginTop: '22px' } }, further(
+        m.boxes.includes('cpu') && toggle('monitor.clock', 'Afficher l’heure'),
+        slider('monitor.speed', 'Mise à jour toutes les', 500, 5000, ' ms', { step: 250, hint: 'Plus c’est lent, moins le moniteur travaille.' }),
+        h('p', { class: 'small dim' }, 'btop a aussi son propre menu, avec la touche Échap. Les réglages de cette étape passent avant, les autres restent comme tu les as mis.'),
+      )),
+    ],
+  ];
+};
 
 /** L'explorateur en miniature, avec la palette et la police du moment. */
 const explorerPicture = (id) => {

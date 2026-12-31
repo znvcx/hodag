@@ -1,4 +1,4 @@
-// Windows Terminal, l'invite PowerShell, fastfetch et btop.
+// Windows Terminal, l'invite PowerShell et fastfetch.
 import { inkOn, isLight, mix, toRgb } from '../../shared/color.js';
 import { runs } from '../../shared/ascii.js';
 import { EXPLORERS } from '../../shared/explorers.js';
@@ -121,17 +121,4 @@ export function logoFile(config) {
     return `${esc(`${ink(up)};${ink(down, 48)}`)}▀`;
   };
   return Array.from({ length: l.h / 2 }, (_, y) => `${Array.from({ length: l.w }, (_x, x) => cell(l.px[2 * y * l.w + x], l.px[(2 * y + 1) * l.w + x])).join('')}${esc(0)}\n`).join('');
-}
-
-export function btopTheme(config) {
-  const p = resolvePalette(normalize(config));
-  const t = {
-    main_bg: '', main_fg: p.fg, title: p.main, hi_fg: p.main, selected_bg: p.raised, selected_fg: p.fg, inactive_fg: p.dim, proc_misc: p.second, graph_text: p.fg, meter_bg: p.surface,
-    cpu_box: p.blue, mem_box: p.magenta, net_box: p.cyan, proc_box: p.raised, div_line: p.raised,
-  };
-  const ramp = (k, a, b, c) => Object.assign(t, { [`${k}_start`]: a, [`${k}_mid`]: b, [`${k}_end`]: c });
-  for (const k of ['temp', 'cpu', 'used', 'process']) ramp(k, p.green, p.yellow, p.red);
-  ramp('free', p.green, p.green, p.cyan); ramp('cached', p.cyan, p.cyan, p.blue); ramp('available', p.yellow, p.yellow, p.magenta);
-  ramp('download', p.blue, p.cyan, p.green); ramp('upload', p.magenta, p.red, p.yellow);
-  return '# Écrit par Hodag\n' + Object.entries(t).map(([k, v]) => `theme[${k}]="${v}"`).join('\n') + '\n';
 }

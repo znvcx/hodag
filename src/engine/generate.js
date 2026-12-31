@@ -3,7 +3,8 @@ export { ACTIONS, ACTIONS_DIR, APP_DIR, HELP, NEXT, SETUP, STARTUP_FOND_LINK, ST
 export { glazewm } from './generate/glazewm.js';
 export { yasbConfig } from './generate/yasb.js';
 export { yasbStyles } from './generate/yasb-styles.js';
-export { btopTheme, fastfetch, logoFile, shellScript, terminalFragment } from './generate/terminal.js';
+export { btopConf, btopTheme } from './generate/btop.js';
+export { fastfetch, logoFile, shellScript, terminalFragment } from './generate/terminal.js';
 export { explorerFiles } from './generate/explorer.js';
 export { cursorFiles } from './generate/cursors.js';
 export { SIGMA_EXTENSIONS, SIGMA_SETTINGS, sigmaFiles, sigmaTheme } from './generate/sigma.js';

@@ -8,14 +8,14 @@ import { announce, newsPanel } from './news.js';
 import { askParticipation } from './participation.js';
 import { hooks, jump, panels, renderAll, renderPanel } from './nav.js';
 import * as compose from './panels.js';
-import { isWide, preview, refresh, renderUnder, showFiles, skin, wide } from './stage.js';
+import { isWide, preview, refresh, renderUnder, showApp, skin, wide } from './stage.js';
 import { config, onChange, restore, setInfo } from './state.js';
 import { lookForUpdate } from './update.js';
 
 Object.assign(panels, { ...compose, raccourcis: shortcutsPanel, installer: installPanel, bureau: deskPanel, nouveautes: newsPanel, apropos: aboutPanel });
 hooks.busy = installing;
 hooks.leave = (moved) => { stopRecording(); if (moved) forget(); };
-hooks.enter = (id) => { if (isWide()) wide(false); if (id === 'bureau') loadDesk(); showFiles(id === 'fichiers'); };
+hooks.enter = (id) => { if (isWide()) wide(false); if (id === 'bureau') loadDesk(); showApp({ fichiers: 'files', moniteur: 'btop' }[id] || null); };
 onChange((panel) => {
   skin();
   refresh();

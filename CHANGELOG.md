@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Une nouvelle étape « Moniteur » : choisis ce que montre le moniteur système, sa disposition, le style de ses graphiques et ses couleurs, avec un aperçu.
+
 ## Version 1.15.0 (2026-12-31)
 
 - La fenêtre de Hodag se range avec tes autres fenêtres au lieu de passer derrière, et s’adapte aux petites places.

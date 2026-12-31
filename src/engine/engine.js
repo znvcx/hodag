@@ -138,7 +138,7 @@ export class Engine {
 
   // --------------------------------------------------------------- écriture
 
-  async writeFiles(config, monitors) {
+  async writeFiles(config, monitors, warnings = []) {
     const out = this.outside();
     if (config.windows.tiling) await write(out.glazewm, gen.glazewm(config, monitors));
     if (config.bar.enabled) {
@@ -156,12 +156,11 @@ export class Engine {
     if (config.system.monitor && existsSync(btop)) {
       await write(path.join(btop, 'themes', 'hodag.theme'), gen.btopTheme(config));
       const conf = path.join(btop, 'btop.conf');
-      let text = await fs.readFile(conf, 'utf8').catch(() => '');
-      for (const [k, v] of [['color_theme', '"hodag"'], ['theme_background', 'False'], ['update_ms', '1000']]) {
-        const line = `${k} = ${v}`;
-        text = new RegExp(`^${k} *=.*$`, 'm').test(text) ? text.replace(new RegExp(`^${k} *=.*$`, 'm'), line) : `${text}\n${line}`;
-      }
-      await write(conf, text);
+      const before = await fs.readFile(conf, 'utf8').catch(() => '');
+      const next = gen.btopConf(config, before, (await this.state()).config);
+      await write(conf, next);
+      // Ouvert, il garde ses anciens réglages, et peut les réécrire en se fermant.
+      if (next !== before && this.system && this.windows.processes().has('btop4win.exe')) warnings.push('Le moniteur est ouvert et garde ses anciens réglages. Ferme-le, applique à nouveau, puis rouvre-le.');
     }
   }
 
@@ -353,7 +352,7 @@ export class Engine {
         if (!hot) await this.stop();
         reopen = await this.closeSigma(config, warnings);
         fileSnapshot = await this.snapshotWrittenFiles();
-        await this.writeFiles(config, monitors).finally(() => reopen?.());
+        await this.writeFiles(config, monitors, warnings).finally(() => reopen?.());
         // Fait relire à un terminal déjà ouvert la liste de ses profils.
         const wt = path.join(this.local, 'Packages', 'Microsoft.WindowsTerminal_8wekyb3d8bbwe', 'LocalState', 'settings.json');
         if (this.system && existsSync(wt)) await fs.utimes(wt, new Date(), new Date()).catch(() => {});

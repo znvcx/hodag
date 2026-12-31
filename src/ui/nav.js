@@ -9,7 +9,7 @@ const TABS = [
 ];
 const STEPS = [
   { id: 'ambiance', name: 'Ambiance' }, { id: 'style', name: 'Couleurs' }, { id: 'fond', name: 'Fond' }, { id: 'fenetres', name: 'Fenêtres' },
-  { id: 'barre', name: 'Barre' }, { id: 'terminal', name: 'Terminal' }, { id: 'fichiers', name: 'Fichiers' }, { id: 'installer', name: 'Installer' },
+  { id: 'barre', name: 'Barre' }, { id: 'terminal', name: 'Terminal' }, { id: 'moniteur', name: 'Moniteur' }, { id: 'fichiers', name: 'Fichiers' }, { id: 'installer', name: 'Installer' },
 ];
 /** Remplis par app.js : le contenu de chaque onglet et de chaque étape, et ce qui peut retenir ou accompagner un déplacement. */
 export const panels = {};

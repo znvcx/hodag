@@ -6,6 +6,8 @@ import { h } from './dom.js';
 import { logoView } from './logo-view.js';
 import { info } from './state.js';
 
+export { monitorView as btop } from './monitor-view.js';
+
 export const APPS = { terminal: 'Terminal', editor: 'riz.py', files: 'Fichiers', web: 'Nouvel onglet', btop: 'btop' };
 
 export function terminal({ p, config: c }) {
@@ -37,20 +39,6 @@ export function editor({ p }) {
   return h('div', { class: 'term', style: { padding: '14px 18px', lineHeight: 1.55 } }, code.map((line, i) => [
     h('span', { style: { color: p.dim } }, String(i + 1).padStart(3) + '  '),
     line && line.split('|').map((x) => h('span', { style: { color: k[x[0]] } }, x.slice(2))), '\n']));
-}
-
-export function btop({ p }) {
-  let s = 5;
-  const r = () => (s = (s * 48271) % 2147483647) / 2147483647;
-  const box = (title, color, kids, flex = 1) => h('div', { style: { flex, border: `1px solid ${color}`, borderRadius: '6px', padding: '14px 10px 8px', position: 'relative', minHeight: 0, overflow: 'hidden' } }, h('b', { style: { position: 'absolute', top: '-1px', left: '12px', color: p.main, fontSize: '.85em' } }, title), kids);
-  const graph = (a, b, c) => h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: '2px', height: '100%' } }, Array.from({ length: 48 }, (_, i) => {
-    const v = 0.15 + 0.75 * Math.abs(Math.sin(i / 7) * r());
-    return h('i', { style: { flex: 1, height: `${v * 100}%`, background: `linear-gradient(to top, ${a}, ${b} ${60 / v}%, ${c} ${100 / v}%)` } });
-  }));
-  const meter = (label, v, c) => h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', margin: '5px 0' } }, h('span', { style: { width: '9ch' } }, label), h('i', { style: { flex: 1, height: '.6em', background: `linear-gradient(to right, ${c} ${v}%, ${p.surface} ${v}%)` } }), `${v}%`);
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', height: '100%', fontSize: '.92em' } },
-    box('cpu', p.blue, graph(p.green, p.yellow, p.red), 1.3),
-    h('div', { style: { display: 'flex', gap: '8px', flex: 1, minHeight: 0 } }, box('mémoire', p.magenta, [meter('Utilisée', 42, p.red), meter('Cache', 27, p.cyan), meter('Libre', 58, p.green)]), box('réseau', p.cyan, graph(p.blue, p.cyan, p.green))));
 }
 
 /** Yazi, tel qu'il s'ouvre avec nos réglages : le dossier parent, le dossier ouvert, l'aperçu du fichier choisi. */

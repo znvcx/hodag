@@ -30,7 +30,7 @@ Un bureau entièrement personnalisé s'appelle un « rice ». D'habitude, il dem
 
 ![L'étape Ambiance, avec l'aperçu du bureau à droite](docs/etape-ambiance.webp)
 
-Dix ambiances prêtes à l'emploi, puis huit étapes numérotées : ambiance, couleurs, fond, fenêtres, barre, terminal, fichiers, installation. L'aperçu réagit à chaque choix. Rien ne change sur ton PC avant « Appliquer à mon PC ».
+Dix ambiances prêtes à l'emploi, puis neuf étapes numérotées : ambiance, couleurs, fond, fenêtres, barre, terminal, moniteur, fichiers, installation. L'aperçu réagit à chaque choix. Rien ne change sur ton PC avant « Appliquer à mon PC ».
 
 ### Choisir tes couleurs, ou les prendre dans une image
 
@@ -74,6 +74,10 @@ Cinq formes et 25 éléments à glisser où tu veux : bureaux, applis ouvertes, 
 ![L'étape Terminal, avec un trou noir en pixels](docs/etape-terminal.webp)
 
 Le terminal s'ouvre sur une fiche de ton PC et un dessin à choisir parmi 81 : renard, planète, torii, fusée, manette… ou sur ta propre image, changée en mosaïque de pixels. Ajoute la transparence, ou l'effet écran cathodique.
+
+### Composer ton moniteur système
+
+Processeur, mémoire, disques, réseau, programmes : choisis ce que [btop](https://github.com/aristocratos/btop4win) affiche, à quelle place, avec quel style de graphiques et quelles couleurs. Quatre modèles pour partir.
 
 ### Choisir ton explorateur de fichiers
 

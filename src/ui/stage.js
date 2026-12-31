@@ -32,10 +32,10 @@ export function skin() {
   if (stale(document.body, p.bg + p.fg)) riz.chrome({ bg: p.bg, fg: p.fg });
 }
 
-/** À l'étape Fichiers, l'explorateur choisi est ouvert dans l'aperçu. */
-export function showFiles(on) {
-  if (preview.filesFirst === on) return;
-  preview.filesFirst = on;
+/** Aux étapes Moniteur et Fichiers, l'appli réglée est ouverte dans l'aperçu. */
+export function showApp(app) {
+  if (preview.first === app) return;
+  preview.first = app;
   preview.reset();
   refresh();
 }

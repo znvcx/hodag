@@ -4,6 +4,7 @@
 import { isHex } from './color.js';
 import { EXPLORERS } from './explorers.js';
 import { LOGOS, cleanMosaic } from './logos.js';
+import { MONITOR_DEFAULTS, MONITOR_GRAPHS, MONITOR_SORTS } from './monitor.js';
 import { PATTERNS } from './patterns.js';
 import { FREE, HUES, PALETTES, derivePalette } from './palettes.js';
 import { MODS, cleanKeys } from './shortcuts.js';
@@ -130,8 +131,8 @@ export const RULES = {
 /** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux, protège l'écran, répartit les fenêtres sur deux lignes et les déplace à la souris. */
 export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled) || (c.windows.tiling && (c.windows.layout === 'grid' || c.windows.drag));
 
-/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres, explorateur, températures et options de Windows restent. */
-export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system, bar: { ...next.bar, temps: now.bar.temps }, explorer: now.explorer });
+/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres, explorateur, températures et options de Windows restent. Du moniteur, seules les couleurs suivent. */
+export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system, bar: { ...next.bar, temps: now.bar.temps }, explorer: now.explorer, monitor: { ...now.monitor, colors: next.monitor?.colors || MONITOR_DEFAULTS.colors } });
 
 export const WORKSPACE_STYLES = {
   numbers: { name: 'Chiffres', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
@@ -176,6 +177,7 @@ export const DEFAULTS = {
   },
   terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', mosaic: null, padding: 18, cursor: 'bar', retro: false, frameless: true },
   system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false, cursor: false, lock: false },
+  monitor: MONITOR_DEFAULTS,
   explorer: 'windows',
   mod: 'alt',
   keys: {}, // seulement ce qui s'écarte des touches d'origine
@@ -190,6 +192,19 @@ const pick = (v, options, def) => (typeof v === 'string' && Object.hasOwn(option
 const oneOf = (v, list, def) => (list.includes(v) ? v : def);
 const ink = (v) => (isHex(v) ? v.toLowerCase() : null);
 const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+
+function cleanMonitor(input) {
+  const d = MONITOR_DEFAULTS;
+  const m = isObj(input) ? input : {};
+  const colors = isObj(m.colors) ? m.colors : {};
+  const boxes = Array.isArray(m.boxes) ? d.boxes.filter((b) => m.boxes.includes(b)) : [];
+  return {
+    boxes: boxes.length ? boxes : [...d.boxes], // btop refuse de s'ouvrir vide
+    ...Object.fromEntries(['disks', 'cpuBottom', 'procLeft', 'memBelow', 'rounded', 'clock', 'tree'].map((k) => [k, bool(m[k], d[k])])),
+    graph: pick(m.graph, MONITOR_GRAPHS, d.graph), sort: pick(m.sort, MONITOR_SORTS, d.sort), speed: num(m.speed, 500, 5000, d.speed),
+    colors: Object.fromEntries(Object.keys(d.colors).map((k) => [k, ink(colors[k])])),
+  };
+}
 
 export function normalize(input) {
   const d = DEFAULTS;
@@ -254,6 +269,7 @@ export function normalize(input) {
       retro: bool(term.retro, false), frameless: bool(term.frameless, true),
     },
     system: Object.fromEntries(Object.entries(d.system).map(([k, v]) => [k, bool(sys[k], v)])),
+    monitor: cleanMonitor(c.monitor),
     explorer: pick(c.explorer, EXPLORERS, d.explorer),
     mod: pick(c.mod, MODS, 'alt'),
     keys: cleanKeys(c.keys),
