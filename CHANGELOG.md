@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Hodag s’ouvre toujours, même si le fichier où il garde tes réglages a été abîmé par une coupure : ce fichier est mis de côté.
 - Dans Yazi, la touche Entrée ouvre bien tes fichiers et tes dossiers.
 - Tu choisis ton explorateur de fichiers à la nouvelle étape « Fichiers » : celui de Windows, ou Yazi, en colonnes et à tes couleurs, avec un aperçu avant d’installer.
 - Ton PC travaille un peu moins quand tu reviens sur certains de tes jeux.

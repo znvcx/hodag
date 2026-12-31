@@ -424,7 +424,7 @@ export class Engine {
   /** Remet tout comme avant la première application. */
   async undo({ removeTools = false } = {}) {
     return this.exclusive(async () => {
-      const st = await this.state().catch((e) => { if (e.cause instanceof SyntaxError) return {}; throw e; });
+      const st = await this.state();
       const backup = await this.original();
       if (!backup) return { warnings: [] };
       await this.stop();

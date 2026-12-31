@@ -8,6 +8,7 @@ import test from 'node:test';
 import { Engine } from '../src/engine/engine.js';
 import { readJson } from '../src/engine/files.js';
 import { isCompanionAlive } from '../src/engine/processes.js';
+import { Styles } from '../src/engine/styles.js';
 import { TOOLS } from '../src/engine/tools.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
 
@@ -117,4 +118,20 @@ test('après un échec, un bureau en pause n’est pas relancé et les fichiers 
   running = new Set();
   await e.apply(nextConfig, render).catch(() => {});
   assert.equal(started, 1, 'relance si non en pause et yasb.exe absent');
+});
+
+test('un état ou des styles abîmés sont mis de côté, et Hodag repart', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-abime-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const e = new Engine({ assets, home: base, local: base, system: false });
+  await fs.mkdir(e.root, { recursive: true });
+  await fs.writeFile(e.at('state.json'), '{"config": {"na');
+  assert.deepEqual(await e.state(), {});
+  assert.equal(await fs.readFile(e.at('state.json.abime'), 'utf8'), '{"config": {"na');
+  const styles = new Styles(e.at('styles.json'));
+  await fs.writeFile(styles.file, '[{"id"');
+  assert.deepEqual(await styles.list(), []);
+  await styles.add(fromAmbiance(AMBIANCES[0]));
+  assert.equal((await styles.list()).length, 1);
+  assert.equal(await fs.readFile(`${styles.file}.abime`, 'utf8'), '[{"id"');
 });

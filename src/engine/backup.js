@@ -2,21 +2,12 @@
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { readJson, write } from './files.js';
+import { readJson, readJsonOrReset, write } from './files.js';
 
-export const readState = (paths) => readJson(paths.state, {});
+export const readState = (paths) => readJsonOrReset(paths.state, {});
 
 export async function saveState(paths, patch) {
-  let current;
-  try {
-    current = await readState(paths);
-  } catch (e) {
-    if (e.cause instanceof SyntaxError) {
-      await fs.copyFile(paths.state, `${paths.state}.abime`).catch(() => {});
-      current = {};
-    } else throw e;
-  }
-  const next = { ...current, ...patch };
+  const next = { ...(await readState(paths)), ...patch };
   await write(paths.state, JSON.stringify(next, null, 2));
   return next;
 }

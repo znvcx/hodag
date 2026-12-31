@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { AMBIANCES } from '../shared/ambiances.js';
 import { keepHabits, normalize } from '../shared/model.js';
 import { isObj } from '../shared/util.js';
-import { readJson, write } from './files.js';
+import { readJsonOrReset, write } from './files.js';
 import { AsyncLock } from './lock.js';
 
 const MAX = 40;
@@ -25,18 +25,7 @@ export class Styles {
   /** Une écriture à la fois : deux ajouts simultanés ne s'effacent pas. */
   alone(body) { return this.lock.acquire(body); }
 
-  async readForWrite() {
-    return parseList(await readJson(this.file, []));
-  }
-
-  async list() {
-    try {
-      return await this.readForWrite();
-    } catch (e) {
-      if (e.cause instanceof SyntaxError) return [];
-      throw e;
-    }
-  }
+  async list() { return parseList(await readJsonOrReset(this.file, [])); }
 
   async save(list) { await write(this.file, JSON.stringify(list, null, 2)); return list; }
 
@@ -50,7 +39,7 @@ export class Styles {
   add(config) {
     return this.alone(async () => {
       const c = normalize(config);
-      const list = await this.readForWrite();
+      const list = await this.list();
       const same = list.find((s) => low(s.config.name) === low(c.name)) || list.find((s) => look(s.config, c) === look(c, c));
       if (same) { same.config = c; delete same.auto; } else {
         if (list.length >= MAX) throw new Error(`Tu as déjà ${MAX} styles. Supprimes-en un d’abord.`);
@@ -78,7 +67,7 @@ export class Styles {
   /** Garde un style appliqué. Quand la liste est pleine, le plus ancien enregistré tout seul laisse sa place. */
   keep(config) {
     return this.alone(async () => {
-      const list = await this.readForWrite();
+      const list = await this.list();
       const c = await this.named(config);
       if (list.find((s) => look(s.config, c) === look(c, c))) return c;
       if (list.length >= MAX) {
@@ -91,12 +80,12 @@ export class Styles {
     });
   }
 
-  remove(id) { return this.alone(async () => this.save((await this.readForWrite()).filter((s) => s.id !== id))); }
+  remove(id) { return this.alone(async () => this.save((await this.list()).filter((s) => s.id !== id))); }
 
   /** Retire d'un coup les styles enregistrés tout seuls, sauf les `last` plus récents. Ceux que l'utilisateur a nommés et celui en place restent. */
   tidy(last, current) {
     return this.alone(async () => {
-      const list = await this.readForWrite();
+      const list = await this.list();
       const loose = list.filter((s) => s.auto && s.id !== current);
       const gone = new Set(loose.slice(0, Math.max(0, loose.length - last)));
       return this.save(list.filter((s) => !gone.has(s)));

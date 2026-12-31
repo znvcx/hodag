@@ -84,3 +84,12 @@ export async function readJson(file, fallback) {
     throw new Error(`Le fichier ${path.basename(file)} est illisible (${e.message}).`, { cause: e });
   }
 }
+
+/** Comme readJson, mais un contenu abîmé est mis de côté (« .abime ») et on repart de `fallback`. Un fichier seulement verrouillé reste une erreur : l'écraser perdrait tout. */
+export async function readJsonOrReset(file, fallback) {
+  try { return await readJson(file, fallback); } catch (e) {
+    if (!(e.cause instanceof SyntaxError)) throw e;
+    await fs.copyFile(file, `${file}.abime`).catch(() => {});
+    return fallback;
+  }
+}
