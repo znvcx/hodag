@@ -27,7 +27,7 @@ function spoil(rice) {
   }
   return out;
 }
-const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c), ...Object.values(gen.yaziFiles(c))];
+const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c), ...['yazi', 'superfile'].flatMap((explorer) => Object.values(gen.explorerFiles({ ...c, explorer })))];
 
 test('un rice abîmé redevient un rice sain', () => {
   const commands = new Set(AMBIANCES.map(fromAmbiance).flatMap((c) => load(gen.glazewm(c)).keybindings.flatMap((k) => k.commands)));

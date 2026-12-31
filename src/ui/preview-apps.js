@@ -73,8 +73,37 @@ function yazi({ p, config: c }) {
     h('div', { style: { display: 'flex', gap: '1ch' } }, pill('NOR'), h('span', { style: { overflow: 'hidden' } }, '2,1M  coucher.png'), pill('3/7', true)));
 }
 
+/** superfile avec nos réglages : dossiers et disques à gauche, le panneau ouvert, l'aperçu en gros pixels, et les trois cadres du bas. */
+function superfile({ p, config: c }) {
+  const line = (icon, name, color = p.fg) => h('div', { style: { display: 'flex', gap: '1ch', padding: '0 1ch', whiteSpace: 'nowrap', overflow: 'hidden' } }, h('span', { style: { color } }, icon), name);
+  const title = (text) => h('b', { style: { display: 'block', color: p.main, padding: '0 1ch', margin: '.4em 0' } }, text);
+  const file = (kind, name, on) => h('div', { style: { display: 'flex', gap: '1ch', whiteSpace: 'nowrap', overflow: 'hidden', color: on ? p.main : p.fg } }, h('span', { style: { width: '1ch', color: p.main } }, on ? '\uf054' : ''), h('span', { style: { color: p[kind.color] } }, kind.icon), name);
+  const box = (text, rows) => h('div', { style: { flex: '1 1 0', minWidth: 0, border: `1px solid ${p.dim}`, borderRadius: '6px', padding: '.8em 1ch .3em', position: 'relative' } },
+    h('span', { style: { position: 'absolute', top: '-.8em', left: '2ch', color: p.dim } }, text), rows.map((r) => h('div', { style: { overflow: 'hidden', whiteSpace: 'nowrap' } }, r)));
+  // Un paysage de 16 × 10 carrés aux couleurs de la palette.
+  const pixel = (i) => {
+    const x = i % 16;
+    const y = Math.floor(i / 16);
+    if ((x - 11) ** 2 + (y - 2.5) ** 2 < 5) return p.yellow;
+    if (y > 7 + Math.sin(x / 3)) return p.blue;
+    return y > 5 + Math.cos(x / 4) ? p.green : y > 2 ? p.magenta : p.raised;
+  };
+  const image = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(16, 1fr)', aspectRatio: '16/10' } }, Array.from({ length: 160 }, (_, i) => h('i', { style: { background: pixel(i) } })));
+  return h('div', { class: 'term', style: { height: '100%', display: 'flex', flexDirection: 'column', gap: '1.1em', fontFamily: `'${FONTS[c.font].mono}'` } },
+    h('div', { style: { flex: 1, minHeight: 0, display: 'flex', gap: '1ch', overflow: 'hidden' } },
+      h('div', { style: { flex: '2 1 0', minWidth: 0 } }, title('\uf07b superfile'), line('\u{f02dc}', 'Home'), line('\u{f01c4}', 'Desktop'), line('\u{f03d4}', 'Downloads'), line('\u{f02e9}', 'Pictures'), title('\u{f11f0} Disks'), line('\u{f11f0}', 'C:'), line('\u{f11f0}', 'D:')),
+      h('div', { style: { flex: '4 1 0', minWidth: 0, border: `1px solid ${p.main}`, borderRadius: '6px', overflow: 'hidden' } },
+        h('div', { style: { color: p.main, borderBottom: `1px solid ${p.main}`, padding: '.2em 1ch', marginBottom: '.3em' } }, '\uf07b ~\\Pictures'),
+        file(FOLDER, 'Captures'), file(FOLDER, 'Vacances'), file(KINDS.image, 'coucher.png', true), file(KINDS.image, 'lagon.jpg'), file(KINDS.video, 'plage.mp4'), file(KINDS.archive, 'photos.zip'), file(KINDS.text, 'notes.txt')),
+      h('div', { style: { flex: '4 1 0', minWidth: 0 } }, image)),
+    h('div', { style: { display: 'flex', gap: '1ch' } }, box('Processes', ['No processes running']), box('Metadata', ['Name  coucher.png', 'Size  2.10 MiB']), box('Clipboard', ['No content'])));
+}
+
+const IN_TERMINAL = { yazi, superfile };
+
 export function files({ p, config }) {
-  if (config.explorer === 'yazi') return yazi({ p, config });
+  const own = IN_TERMINAL[config.explorer];
+  if (own) return own({ p, config });
   const row = (icon, name, c) => h('div', { style: { padding: '9px 20px', display: 'flex', gap: '14px', fontSize: '15px' } }, h('i', { class: 'g', style: { color: p[c], fontSize: '19px' } }, icon), name);
   return h('div', { style: { padding: '12px 0' } }, [['\uf07b', 'Documents', 'yellow'], ['\uf07b', 'Images', 'yellow'], ['\uf07b', 'Musique', 'yellow'], ['\uf07b', 'Téléchargements', 'yellow'], ['\uf1c5', 'capture.png', 'magenta'], ['\uf15c', 'notes.txt', 'blue']].map((x) => row(...x)));
 }

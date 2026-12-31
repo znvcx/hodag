@@ -7,6 +7,7 @@ const tools = [
   ['glazewm', 'GlazeWM', 'range les fenêtres côte à côte'], ['yasb', 'YASB', 'affiche la barre et la barre magique'],
   ['fastfetch', 'fastfetch', 'montre la fiche du PC à l’ouverture du terminal'], ['btop', 'btop', 'surveille le processeur, la mémoire et le réseau'],
   ['yazi', 'Yazi', 'montre tes fichiers dans le terminal, si tu le choisis'],
+  ['superfile', 'superfile', 'fait de même, en panneaux, si tu le préfères'],
 ];
 
 export const aboutPanel = () => h('article', { class: 'read' },

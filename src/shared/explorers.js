@@ -1,9 +1,27 @@
 // Les explorateurs de fichiers proposés, et ce que l'aperçu, l'aide-mémoire et les fichiers écrits ont en commun.
 
-/** `tool` : le logiciel à télécharger, s'il en faut un. */
+/** Les gestes à connaître. Ils ne dépendent pas des touches choisies dans Hodag. */
+const YAZI_KEYS = [
+  { keys: ['↑', '↓'], label: 'Parcourir la liste' }, { keys: ['→'], label: 'Entrer dans le dossier' }, { keys: ['←'], label: 'Remonter au dossier parent' },
+  { keys: ['Entrée'], label: 'Ouvrir le fichier ou le dossier' }, { keys: ['Espace'], label: 'Sélectionner' },
+  { keys: ['Y'], label: 'Copier' }, { keys: ['X'], label: 'Couper' }, { keys: ['P'], label: 'Coller' },
+  { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
+  { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' },
+];
+const SUPERFILE_KEYS = [
+  { keys: ['↑', '↓'], label: 'Parcourir la liste' }, { keys: ['←'], label: 'Remonter au dossier parent' }, { keys: ['Entrée'], label: 'Ouvrir le fichier ou le dossier' },
+  { keys: ['S'], label: 'Aller aux dossiers et aux disques, à gauche' }, { keys: ['N'], label: 'Ouvrir un autre panneau' }, { keys: ['Tab'], label: 'Passer au panneau suivant' },
+  { keys: ['V'], label: 'Sélectionner plusieurs fichiers, avec Entrée' },
+  { keys: ['Y'], label: 'Copier' }, { keys: ['X'], label: 'Couper' }, { keys: ['P'], label: 'Coller' },
+  { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
+  { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' },
+];
+
+/** `tool` : le logiciel à télécharger, s'il en faut un, et son poids en Mo. `launcher` : le fichier qui l'ouvre avec nos réglages. */
 export const EXPLORERS = {
-  windows: { name: 'Explorateur Windows', hand: 'À la souris', note: 'Celui que tu connais, rien à installer', tool: null },
-  yazi: { name: 'Yazi', hand: 'Au clavier', note: 'En colonnes, à tes couleurs, avec l’aperçu des images', tool: 'yazi' },
+  windows: { name: 'Explorateur Windows', hand: 'À la souris', note: 'Celui que tu connais, rien à installer', tool: null, keys: [] },
+  yazi: { name: 'Yazi', hand: 'Au clavier', note: 'En colonnes, à tes couleurs, avec l’aperçu des images', tool: 'yazi', size: 17, launcher: 'yazi.cmd', keys: YAZI_KEYS },
+  superfile: { name: 'superfile', hand: 'Au clavier', note: 'En panneaux, avec tes disques à gauche. En anglais, images en gros pixels', tool: 'superfile', size: 15, launcher: 'superfile.cmd', keys: SUPERFILE_KEYS },
 };
 
 export const FOLDER = { icon: '\uf07b', color: 'main' };
@@ -19,12 +37,3 @@ export const KINDS = {
   program: { icon: '\uf085', color: 'green', exts: ['exe', 'msi', 'lnk'] },
 };
 export const OTHER = { icon: '\uf15b', color: 'fg' };
-
-/** Les gestes de Yazi à connaître. Ils ne dépendent pas des touches choisies dans Hodag. */
-export const YAZI_KEYS = [
-  { keys: ['↑', '↓'], label: 'Parcourir la liste' }, { keys: ['→'], label: 'Entrer dans le dossier' }, { keys: ['←'], label: 'Remonter au dossier parent' },
-  { keys: ['Entrée'], label: 'Ouvrir le fichier ou le dossier' }, { keys: ['Espace'], label: 'Sélectionner' },
-  { keys: ['Y'], label: 'Copier' }, { keys: ['X'], label: 'Couper' }, { keys: ['P'], label: 'Coller' },
-  { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
-  { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' },
-];

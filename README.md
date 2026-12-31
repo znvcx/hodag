@@ -73,7 +73,7 @@ Le terminal s'ouvre sur une fiche de ton PC et un dessin à choisir parmi 81 : r
 
 ### Choisir ton explorateur de fichiers
 
-Garde celui de Windows, ou prends [Yazi](https://github.com/sxyazi/yazi) : tes dossiers en colonnes dans le terminal, à tes couleurs, avec l'aperçu des images. Il se pilote au clavier, et ses touches s'ajoutent à l'aide-mémoire. L'explorateur de Windows reste disponible.
+Garde celui de Windows, ou prends [Yazi](https://github.com/sxyazi/yazi) : tes dossiers en colonnes dans le terminal, à tes couleurs, avec l'aperçu des images. Il se pilote au clavier, et ses touches s'ajoutent à l'aide-mémoire. Ou [superfile](https://github.com/yorukot/superfile) : des panneaux côte à côte, avec tes disques à gauche. L'explorateur de Windows reste disponible.
 
 ### Changer d'avis
 
@@ -140,6 +140,7 @@ Les touches citées dans cette page sont celles d'origine.
 | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | la fiche du PC dans le terminal |
 | [btop](https://github.com/aristocratos/btop4win) | le moniteur système (facultatif) |
 | [Yazi](https://github.com/sxyazi/yazi) | l'explorateur de fichiers dans le terminal (facultatif) |
+| [superfile](https://github.com/yorukot/superfile) | un autre explorateur dans le terminal, en panneaux (facultatif) |
 
 Les versions sont figées et leur empreinte SHA-256 est vérifiée. Ces outils vont dans `%LOCALAPPDATA%\Hodag`, sans droits administrateur. La police choisie est installée pour ton compte seulement, et le profil du terminal est ajouté à Windows Terminal. Les réglages sont écrits aux emplacements habituels (`~/.glzr/glazewm`, `~/.config/yasb`) après sauvegarde de ce qui s'y trouvait.
 

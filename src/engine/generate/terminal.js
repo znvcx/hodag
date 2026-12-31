@@ -1,9 +1,10 @@
 // Windows Terminal, l'invite PowerShell, fastfetch et btop.
 import { inkOn, isLight, mix, toRgb } from '../../shared/color.js';
 import { runs } from '../../shared/ascii.js';
+import { EXPLORERS } from '../../shared/explorers.js';
 import { logo } from '../../shared/logos.js';
 import { FONTS, normalize, resolvePalette } from '../../shared/model.js';
-import { APP, APP_DIR, PROFILE, PROFILE_FILES, PROFILE_MONITOR, YAZI_LAUNCHER } from './names.js';
+import { APP, APP_DIR, PROFILE, PROFILE_FILES, PROFILE_MONITOR } from './names.js';
 
 export function terminalFragment(config) {
   const c = normalize(config);
@@ -31,9 +32,10 @@ export function terminalFragment(config) {
   if (c.system.monitor) {
     profiles.push({ guid: '{8f1b5c52-3f0e-5a0b-9d61-62746f703477}', name: PROFILE_MONITOR, commandline: `"${APP}\\apps\\btop\\btop4win.exe"`, ...look, padding: '6' });
   }
-  if (c.explorer === 'yazi') {
+  const { launcher } = EXPLORERS[c.explorer];
+  if (launcher) {
     // /s et les guillemets doublés : le chemin reste entier, quel que soit le nom de l'utilisateur.
-    profiles.push({ guid: '{8f1b5c52-3f0e-5a0b-9d61-79617a690000}', name: PROFILE_FILES, commandline: `%SystemRoot%\\System32\\cmd.exe /d /s /c ""${APP}\\${YAZI_LAUNCHER}""`, startingDirectory: '%USERPROFILE%', ...look, padding: '6' });
+    profiles.push({ guid: '{8f1b5c52-3f0e-5a0b-9d61-79617a690000}', name: PROFILE_FILES, commandline: `%SystemRoot%\\System32\\cmd.exe /d /s /c ""${APP}\\${launcher}""`, startingDirectory: '%USERPROFILE%', ...look, padding: '6' });
   }
   return JSON.stringify({ profiles, schemes: [scheme] }, null, 2);
 }

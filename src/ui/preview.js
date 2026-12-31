@@ -1,5 +1,6 @@
 // Le faux bureau : mêmes tailles, mêmes couleurs et mêmes règles que les fichiers écrits à la fin.
 import { mix, rgba } from '../shared/color.js';
+import { EXPLORERS } from '../shared/explorers.js';
 import { Live, Motion, calmRate } from '../shared/live.js';
 import { FONTS, barEdge, barFor, wallpaperFor } from '../shared/model.js';
 import { comboLabel, shortcuts } from '../shared/shortcuts.js';
@@ -208,10 +209,10 @@ export class Preview {
   app(name) {
     const { p, config: c } = this;
     const t = c.terminal;
-    const yazi = name === 'files' && c.explorer === 'yazi';
-    const isTerm = name === 'terminal' || name === 'btop' || yazi;
+    const inTerm = name === 'files' && !!EXPLORERS[c.explorer].tool;
+    const isTerm = name === 'terminal' || name === 'btop' || inTerm;
     const body = h('div', { class: `in${isTerm && t.retro ? ' crt' : ''}`, style: {
-      background: isTerm ? 'var(--term)' : p.bg, color: p.fg, padding: isTerm ? `${name === 'btop' || yazi ? 6 : t.padding}px` : 0,
+      background: isTerm ? 'var(--term)' : p.bg, color: p.fg, padding: isTerm ? `${name === 'btop' || inTerm ? 6 : t.padding}px` : 0,
       fontSize: `${t.fontSize * 1.34}px`, fontFamily: isTerm || name === 'editor' ? `'${FONTS[c.font].mono}'` : 'Segoe UI',
     } }, apps[name](this));
     if ((isTerm && t.frameless) || c.windows.hideTitle) return [body];

@@ -1,7 +1,7 @@
 // Le contenu des étapes de composition, de l'ambiance aux fichiers.
 import { AMBIANCES, fromAmbiance } from '../shared/ambiances.js';
 import { isHex, isLight, mix, onColor, rgba } from '../shared/color.js';
-import { EXPLORERS, YAZI_KEYS } from '../shared/explorers.js';
+import { EXPLORERS } from '../shared/explorers.js';
 import { LOGOS, LOGO_GROUPS } from '../shared/logos.js';
 import { BAR_SHAPES, FONTS, GAUGES, HEATED, ICONS, PROMPTS, WALLPAPERS, WALLPAPER_GROUPS, WORKSPACE_STYLES, resolvePalette } from '../shared/model.js';
 import { HUES, HUE_NAMES, PALETTES, PALETTE_GROUPS, calculated, derivePalette, palettesFromPixels, recolor } from '../shared/palettes.js';
@@ -209,24 +209,24 @@ export const terminal = () => [
 /** L'explorateur en miniature, avec la palette et la police du moment. */
 const explorerPicture = (id) => {
   const c = { ...config, explorer: id };
-  const mono = id === 'yazi';
+  const mono = !!EXPLORERS[id].tool;
   return h('span', { class: 'pic mini', ariaHidden: 'true' }, h('span', { style: { background: palette.bg, color: palette.fg, fontFamily: mono ? `'${FONTS[config.font].mono}'` : 'Segoe UI' } }, filesView({ p: palette, config: c })));
 };
 
 export const fichiers = () => {
   const open = shortcuts(config).find((s) => s.id === 'files');
-  const yazi = config.explorer === 'yazi';
+  const chosen = EXPLORERS[config.explorer];
   return [
     h('h1', {}, 'Choisis ton explorateur de fichiers'),
     h('p', {}, 'Celui que ton raccourci ouvrira. L’explorateur de Windows reste toujours là, et les fenêtres «\u00a0Ouvrir\u00a0» et «\u00a0Enregistrer\u00a0» ne changent pas.'),
     h('div', { class: 'cards' }, Object.entries(EXPLORERS).map(([id, e]) => h('button', { class: 'card', ariaPressed: String(config.explorer === id), onclick: () => set({ explorer: id }) },
       explorerPicture(id), h('b', {}, e.name), h('small', {}, `${e.hand}. ${e.note}`)))),
     open?.binds.length > 0 && h('div', { class: 'short', style: { marginTop: '18px' } }, h('div', {}, open.label), keysEl(comboLabel(open))),
-    yazi && [
+    chosen.tool && [
       !open?.binds.length && h('p', { class: 'small dim', style: { marginTop: '18px' } }, 'Tu n’as pas de raccourci pour l’ouvrir. Tu le trouveras dans la barre magique, ou dans la liste des profils du terminal, sous le nom « Hodag fichiers ».'),
-      h('p', { class: 'small dim' }, 'Téléchargé seulement quand tu appliques (17 Mo). Il prend les couleurs, la police et la transparence de ton terminal.'),
+      h('p', { class: 'small dim' }, `Téléchargé seulement quand tu appliques (${chosen.size} Mo). Il prend les couleurs, la police et la transparence de ton terminal.`),
       h('h2', {}, 'Les touches à connaître'),
-      YAZI_KEYS.map((k) => h('div', { class: 'short' }, h('div', {}, k.label), keysEl(k.keys))),
+      chosen.keys.map((k) => h('div', { class: 'short' }, h('div', {}, k.label), keysEl(k.keys))),
     ],
   ];
 };

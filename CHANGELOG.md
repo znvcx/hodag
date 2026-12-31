@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Un nouvel explorateur au choix à l’étape « Fichiers » : superfile, avec ses panneaux côte à côte et tes disques à gauche, à tes couleurs.
+
 ## Version 1.12.0 (2026-12-31)
 
 - Hodag s’ouvre toujours, même si le fichier où il garde tes réglages a été abîmé par une coupure : ce fichier est mis de côté.

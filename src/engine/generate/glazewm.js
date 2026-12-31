@@ -1,3 +1,4 @@
+import { EXPLORERS } from '../../shared/explorers.js';
 import { WORKSPACE_STYLES, normalize, resolvePalette } from '../../shared/model.js';
 import { shortcuts } from '../../shared/shortcuts.js';
 import { APP, HELP, NEXT, PROFILE, PROFILE_FILES, PROFILE_MONITOR, SETUP } from './names.js';
@@ -39,7 +40,7 @@ export function glazewm(config, monitors) {
   const term = `shell-exec wt.exe ${c.terminal.frameless ? '--focus ' : ''}-p`;
   const commands = {
     terminal: () => [`${term} ${PROFILE}`],
-    files: () => [c.explorer === 'yazi' ? `${term} "${PROFILE_FILES}"` : 'shell-exec explorer.exe'],
+    files: () => [EXPLORERS[c.explorer].tool ? `${term} "${PROFILE_FILES}"` : 'shell-exec explorer.exe'],
     web: () => ['shell-exec explorer.exe https://duckduckgo.com'],
     btop: () => [`${term} "${PROFILE_MONITOR}"`],
     help: () => [`shell-exec ${APP}\\${HELP}`],

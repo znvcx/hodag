@@ -34,6 +34,11 @@ export const TOOLS = {
     url: 'https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-pc-windows-msvc.zip',
     sha256: '7c033e5f2de6355fd03d865319053fc97db780275974ed17653c057f5d0f8d21', inner: ['yazi-x86_64-pc-windows-msvc'],
   },
+  superfile: {
+    name: 'superfile', role: 'montre tes fichiers dans le terminal', version: '1.6.1', size: 14683054, exe: 'spf.exe',
+    url: 'https://github.com/yorukot/superfile/releases/download/v1.6.1/superfile-windows-v1.6.1-amd64.zip',
+    sha256: 'dd7156c51bbbba7a0a0d1fcb10ebf60560762c4917729c40450641e27e2cb7c5', inner: ['dist', 'superfile-windows-v1.6.1-amd64'],
+  },
 };
 
 export const neededTools = (c) => [

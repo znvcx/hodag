@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { EXPLORERS } from '../shared/explorers.js';
 import { FONTS, needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { barItems } from '../shared/util.js';
 import { captureBackup, keepOriginal, readOriginal, readState, saveState } from './backup.js';
@@ -122,11 +123,8 @@ export class Engine {
     await write(this.at('shell.ps1'), '\ufeff' + gen.shellScript(config));
     await write(this.at('logo.txt'), gen.logoFile(config));
     await this.writeSummary(config);
-    if (config.explorer === 'yazi') {
-      for (const f of gen.YAZI_PLUGIN) await write(this.at('yazi', 'plugins', f), await fs.readFile(path.join(this.assets, 'yazi', f), 'utf8'));
-      for (const [f, content] of Object.entries(gen.yaziFiles(config))) await write(this.at('yazi', f), content);
-      await write(this.at(gen.YAZI_LAUNCHER), gen.yaziLauncher());
-    }
+    if (config.explorer === 'yazi') for (const f of gen.YAZI_PLUGIN) await write(this.at('yazi', 'plugins', f), await fs.readFile(path.join(this.assets, 'yazi', f), 'utf8'));
+    for (const [f, content] of Object.entries(gen.explorerFiles(config))) await write(this.at(f), content);
     const btop = this.at('apps', 'btop');
     if (config.system.monitor && existsSync(btop)) {
       await write(path.join(btop, 'themes', 'hodag.theme'), gen.btopTheme(config));
@@ -184,7 +182,7 @@ export class Engine {
         { ...line({ ...this.app, args: [...this.app.args, '--style=suivant'] }), file: this.at(gen.NEXT) },
       ] : [],
     };
-    plan.actions = config.bar.enabled && barItems(config.bar).includes('launcher') ? [...gen.ACTIONS, ...(config.explorer === 'yazi' ? [gen.ACTION_FILES] : [])] : [];
+    plan.actions = config.bar.enabled && barItems(config.bar).includes('launcher') ? [...gen.ACTIONS, ...(EXPLORERS[config.explorer].tool ? [gen.actionFiles(EXPLORERS[config.explorer].name)] : [])] : [];
     if (config.system.accent) plan.registry = this.windows.accentRegistry(p);
     if (config.system.hideTaskbar) plan.taskbar = 1;
     plan.iconsHidden = config.system.hideIcons ? true : undefined;
@@ -232,7 +230,7 @@ export class Engine {
       out.glazewm, out.styles, out.yasb, out.terminal,
       this.at('shell.ps1'), this.at('logo.txt'), this.at('fastfetch.jsonc'),
       path.join(btop, 'themes', 'hodag.theme'), path.join(btop, 'btop.conf'),
-      this.at(gen.YAZI_LAUNCHER), ...Object.keys(gen.yaziFiles({})).map((f) => this.at('yazi', f)),
+      ...Object.keys(EXPLORERS).flatMap((explorer) => Object.keys(gen.explorerFiles({ explorer }))).map((f) => this.at(f)),
     ];
   }
 
@@ -382,7 +380,7 @@ export class Engine {
     const absent = [];
     for (const id of neededTools(c)) if (!(await isInstalled(id, this.at('apps', id)))) absent.push(TOOLS[id].name);
     check('tools', 'Programmes installés', !absent.length, `Manque : ${absent.join(', ')}`);
-    check('files', 'Fichiers de réglages', has(out.terminal, this.at('shell.ps1'), ...(c.explorer === 'yazi' ? [this.at(gen.YAZI_LAUNCHER), this.at('yazi', 'theme.toml')] : []), ...(c.windows.tiling ? [out.glazewm] : []), ...(c.bar.enabled ? [out.yasb, out.styles] : [])), 'Des fichiers ont disparu');
+    check('files', 'Fichiers de réglages', has(out.terminal, this.at('shell.ps1'), ...Object.keys(gen.explorerFiles(c)).map((f) => this.at(f)), ...(c.windows.tiling ? [out.glazewm] : []), ...(c.bar.enabled ? [out.yasb, out.styles] : [])), 'Des fichiers ont disparu');
     if (!this.system) return checks;
     if (this.app) check('links', 'Boutons et raccourcis', has(...[gen.SETUP, gen.HELP, gen.NEXT].map((f) => this.at(f))), 'Des raccourcis ont disparu');
     if (c.windows.tiling) {

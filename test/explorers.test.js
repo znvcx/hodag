@@ -45,3 +45,18 @@ test('le module d’Entrée commence par « @sync », sans quoi Yazi n’ouvre r
   const plugin = gen.yaziFiles(normalize({ explorer: 'yazi' }))['plugins/hodag-entrer.yazi/main.lua'];
   assert.equal(plugin.split('\n')[0], '--- @sync entry');
 });
+
+test('superfile : isolé, à la palette, et sans touche en double', () => {
+  const c = normalize({ explorer: 'superfile' });
+  assert.ok(neededTools(c).includes('superfile') && !neededTools(c).includes('yazi'));
+  const files = gen.explorerFiles(c);
+  for (const k of ['CONFIG', 'DATA', 'STATE', 'CACHE']) assert.ok(files['superfile.cmd'].includes(`XDG_${k}_HOME=%~dp0superfile`), k);
+  assert.match(files['superfile/superfile/config.toml'], /auto_check_update = false/);
+  const theme = files['superfile/superfile/theme/hodag.toml'];
+  assert.ok(theme.includes(resolvePalette(c).main));
+  assert.doesNotMatch(theme, /undefined|null|NaN/);
+  const rows = files['superfile/superfile/hotkeys.toml'].split('\n').filter((l) => l.includes(' = ') && !l.includes('_typing'));
+  const keys = rows.flatMap((l) => JSON.parse(l.split(' = ')[1]).filter(Boolean));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(gen.explorerFiles(plain), {});
+});

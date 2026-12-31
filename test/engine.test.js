@@ -24,7 +24,7 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   await fs.writeFile(out.yasb, 'config perso de quelqu’un');
 
   // Installations en parallèle ici pour gagner du temps ; l'application les fait l'une après l'autre.
-  await Promise.all(['yasb', 'fastfetch', 'btop', 'yazi'].map((id) => e.install(id)));
+  await Promise.all(['yasb', 'fastfetch', 'btop', 'yazi', 'superfile'].map((id) => e.install(id)));
   await e.install('glazewm');
   for (const id of Object.keys(TOOLS)) assert.ok(existsSync(e.exe(id)), id);
   assert.ok(existsSync(e.at('apps', 'glazewm', 'cli', 'glazewm.exe')));
@@ -38,6 +38,9 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   await e.apply({ ...fromAmbiance(AMBIANCES[0]), explorer: 'yazi' }, render);
   for (const f of ['yazi.cmd', 'yazi/theme.toml', 'yazi/plugins/mime-ext.yazi/local.lua', 'yazi/plugins/hodag-fiche.yazi/main.lua']) assert.ok(existsSync(e.at(f)), f);
   assert.match(await fs.readFile(out.terminal, 'utf8'), /Hodag fichiers/);
+  await e.apply({ ...fromAmbiance(AMBIANCES[0]), explorer: 'superfile' }, render);
+  for (const f of ['superfile.cmd', 'superfile/superfile/config.toml', 'superfile/superfile/theme/hodag.toml']) assert.ok(existsSync(e.at(f)), f);
+  assert.match(await fs.readFile(out.terminal, 'utf8'), /superfile\.cmd/);
   await e.apply(fromAmbiance(AMBIANCES[0]), render);
   await e.apply(fromAmbiance(AMBIANCES[2]), render);
   assert.equal((await e.state()).config.name, AMBIANCES[2].name);
