@@ -77,7 +77,9 @@ Le terminal s'ouvre sur une fiche de ton PC et un dessin à choisir parmi 81 : r
 
 ### Composer ton moniteur système
 
-Processeur, mémoire, disques, réseau, programmes : choisis ce que [btop](https://github.com/aristocratos/btop4win) affiche, à quelle place, avec quel style de graphiques et quelles couleurs. Quatre modèles pour partir.
+![L'étape Moniteur, avec ses quatre modèles et l'aperçu de btop](docs/etape-moniteur.webp)
+
+`Alt + G` ouvre [btop](https://github.com/aristocratos/btop4win), qui montre en direct ce que fait ton PC. Choisis ce qu'il affiche (processeur, mémoire, disques, réseau, programmes), à quelle place, avec quel style de graphiques et quelles couleurs. Quatre modèles servent de point de départ. Les autres réglages de btop restent dans son propre menu, avec `Échap`.
 
 ### Choisir ton explorateur de fichiers
 
@@ -172,6 +174,7 @@ Les scènes sont dans `src/shared/scenes.js` (dessin, plan par plan), `live.js` 
 - Au changement de bureau, les fenêtres apparaissent d'un coup : GlazeWM n'a pas de transition. Seuls la barre et le fond glissent.
 - Les fenêtres lancées en administrateur peuvent échapper au rangement.
 - Lively et Wallpaper Engine cachent le fond de Hodag : l'application prévient.
+- Le moniteur ouvert pendant que tu appliques garde ses anciens réglages : ferme-le, puis applique à nouveau.
 - Certains jeux et certaines applications dessinent leur propre pointeur : le tien n'y apparaît pas.
 - Après « Tout annuler », un diaporama ou « Windows à la une » se réactive à la main dans les Paramètres.
 
