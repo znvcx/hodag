@@ -1,5 +1,5 @@
 import { EXPLORERS } from '../../shared/explorers.js';
-import { WORKSPACE_STYLES, normalize, resolvePalette } from '../../shared/model.js';
+import { APP_TITLE, WORKSPACE_STYLES, normalize, resolvePalette } from '../../shared/model.js';
 import { shortcuts } from '../../shared/shortcuts.js';
 import { APP, HELP, NEXT, PROFILE, PROFILE_FILES, PROFILE_MONITOR, SETUP } from './names.js';
 import { doc } from './yaml.js';
@@ -95,7 +95,9 @@ export function glazewm(config, monitors) {
     })),
     window_rules: [
       { commands: ['ignore'], match: [
-        { window_process: { regex: '(?i)^(yasb|yasb_themes|zebar|Hodag)$' } },
+        { window_process: { regex: '(?i)^(yasb|yasb_themes|zebar)$' } },
+        // Le fond animé, l'aide-mémoire et les messages restent libres ; la fenêtre de l'application, elle, se range comme les autres.
+        { window_process: { regex: '(?i)^Hodag$' }, window_title: { not_regex: `^${APP_TITLE}$` } },
         // La classe en plus du titre : le terminal s'appelle « Hodag » lui aussi, et doit être rangé.
         { window_title: { equals: 'Hodag' }, window_class: { equals: 'Chrome_WidgetWin_1' } },
         { window_title: { regex: '[Pp]icture.in.[Pp]icture|Image dans l.image' }, window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' } },

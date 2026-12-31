@@ -8,7 +8,7 @@ import { load } from 'js-yaml';
 import * as gen from '../src/engine/generate.js';
 import { contrast, onColor } from '../src/shared/color.js';
 import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
-import { WIDGETS, barFor, keepHabits, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
+import { APP_TITLE, WIDGETS, barFor, keepHabits, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
 import { PALETTES } from '../src/shared/palettes.js';
 import { KEYS, MODS, comboLabel, refusal, shortcuts } from '../src/shared/shortcuts.js';
 
@@ -57,7 +57,12 @@ test('le terminal n’est jamais pris pour la fenêtre de l’application', () =
   const says = (m, v) => !m || (m.equals !== undefined ? m.equals === v : m.regex ? new RegExp(m.regex.replace('(?i)', ''), 'i').test(v) : !new RegExp(m.not_regex).test(v));
   const ignored = (process, title, cls) => ignore.match.some((m) => says(m.window_process, process) && says(m.window_title, title) && says(m.window_class, cls));
   for (const { name } of JSON.parse(gen.terminalFragment({})).profiles) assert.equal(ignored('WindowsTerminal', name, 'CASCADIA_HOSTING_WINDOW_CLASS'), false, name);
-  assert.ok(ignored('electron', 'Hodag', 'Chrome_WidgetWin_1'), 'l’application, elle, reste libre');
+  for (const app of ['Hodag', 'electron']) {
+    assert.ok(ignored(app, 'Hodag', 'Chrome_WidgetWin_1'), 'le fond animé et l’aide-mémoire restent libres');
+    assert.equal(ignored(app, APP_TITLE, 'Chrome_WidgetWin_1'), false, 'l’application se range comme les autres');
+  }
+  assert.ok(ignored('Hodag', 'Hodag, fond', 'Chrome_WidgetWin_1'));
+  assert.match(readFileSync(new URL('../src/ui/index.html', import.meta.url), 'utf8'), new RegExp(`<title>${APP_TITLE}</title>`));
 });
 
 test('chaque règle de style est refermée et sans valeur manquante', () => {

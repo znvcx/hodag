@@ -151,6 +151,9 @@ export const PROMPTS = {
   twoline: { name: 'Deux lignes', note: 'Le chemin au-dessus, la commande en dessous' },
 };
 
+/** Le titre de la fenêtre de l'application, et d'elle seule : GlazeWM la reconnaît à lui. Le même que dans ui/index.html. */
+export const APP_TITLE = 'Hodag - Personnalisation';
+
 export const DEFAULTS = {
   v: 5,
   name: 'Mon rice',

@@ -12,7 +12,7 @@ import { TOOLS, neededTools } from './engine/tools.js';
 import { fetchUpdate, findUpdate, placeInstaller, placePortable, replaced, sweep, takePlace } from './engine/update.js';
 import { launch, processes } from './engine/windows.js';
 import { isHex } from './shared/color.js';
-import { normalize, withoutLocalImages } from './shared/model.js';
+import { APP_TITLE, normalize, withoutLocalImages } from './shared/model.js';
 import { command, openWindow } from './window.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +44,8 @@ const wanted = (argv) => argv.find((a) => a.startsWith('--etape='))?.slice(8) ||
 function open() {
   const area = screen.getPrimaryDisplay().workAreaSize;
   win = openWindow({
-    title: 'Hodag', width: Math.min(1560, area.width - 60), height: Math.min(960, area.height - 60), minWidth: 1000, minHeight: 640,
+    // Petit minimum : rangée par GlazeWM dans une case étroite, elle ne doit pas déborder sur les autres.
+    title: APP_TITLE, width: Math.min(1560, area.width - 60), height: Math.min(960, area.height - 60), minWidth: 480, minHeight: 400,
     backgroundColor: '#10252b', show: false, titleBarStyle: 'hidden', titleBarOverlay: { color: '#10252b', symbolColor: '#e3eedd', height: 52 },
     icon: path.join(here, '..', 'assets', 'icon.png'),
     preload: path.join(here, 'preload.cjs'), page: path.join(here, 'ui', 'index.html'),

@@ -6,7 +6,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  display: grid; grid-template-rows: 52px 1fr; background: var(--bg); color: var(--fg); overflow: hidden; user-select: none;
+  display: grid; grid-template: 52px minmax(0, 1fr) / minmax(0, 1fr); background: var(--bg); color: var(--fg); overflow: hidden; user-select: none;
   font: 400 15px/1.45 Interface, 'Segoe UI', sans-serif; font-stretch: 95%;
 }
 button, input, select { font: inherit; color: inherit; }
@@ -265,4 +265,23 @@ dialog h1 { font-size: 25px; }
 .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: color-mix(in srgb, var(--surface), #000 15%); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 14px; }
 .taskbar i { width: 24px; height: 24px; border-radius: 5px; background: var(--dim); } .taskbar i:first-child { background: var(--main); }
 .icons { position: absolute; left: 24px; display: grid; gap: 30px; } .icons i { width: 46px; height: 46px; border-radius: 6px; background: color-mix(in srgb, var(--fg), transparent 35%); }
+/* Rangée dans une case étroite : l'aperçu passe au-dessus des réglages, et s'efface s'il n'y a plus la hauteur. « Agrandir l'aperçu » le montre toujours. */
+@media (max-width: 1040px) {
+  #top { gap: 12px; }
+  #tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  #tabs button { padding: 6px 9px; }
+  body:not(.wide, .reading) main { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  body:not(.wide, .reading) #steps { grid-area: 1 / 1 / 3 / 2; }
+  body:not(.wide, .reading) #stage { grid-area: 1 / 2; }
+  body:not(.wide, .reading) #panel { grid-area: 2 / 2; }
+  #under { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #under > * { flex: none; }
+}
+@media (max-width: 1040px) and (max-height: 860px) {
+  body:not(.wide, .reading) main { grid-template-rows: minmax(0, 1fr); }
+  body:not(.wide, .reading) #steps, body:not(.wide, .reading) #panel { grid-row: 1; }
+  body:not(.wide) #stage { display: none; }
+}
+@media (max-width: 640px) { #brand b { display: none; } #top { padding-left: 12px; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
