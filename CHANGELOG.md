@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.14.0 (2026-12-31)
 
 - Encore un explorateur au choix à l’étape « Fichiers » : Sigma, une vraie application en français, à la souris, avec onglets, aperçus et tes couleurs.
 
