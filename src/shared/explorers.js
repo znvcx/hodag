@@ -7,6 +7,7 @@ const YAZI_KEYS = [
   { keys: ['Y'], label: 'Copier' }, { keys: ['X'], label: 'Couper' }, { keys: ['P'], label: 'Coller' },
   { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
   { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' },
+  { keys: ['Clic'], label: 'Choisir un fichier' }, { keys: ['Clic droit'], label: 'Ouvrir le fichier' }, { keys: ['Molette'], label: 'Parcourir la liste' },
 ];
 const SUPERFILE_KEYS = [
   { keys: ['↑', '↓'], label: 'Parcourir la liste' }, { keys: ['←'], label: 'Remonter au dossier parent' }, { keys: ['Entrée'], label: 'Ouvrir le fichier ou le dossier' },
@@ -14,14 +15,14 @@ const SUPERFILE_KEYS = [
   { keys: ['V'], label: 'Sélectionner plusieurs fichiers, avec Entrée' },
   { keys: ['Y'], label: 'Copier' }, { keys: ['X'], label: 'Couper' }, { keys: ['P'], label: 'Coller' },
   { keys: ['F2'], label: 'Renommer' }, { keys: ['A'], label: 'Créer un fichier, ou un dossier si le nom finit par /' }, { keys: ['Suppr'], label: 'Mettre à la corbeille' },
-  { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' },
+  { keys: ['F'], label: 'Filtrer la liste' }, { keys: ['F1'], label: 'Voir toutes les touches (en anglais)' }, { keys: ['Q'], label: 'Fermer' }, { keys: ['Molette'], label: 'Parcourir la liste (les clics ne font rien)' },
 ];
 
 /** `tool` : le logiciel à télécharger, s'il en faut un, et son poids en Mo. `launcher` : le fichier qui l'ouvre avec nos réglages. */
 export const EXPLORERS = {
   windows: { name: 'Explorateur Windows', hand: 'À la souris', note: 'Celui que tu connais, rien à installer', tool: null, keys: [] },
-  yazi: { name: 'Yazi', hand: 'Au clavier', note: 'En colonnes, à tes couleurs, avec l’aperçu des images', tool: 'yazi', size: 17, launcher: 'yazi.cmd', keys: YAZI_KEYS },
-  superfile: { name: 'superfile', hand: 'Au clavier', note: 'En panneaux, avec tes disques à gauche. En anglais, images en gros pixels', tool: 'superfile', size: 15, launcher: 'superfile.cmd', keys: SUPERFILE_KEYS },
+  yazi: { name: 'Yazi', hand: 'Au clavier, et un peu à la souris', note: 'En colonnes, à tes couleurs, avec l’aperçu des images', tool: 'yazi', size: 17, launcher: 'yazi.cmd', keys: YAZI_KEYS },
+  superfile: { name: 'superfile', hand: 'Au clavier et à la molette, sans les clics', note: 'En panneaux, avec tes disques à gauche. En anglais, images en gros pixels', tool: 'superfile', size: 15, launcher: 'superfile.cmd', keys: SUPERFILE_KEYS },
 };
 
 export const FOLDER = { icon: '\uf07b', color: 'main' };

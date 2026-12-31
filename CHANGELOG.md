@@ -4,6 +4,7 @@
 
 ## À venir
 
+- L’étape « Fichiers » et l’aide-mémoire disent ce que la souris sait faire dans chaque explorateur.
 - Un nouvel explorateur au choix à l’étape « Fichiers » : superfile, avec ses panneaux côte à côte et tes disques à gauche, à tes couleurs.
 
 ## Version 1.12.0 (2026-12-31)
