@@ -2,6 +2,7 @@
 // normalize() est la seule porte d'entrée : tout ce qui en sort est borné et sûr
 // à écrire dans un fichier de configuration (les fichiers .riz importés viennent d'inconnus).
 import { isHex } from './color.js';
+import { EXPLORERS } from './explorers.js';
 import { LOGOS, cleanMosaic } from './logos.js';
 import { PATTERNS } from './patterns.js';
 import { FREE, HUES, PALETTES, derivePalette } from './palettes.js';
@@ -129,8 +130,8 @@ export const RULES = {
 /** Faut-il un compagnon en arrière-plan ? C'est lui qui anime le fond, repère les jeux, protège l'écran, répartit les fenêtres sur deux lignes et les déplace à la souris. */
 export const needsCompanion = (c) => c.wallpaper.animate || c.system.games || (c.system.oled && c.bar.enabled) || (c.windows.tiling && (c.windows.layout === 'grid' || c.windows.drag));
 
-/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres, températures et options de Windows restent. */
-export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system, bar: { ...next.bar, temps: now.bar.temps } });
+/** Changer de décor ne change pas les habitudes : touches, règles, disposition des fenêtres, explorateur, températures et options de Windows restent. */
+export const keepHabits = (next, now) => ({ ...next, mod: now.mod, keys: now.keys, windows: { ...next.windows, rules: now.windows.rules, layout: now.windows.layout, drag: now.windows.drag }, system: now.system, bar: { ...next.bar, temps: now.bar.temps }, explorer: now.explorer });
 
 export const WORKSPACE_STYLES = {
   numbers: { name: 'Chiffres', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
@@ -172,6 +173,7 @@ export const DEFAULTS = {
   },
   terminal: { opacity: 88, fontSize: 12, prompt: 'twoline', fetch: true, logo: 'bowl', mosaic: null, padding: 18, cursor: 'bar', retro: false, frameless: true },
   system: { accent: true, hideTaskbar: true, hideIcons: true, autostart: true, monitor: true, games: true, oled: false },
+  explorer: 'windows',
   mod: 'alt',
   keys: {}, // seulement ce qui s'écarte des touches d'origine
 };
@@ -249,6 +251,7 @@ export function normalize(input) {
       retro: bool(term.retro, false), frameless: bool(term.frameless, true),
     },
     system: Object.fromEntries(Object.entries(d.system).map(([k, v]) => [k, bool(sys[k], v)])),
+    explorer: pick(c.explorer, EXPLORERS, d.explorer),
     mod: pick(c.mod, MODS, 'alt'),
     keys: cleanKeys(c.keys),
   };

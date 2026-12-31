@@ -1,8 +1,9 @@
-// Les quatre logiciels libres que Hodag installe : où les prendre, et comment vérifier qu'ils sont intacts.
+// Les logiciels libres que Hodag installe : où les prendre, et comment vérifier qu'ils sont intacts.
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
+import { EXPLORERS } from '../shared/explorers.js';
 import { retry } from './files.js';
 import { BIN, run } from './windows.js';
 
@@ -28,10 +29,15 @@ export const TOOLS = {
     url: 'https://github.com/aristocratos/btop4win/releases/download/v1.0.5/btop4win-x64.zip',
     sha256: '8275899f02ddc82523f23356836a427c9bba996ca17ef24057a1020dbcd3e951', inner: ['btop4win'],
   },
+  yazi: {
+    name: 'Yazi', role: 'montre tes fichiers dans le terminal', version: '26.9.1', size: 17126329, exe: 'yazi.exe',
+    url: 'https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-pc-windows-msvc.zip',
+    sha256: '7c033e5f2de6355fd03d865319053fc97db780275974ed17653c057f5d0f8d21', inner: ['yazi-x86_64-pc-windows-msvc'],
+  },
 };
 
 export const neededTools = (c) => [
-  c.windows.tiling && 'glazewm', c.bar.enabled && 'yasb', c.terminal.fetch && 'fastfetch', c.system.monitor && 'btop',
+  c.windows.tiling && 'glazewm', c.bar.enabled && 'yasb', c.terminal.fetch && 'fastfetch', c.system.monitor && 'btop', EXPLORERS[c.explorer].tool,
 ].filter(Boolean);
 
 /** Télécharge en mémoire et ne rend le contenu que s'il est exactement celui attendu. */

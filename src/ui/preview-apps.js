@@ -1,5 +1,7 @@
 // Le contenu des fausses fenêtres.
 import { inkOn } from '../shared/color.js';
+import { FOLDER, KINDS } from '../shared/explorers.js';
+import { FONTS } from '../shared/model.js';
 import { h } from './dom.js';
 import { logoView } from './logo-view.js';
 import { info } from './state.js';
@@ -51,7 +53,28 @@ export function btop({ p }) {
     h('div', { style: { display: 'flex', gap: '8px', flex: 1, minHeight: 0 } }, box('mémoire', p.magenta, [meter('Utilisée', 42, p.red), meter('Cache', 27, p.cyan), meter('Libre', 58, p.green)]), box('réseau', p.cyan, graph(p.blue, p.cyan, p.green))));
 }
 
-export function files({ p }) {
+/** Yazi, tel qu'il s'ouvre avec nos réglages : le dossier parent, le dossier ouvert, l'aperçu du fichier choisi. */
+function yazi({ p, config: c }) {
+  const row = ({ icon, color }, name, size = '', bg = null) => h('div', { style: { display: 'flex', gap: '1ch', padding: '0 1ch', borderRadius: '1em', color: color === FOLDER.color ? p.main : p.fg, background: bg || 'none', fontWeight: bg === p.raised ? 700 : 400 } },
+    h('span', { style: { color: p[color] } }, icon), h('span', { style: { flex: 1, overflow: 'hidden' } }, name), size);
+  const dir = (name, icon = FOLDER.icon) => [{ icon, color: FOLDER.color }, name];
+  const column = (flex, kids, last) => h('div', { style: { flex: `${flex} 1 0`, minWidth: 0, overflow: 'hidden', padding: '0 .5ch', borderRight: last ? 0 : `1px solid ${p.raised}` } }, kids);
+  const pill = (text, right) => h('span', { style: { background: p.main, color: inkOn(p.main, p), fontWeight: 700, padding: '0 1.5ch', borderRadius: '1em', marginLeft: right ? 'auto' : 0 } }, text);
+  // L'image choisie : un petit paysage aux couleurs de la palette.
+  const image = h('div', { style: { aspectRatio: '4/3', position: 'relative', overflow: 'hidden', background: `linear-gradient(${p.surface}, ${p.magenta})` } },
+    h('i', { style: { position: 'absolute', left: '58%', top: '18%', width: '22%', aspectRatio: '1', borderRadius: '50%', background: p.yellow } }),
+    [[p.green, '56%', '-14%'], [p.blue, '72%', '18%']].map(([background, top, left]) => h('i', { style: { position: 'absolute', top, left, width: '110%', height: '80%', borderRadius: '50%', background } })));
+  return h('div', { class: 'term', style: { height: '100%', display: 'flex', flexDirection: 'column', fontFamily: `'${FONTS[c.font].mono}'` } },
+    h('b', { style: { color: p.main } }, '~\\Pictures'),
+    h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
+      column(2, [row(...dir('Desktop', '\uf108')), row(...dir('Documents', '\uf07c')), row(...dir('Downloads', '\uf019')), row(...dir('Music', '\uf001')), row(...dir('Pictures', '\uf03e'), '', p.surface), row(...dir('Videos', '\uf008'))]),
+      column(4, [row(...dir('Captures'), '12'), row(...dir('Vacances'), '48'), row(KINDS.image, 'coucher.png', '2,1M', p.raised), row(KINDS.image, 'lagon.jpg', '3,4M'), row(KINDS.video, 'plage.mp4', '86M'), row(KINDS.archive, 'photos.zip', '140M'), row(KINDS.text, 'notes.txt', '1,2K')]),
+      column(4, image, true)),
+    h('div', { style: { display: 'flex', gap: '1ch' } }, pill('NOR'), h('span', { style: { overflow: 'hidden' } }, '2,1M  coucher.png'), pill('3/7', true)));
+}
+
+export function files({ p, config }) {
+  if (config.explorer === 'yazi') return yazi({ p, config });
   const row = (icon, name, c) => h('div', { style: { padding: '9px 20px', display: 'flex', gap: '14px', fontSize: '15px' } }, h('i', { class: 'g', style: { color: p[c], fontSize: '19px' } }, icon), name);
   return h('div', { style: { padding: '12px 0' } }, [['\uf07b', 'Documents', 'yellow'], ['\uf07b', 'Images', 'yellow'], ['\uf07b', 'Musique', 'yellow'], ['\uf07b', 'Téléchargements', 'yellow'], ['\uf1c5', 'capture.png', 'magenta'], ['\uf15c', 'notes.txt', 'blue']].map((x) => row(...x)));
 }

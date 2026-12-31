@@ -6,6 +6,7 @@ import { info } from './state.js';
 const tools = [
   ['glazewm', 'GlazeWM', 'range les fenêtres côte à côte'], ['yasb', 'YASB', 'affiche la barre et la barre magique'],
   ['fastfetch', 'fastfetch', 'montre la fiche du PC à l’ouverture du terminal'], ['btop', 'btop', 'surveille le processeur, la mémoire et le réseau'],
+  ['yazi', 'Yazi', 'montre tes fichiers dans le terminal, si tu le choisis'],
 ];
 
 export const aboutPanel = () => h('article', { class: 'read' },
@@ -13,7 +14,7 @@ export const aboutPanel = () => h('article', { class: 'read' },
   h('p', { class: 'lead' }, 'Hodag transforme ton bureau Windows 11 : des fenêtres qui se rangent toutes seules, une barre à ton goût, un fond animé et des couleurs accordées partout. Tu choisis en images, sans écrire une ligne de configuration.'),
   h('p', {}, 'Un bureau entièrement personnalisé s’appelle un « rice ». D’habitude, il faut des heures et des fichiers de réglages obscurs. Ici, tu composes le tien sur un aperçu fidèle, puis tu l’appliques en un clic.'),
   h('section', {}, h('h2', {}, 'Ce qu’il installe'),
-    h('p', {}, 'Quatre logiciels libres, que Hodag télécharge, vérifie et règle pour toi :'),
+    h('p', {}, 'Des logiciels libres, que Hodag télécharge, vérifie et règle pour toi :'),
     h('ul', { class: 'plain' }, tools.map(([id, name, role]) => h('li', {}, link(name, () => riz.open(id)), ` ${role}.`)))),
   h('section', {}, h('h2', {}, 'Ce qu’il change, et comment revenir'),
     h('ul', { class: 'plain' },

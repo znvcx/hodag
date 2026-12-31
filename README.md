@@ -30,7 +30,7 @@ Un bureau entièrement personnalisé s'appelle un « rice ». D'habitude, il dem
 
 ![L'étape Ambiance, avec l'aperçu du bureau à droite](docs/etape-ambiance.webp)
 
-Dix ambiances prêtes à l'emploi, puis sept étapes numérotées : ambiance, couleurs, fond, fenêtres, barre, terminal, installation. L'aperçu réagit à chaque choix. Rien ne change sur ton PC avant « Appliquer à mon PC ».
+Dix ambiances prêtes à l'emploi, puis huit étapes numérotées : ambiance, couleurs, fond, fenêtres, barre, terminal, fichiers, installation. L'aperçu réagit à chaque choix. Rien ne change sur ton PC avant « Appliquer à mon PC ».
 
 ### Choisir tes couleurs, ou les prendre dans une image
 
@@ -70,6 +70,10 @@ Cinq formes et 25 éléments à glisser où tu veux : bureaux, applis ouvertes, 
 ![L'étape Terminal, avec un trou noir en pixels](docs/etape-terminal.webp)
 
 Le terminal s'ouvre sur une fiche de ton PC et un dessin à choisir parmi 81 : renard, planète, torii, fusée, manette… ou sur ta propre image, changée en mosaïque de pixels. Ajoute la transparence, ou l'effet écran cathodique.
+
+### Choisir ton explorateur de fichiers
+
+Garde celui de Windows, ou prends [Yazi](https://github.com/sxyazi/yazi) : tes dossiers en colonnes dans le terminal, à tes couleurs, avec l'aperçu des images. Il se pilote au clavier, et ses touches s'ajoutent à l'aide-mémoire. L'explorateur de Windows reste disponible.
 
 ### Changer d'avis
 
@@ -135,6 +139,7 @@ Les touches citées dans cette page sont celles d'origine.
 | [YASB](https://github.com/amnweb/yasb) | la barre, la recherche d'applis, le menu d'arrêt |
 | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | la fiche du PC dans le terminal |
 | [btop](https://github.com/aristocratos/btop4win) | le moniteur système (facultatif) |
+| [Yazi](https://github.com/sxyazi/yazi) | l'explorateur de fichiers dans le terminal (facultatif) |
 
 Les versions sont figées et leur empreinte SHA-256 est vérifiée. Ces outils vont dans `%LOCALAPPDATA%\Hodag`, sans droits administrateur. La police choisie est installée pour ton compte seulement, et le profil du terminal est ajouté à Windows Terminal. Les réglages sont écrits aux emplacements habituels (`~/.glzr/glazewm`, `~/.config/yasb`) après sauvegarde de ce qui s'y trouvait.
 
@@ -191,10 +196,10 @@ npm run build    # crée les exécutables dans dist/
 - `src/aide/` : l'aide-mémoire des raccourcis (`Hodag.exe --raccourcis`).
 - `src/ui/` : l’interface, une étape par module, l’aperçu (`preview*.js`) et la mosaïque simulée (`wm.js`).
 
-Pour changer la version d'un outil : mettre à jour `TOOLS` dans `tools.js` (adresse, taille, empreinte) et, pour YASB, remplacer `test/yasb-schema.json`.
+Pour changer la version d'un outil : mettre à jour `TOOLS` dans `tools.js` (adresse, taille, empreinte) et, pour YASB, remplacer `test/yasb-schema.json`. Pour Yazi, prendre la révision de `mime-ext.yazi` écrite pour la même version : la plus récente vise souvent un Yazi pas encore publié.
 
 Chaque modification visible ajoute son entrée au journal : `node scripts/changelog.mjs "Résumé simple"`. Active le contrôle automatique après un clone avec `git config core.hooksPath .githooks`. La marche à suivre pour publier une version est dans [CLAUDE.md](CLAUDE.md).
 
 ## Licence et remerciements
 
-Code sous licence [MIT](LICENSE). Les polices gardent la leur, voir `assets/fonts`. `test/yasb-schema.json` vient de [YASB](https://github.com/amnweb/yasb). Hodag ne fait que réunir et configurer le travail des projets cités plus haut : merci à leurs auteurs.
+Code sous licence [MIT](LICENSE). Les polices gardent la leur, voir `assets/fonts`. `assets/yazi/mime-ext.yazi` vient de [yazi-rs/plugins](https://github.com/yazi-rs/plugins) (licence MIT). `test/yasb-schema.json` vient de [YASB](https://github.com/amnweb/yasb). Hodag ne fait que réunir et configurer le travail des projets cités plus haut : merci à leurs auteurs.

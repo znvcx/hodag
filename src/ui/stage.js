@@ -30,6 +30,14 @@ export function skin() {
   if (stale(document.body, p.bg + p.fg)) riz.chrome({ bg: p.bg, fg: p.fg });
 }
 
+/** À l'étape Fichiers, l'explorateur choisi est ouvert dans l'aperçu. */
+export function showFiles(on) {
+  if (preview.filesFirst === on) return;
+  preview.filesFirst = on;
+  preview.reset();
+  refresh();
+}
+
 export const isWide = () => document.body.classList.contains('wide');
 export function wide(on) { document.body.classList.toggle('wide', on); renderUnder(); }
 

@@ -24,6 +24,7 @@
     ],
     "asarUnpack": [
       "assets/fonts/**",
+      "assets/yazi/**",
       "src/engine/system.ps1",
       "**/node_modules/**/*.node"
     ],

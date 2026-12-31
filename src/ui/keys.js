@@ -117,7 +117,7 @@ window.addEventListener('keydown', (e) => {
   labelOf(e).forEach((l) => held.add(l));
   light();
   if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'z' && !/^(text)$/.test(e.target.type || '')) { e.preventDefault(); return back(); }
-  if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && /^Digit[1-7]$/.test(e.code)) { e.preventDefault(); return go(+e.code.at(-1) - 1); }
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && /^Digit[1-8]$/.test(e.code)) { e.preventDefault(); return go(+e.code.at(-1) - 1); }
   if (e.key === 'Escape' && !$('#ask').open) { if (isWide()) wide(false); return undefined; }
   if (!config.windows.tiling || $('#ask').open || e.getModifierState('AltGraph')) return undefined;
   if (e.key === 'Alt') { e.preventDefault(); return undefined; }

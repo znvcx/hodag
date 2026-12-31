@@ -1,0 +1,42 @@
+// L'explorateur choisi : un seul à la fois, téléchargé seulement s'il le faut, et gardé quand on change de décor.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { load } from 'js-yaml';
+import * as gen from '../src/engine/generate.js';
+import { TOOLS, neededTools } from '../src/engine/tools.js';
+import { EXPLORERS, KINDS } from '../src/shared/explorers.js';
+import { keepHabits, normalize, resolvePalette } from '../src/shared/model.js';
+
+const yazi = normalize({ explorer: 'yazi' });
+const plain = normalize({});
+const commands = (c) => load(gen.glazewm(c)).keybindings.flatMap((k) => k.commands);
+
+test('l’explorateur de Windows reste le choix d’origine', () => {
+  assert.equal(plain.explorer, 'windows');
+  for (const bad of ['rm', '__proto__', null, {}]) assert.equal(normalize({ explorer: bad }).explorer, 'windows');
+  assert.ok(!neededTools(plain).includes('yazi'));
+  assert.ok(commands(plain).includes('shell-exec explorer.exe'));
+  assert.doesNotMatch(gen.glazewm(plain) + gen.terminalFragment(plain), /Hodag fichiers/);
+});
+
+test('Yazi choisi : téléchargé, dans son profil, et sur le raccourci', () => {
+  assert.ok(neededTools(yazi).includes('yazi'));
+  assert.ok(commands(yazi).some((x) => x.endsWith('-p "Hodag fichiers"')));
+  assert.ok(!commands(yazi).includes('shell-exec explorer.exe'));
+  const profile = JSON.parse(gen.terminalFragment(yazi)).profiles.find((p) => p.name === 'Hodag fichiers');
+  assert.match(profile.commandline, /\/d \/s \/c ""%LOCALAPPDATA%\\Hodag\\yazi\.cmd""$/);
+  for (const e of Object.values(EXPLORERS)) assert.ok(e.tool === null || TOOLS[e.tool], e.name);
+});
+
+test('changer de décor ne change pas d’explorateur', () => {
+  assert.equal(keepHabits(plain, yazi).explorer, 'yazi');
+});
+
+test('le thème suit la palette, et chaque extension n’a qu’une icône', () => {
+  const theme = gen.yaziTheme(yazi);
+  assert.ok(theme.includes(resolvePalette(yazi).main));
+  assert.notEqual(theme, gen.yaziTheme({ ...yazi, palette: 'nord' }));
+  assert.doesNotMatch(theme, /undefined|null|NaN/);
+  const exts = Object.values(KINDS).flatMap((k) => k.exts);
+  assert.equal(new Set(exts).size, exts.length);
+});

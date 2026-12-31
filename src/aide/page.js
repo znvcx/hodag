@@ -1,4 +1,5 @@
 import { inkOn, readable } from '../shared/color.js';
+import { YAZI_KEYS } from '../shared/explorers.js';
 import { resolvePalette } from '../shared/model.js';
 import { comboLabel, gestures, shortcuts } from '../shared/shortcuts.js';
 
@@ -8,7 +9,8 @@ const p = resolvePalette(config);
 for (const [k, v] of Object.entries({ bg: p.bg, surface: p.surface, raised: p.raised, fg: p.fg, dim: readable(p.dim, p.bg, 4.5), main: p.main, ink: inkOn(p.main, p), r: config.windows.corners === 'square' ? '0' : '14px' })) document.documentElement.style.setProperty(`--${k}`, v);
 
 // Seulement ce qui marche vraiment : ni les raccourcis retirés, ni ceux dont les touches sont prises.
-const list = [...shortcuts(config).filter((s) => s.binds.length).map((s) => ({ ...s, keys: comboLabel(s) })), ...gestures(config)];
+const list = [...shortcuts(config).filter((s) => s.binds.length).map((s) => ({ ...s, keys: comboLabel(s) })), ...gestures(config),
+  ...(config.explorer === 'yazi' ? YAZI_KEYS.map((k) => ({ ...k, group: 'Dans Yazi' })) : [])];
 const line = (s) => el('div', { className: 'line' }, el('span', {}, s.label), el('span', { className: 'keys' }, ...s.keys.map((k) => el('kbd', {}, k))));
 document.querySelector('#sheet').append(
   el('header', {}, el('h1', {}, 'Raccourcis'), el('button', { onclick: () => aide.edit() }, 'Changer les touches')),

@@ -26,6 +26,7 @@ export class Preview {
     this.icons = h('div', { class: 'icons' }, Array.from({ length: 5 }, () => h('i')));
     this.nodes = new Map();
     this.zoom = true;
+    this.filesFirst = false;
     this.display = { w: 1920, h: 1080, primary: true };
     this.room = { w: 0, h: 0 };
     new ResizeObserver(() => { this.room = { w: box.clientWidth, h: box.clientHeight }; this.fit(); }).observe(box);
@@ -50,9 +51,7 @@ export class Preview {
     const portrait = this.display.h > this.display.w;
     this.wm = new Wm({ portrait, grid: this.grid });
     this.nodes.clear();
-    this.wm.open('terminal');
-    this.wm.open('editor');
-    this.wm.open('btop');
+    for (const app of this.filesFirst ? ['files', 'terminal'] : ['terminal', 'editor', 'btop']) this.wm.open(app);
     this.wm.focus(portrait ? 'up' : 'left');
   }
 
@@ -176,7 +175,7 @@ export class Preview {
     const rects = wm.layout(inner, c.windows.gap);
     const radius = { rounded: 9, small_rounded: 5, square: 0 }[c.windows.corners];
     this.layer.style.setProperty('--term', rgba(p.bg, c.terminal.opacity / 100));
-    const look = JSON.stringify([p, { ...c.terminal, opacity: 0 }, c.font, c.windows.hideTitle, this.fonts]);
+    const look = JSON.stringify([p, { ...c.terminal, opacity: 0 }, c.font, c.windows.hideTitle, c.explorer, this.fonts]);
     const out = wins.map((win, i) => {
       const focused = win === wm.focused;
       let r = rects.get(win.id);
@@ -209,9 +208,10 @@ export class Preview {
   app(name) {
     const { p, config: c } = this;
     const t = c.terminal;
-    const isTerm = name === 'terminal' || name === 'btop';
+    const yazi = name === 'files' && c.explorer === 'yazi';
+    const isTerm = name === 'terminal' || name === 'btop' || yazi;
     const body = h('div', { class: `in${isTerm && t.retro ? ' crt' : ''}`, style: {
-      background: isTerm ? 'var(--term)' : p.bg, color: p.fg, padding: isTerm ? `${name === 'btop' ? 6 : t.padding}px` : 0,
+      background: isTerm ? 'var(--term)' : p.bg, color: p.fg, padding: isTerm ? `${name === 'btop' || yazi ? 6 : t.padding}px` : 0,
       fontSize: `${t.fontSize * 1.34}px`, fontFamily: isTerm || name === 'editor' ? `'${FONTS[c.font].mono}'` : 'Segoe UI',
     } }, apps[name](this));
     if ((isTerm && t.frameless) || c.windows.hideTitle) return [body];

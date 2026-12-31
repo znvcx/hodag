@@ -27,25 +27,27 @@ function spoil(rice) {
   }
   return out;
 }
-const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c)];
+const texts = (c) => [gen.glazewm(c), gen.yasbConfig(c), gen.yasbStyles(c), gen.terminalFragment(c), gen.shellScript(c), gen.fastfetch(c, 'C:\\x'), gen.btopTheme(c), gen.logoFile(c), ...Object.values(gen.yaziFiles(c))];
 
 test('un rice abîmé redevient un rice sain', () => {
   const commands = new Set(AMBIANCES.map(fromAmbiance).flatMap((c) => load(gen.glazewm(c)).keybindings.flatMap((k) => k.commands)));
   for (const n of ['float', 'leave', 'game', ...'123456789']) load(gen.glazewm({ windows: { rules: [{ app: 'x', do: n }] } })).window_rules.forEach((r) => r.commands.forEach((x) => commands.add(x)));
   for (const frameless of [true, false]) load(gen.glazewm({ terminal: { frameless } })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
+  load(gen.glazewm({ explorer: 'yazi' })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
+  load(gen.glazewm({ explorer: 'yazi', terminal: { frameless: false } })).keybindings.forEach((k) => k.commands.forEach((x) => commands.add(x)));
   for (let i = 0; i < 3000; i++) {
     const c = normalize(spoil(fromAmbiance(AMBIANCES[i % AMBIANCES.length])));
     assert.deepEqual(normalize(structuredClone(c)), c, 'normalize est stable');
     shortcuts(c);
     if (i % 5) continue;
-    const [wm, bar, css, terminal, shell, fetch] = texts(c);
+    const [wm, bar, css, terminal, shell, fetch, ...rest] = texts(c);
     for (const k of [...load(wm).keybindings, ...load(wm).window_rules]) for (const x of k.commands) assert.ok(commands.has(x), x);
     load(bar);
     JSON.parse(terminal);
     JSON.parse(fetch);
     assert.doesNotMatch(css, /undefined|NaN|null/);
     // Le seul texte libre qui atteint un fichier est la liste des applis à ignorer, sans aucun signe actif.
-    for (const t of [bar, css, terminal, shell, fetch]) assert.ok(!t.includes(MARK), 'aucun texte libre ici');
+    for (const t of [bar, css, terminal, shell, fetch, ...rest]) assert.ok(!t.includes(MARK), 'aucun texte libre ici');
     assert.doesNotMatch(wm, new RegExp(`[$%\`\\\\;}]\\(?${MARK}`));
   }
   assert.equal({}.polluted, undefined);
