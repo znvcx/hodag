@@ -2,7 +2,7 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
-## À venir
+## Version 1.16.0 (2027-01-01)
 
 - Une nouvelle étape « Moniteur » : choisis ce que montre le moniteur système, sa disposition, le style de ses graphiques et ses couleurs, avec un aperçu.
 

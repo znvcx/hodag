@@ -1,6 +1,6 @@
 [
   {
-    "version": null,
+    "version": "1.16.0",
     "date": "2027-01-01",
     "changes": [
       "Une nouvelle étape « Moniteur » : choisis ce que montre le moniteur système, sa disposition, le style de ses graphiques et ses couleurs, avec un aperçu."
