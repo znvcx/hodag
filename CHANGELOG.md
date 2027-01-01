@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Les actions principales de l'application sont mieux vérifiées, pour que ton bureau reste fiable au fil des versions.
 - Tu peux essayer plusieurs photos sans alourdir ton aperçu.
 - Ton bureau et ses réglages sont mieux protégés contre les régressions lors des mises à jour.
 - La fiabilité générale de l'application est renforcée grâce à de nouveaux contrôles automatisés sur tes réglages, tes imports et l'aperçu.
