@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DropPlanner } from '../src/fond/drop.js';
 import { leaves } from '../src/shared/arrange.js';
-import { fromGlaze, layout, look } from '../src/shared/tiling.js';
+import { fromGlaze, layout, look, placesFor, transfer } from '../src/shared/tiling.js';
 import { Glaze } from './glaze.js';
 
 const GAP = 20;
@@ -161,4 +161,45 @@ test('la fenêtre tirée revient au pixel près, même si elle avait déjà boug
   const plan = await d.planner.begin(h, start);
   await d.planner.finish(plan, d.planner.aim(plan, { x: 300, y: 700 }));
   assert.deepEqual(d.real.get(h), home);
+});
+
+test('détacher ou redimensionner avec une fenêtre restante à taille minimale ne produit pas de NaN', () => {
+  const box = { x: 0, y: 0, width: 1000, height: 800 };
+  const from = fromGlaze({
+    id: 'ws1', type: 'workspace', tilingDirection: 'horizontal',
+    children: [
+      { id: 'w1', type: 'window', tilingSize: 0.99 },
+      { id: 'w2', type: 'window', tilingSize: 0.01 },
+    ],
+  });
+  const to = fromGlaze({
+    id: 'ws2', type: 'workspace', tilingDirection: 'horizontal',
+    children: [{ id: 'w3', type: 'window', tilingSize: 1 }],
+  });
+  const { left } = transfer(from, to, 'w1');
+  const rectLeft = layout(left, box, 10).get('w2');
+  assert.ok(Number.isFinite(rectLeft.width) && Number.isFinite(rectLeft.height), 'detach() garde des dimensions finies');
+  for (const { tree } of placesFor(from, 'w1').values()) {
+    for (const r of layout(tree, box, 10).values()) {
+      assert.ok(Number.isFinite(r.width) && Number.isFinite(r.height), 'resize() garde des dimensions finies');
+    }
+  }
+});
+
+test('détacher d’un conteneur avec une taille inférieure à LEAST conserve la répartition existante', () => {
+  const from = fromGlaze({
+    id: 'ws1', type: 'workspace', tilingDirection: 'horizontal',
+    children: [
+      { id: 'w1', type: 'window', tilingSize: 0.985 },
+      { id: 'w2', type: 'window', tilingSize: 0.01 },
+      { id: 'w3', type: 'window', tilingSize: 0.005 },
+    ],
+  });
+  const to = fromGlaze({
+    id: 'ws2', type: 'workspace', tilingDirection: 'horizontal',
+    children: [{ id: 'w4', type: 'window', tilingSize: 1 }],
+  });
+  const { left } = transfer(from, to, 'w1');
+  assert.ok(Math.abs(left.kids[0].size - 0.01) < 1e-9, `attendu 0.01, reçu ${left.kids[0].size}`);
+  assert.ok(Math.abs(left.kids[1].size - 0.99) < 1e-9, `attendu 0.99, reçu ${left.kids[1].size}`);
 });

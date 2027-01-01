@@ -38,7 +38,7 @@ function resize(p, kid, target) {
   const delta = size - kid.size;
   const room = others.reduce((n, k) => n + k.size - LEAST, 0);
   kid.size = size;
-  for (const k of others) k.size -= ((k.size - LEAST) / room) * delta;
+  for (const k of others) k.size -= room === 0 ? delta / others.length : ((k.size - LEAST) / room) * delta;
 }
 function attach(p, kid, i) {
   p.kids.splice(i, 0, kid);
@@ -58,7 +58,7 @@ function detach(root, id) {
   const [kid] = p.kids.splice(indexOf(p, id), 1);
   p.focus = p.focus.filter((f) => f !== id);
   const room = p.kids.reduce((n, k) => n + k.size - LEAST, 0);
-  for (const k of p.kids) k.size += ((k.size - LEAST) / room) * kid.size;
+  for (const k of p.kids) k.size += room === 0 ? kid.size / p.kids.length : ((k.size - LEAST) / room) * kid.size;
   return kid;
 }
 function flatten(p) {
