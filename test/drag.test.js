@@ -1,6 +1,6 @@
 // Tirer une fenêtre à la souris, avec un faux Windows.
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import { WindowDrag } from '../src/fond/drag.js';
 import { Arranger } from '../src/shared/arrange.js';
 import { DEFAULTS, keepHabits, needsCompanion, normalize } from '../src/shared/model.js';
@@ -9,6 +9,15 @@ import { gestures } from '../src/shared/shortcuts.js';
 const DOWN = 0x201;
 const UP = 0x202;
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+// Attend ce qui doit arriver plutôt qu'un délai fixe : sur un PC chargé, les minuteurs prennent du retard.
+const until = async (ok, what) => {
+  for (const end = Date.now() + 5000; !ok() && Date.now() < end;) await pause(5);
+  assert.ok(ok(), what);
+};
+// Un test qui échoue bouton enfoncé laisserait la fenêtre suivre la souris sans fin, et la suite ne s'arrêterait jamais.
+const desks = [];
+afterEach(() => { for (const w of desks.splice(0)) w.drag.drag = null; });
 
 function desk() {
   const log = [];
@@ -26,6 +35,7 @@ function desk() {
     zone: { show: (r) => log.push(r), hide: () => log.push('zone cachée') },
     ready: () => w.ready, mods: () => ['alt'], owns: (h) => h === 7, onHold: (on) => log.push(on ? 'retenir' : 'rendre'),
   });
+  desks.push(w);
   return w;
 }
 
@@ -33,11 +43,10 @@ test('tirer une fenêtre l’amène sous la souris, montre la destination, puis 
   const w = desk();
   assert.equal(w.drag.mouse(DOWN, 200, 200), true, 'l’application ne reçoit pas le clic');
   w.at = { x: 260, y: 230 };
-  await pause(40);
-  assert.ok(w.log.includes('zone gauche'), 'la destination se voit pendant le geste');
+  await until(() => w.log.includes('zone gauche'), 'la destination se voit pendant le geste');
   w.at = { x: 300, y: 240 };
   assert.equal(w.drag.mouse(UP, 300, 240), true);
-  await pause(400);
+  await until(() => w.log.at(-1) === 'rendre', 'le geste finit');
   assert.deepEqual(w.log.slice(0, 2), ['devant 7', 'retenir']);
   assert.deepEqual(w.log.slice(-6), ['7 en 200,90', 'place pour droite', 'zone droite', 'ranger droite', 'zone cachée', 'rendre']);
 });
@@ -47,8 +56,7 @@ test('lâchée avant que GlazeWM ait répondu, la fenêtre se range quand même'
   w.drag.mouse(DOWN, 200, 200);
   w.at = { x: 300, y: 240 };
   w.drag.mouse(UP, 300, 240);
-  await pause(50);
-  assert.ok(w.log.includes('ranger droite'));
+  await until(() => w.log.includes('ranger droite'), 'la fenêtre est rangée');
 });
 
 test('si GlazeWM ne répond pas, la fenêtre revient à sa place ; une flottante reste où on la pose', async () => {
@@ -56,9 +64,9 @@ test('si GlazeWM ne répond pas, la fenêtre revient à sa place ; une flottante
     const w = Object.assign(desk(), { plan });
     w.drag.mouse(DOWN, 200, 200);
     w.at = { x: 300, y: 240 };
-    await pause(30);
+    await until(() => w.log.includes('retenir'), 'le geste commence');
     w.drag.mouse(UP, 300, 240);
-    await pause(50);
+    await until(() => w.log.at(-1) === 'rendre', 'le geste finit');
     assert.deepEqual(w.log.slice(-3), [last, 'zone cachée', 'rendre']);
   }
 });
@@ -68,9 +76,9 @@ test('un simple clic passe la fenêtre devant, sans la bouger', async () => {
   w.at = { x: 200, y: 200 };
   w.drag.mouse(DOWN, 200, 200);
   w.at = { x: 202, y: 201 };
-  await pause(20);
+  await until(() => w.log.includes('devant 7'), 'la fenêtre passe devant');
   w.drag.mouse(UP, 202, 201);
-  await pause(80);
+  await until(() => w.log.includes('zone cachée'), 'le clic finit');
   assert.deepEqual(w.log, ['devant 7', 'zone cachée']);
 });
 
@@ -125,7 +133,7 @@ test('sur deux lignes, ce qu’on vient de poser à la souris n’est pas rerang
 test('la fenêtre suit chaque mouvement, sans attendre un minuteur', async () => {
   const w = desk();
   w.drag.mouse(DOWN, 200, 200);
-  await pause(20);
+  await until(() => w.log.includes('devant 7'), 'le geste commence');
   w.log.length = 0;
   w.at = { x: 260, y: 230 };
   await pause(5);
@@ -133,5 +141,5 @@ test('la fenêtre suit chaque mouvement, sans attendre un minuteur', async () =>
   await new Promise((r) => { setImmediate(r); });
   assert.ok(w.log.includes('7 en 160,80'));
   w.drag.mouse(UP, 260, 230);
-  await pause(400);
+  await until(() => w.log.at(-1) === 'rendre', 'le geste finit');
 });
