@@ -21,7 +21,7 @@ export class Oled {
   tick({ enabled, autohide, quiet }) {
     if (!enabled) { this.release(); return; }
     if (quiet) { this.lift(); return; }
-    if (powerMonitor.getSystemIdleTime() >= IDLE) this.cover(); else this.lift();
+    if (powerMonitor.getSystemIdleTime() >= IDLE) this.cover().catch(() => {}); else this.lift();
     // Le voile ne suit pas la barre : tant qu'il est là, elle reste dessous.
     if (autohide || this.veils.length || ++this.since < STEP) return;
     this.since = 0;
@@ -47,8 +47,7 @@ export class Oled {
   /** Un voile noir, donc des pixels éteints, juste sur la barre. Il n'existe que pendant l'absence. */
   async cover() {
     if (this.veils.length) return;
-    this.veils = barWindows().map((h) => {
-      const r = rectOf(h);
+    this.veils = barWindows().map((h) => rectOf(h)).filter(Boolean).map((r) => {
       const win = new BrowserWindow({
         ...screen.screenToDipRect(null, { x: r.left - 4, y: r.top - 4, width: r.right - r.left + 8, height: r.bottom - r.top + 8 }),
         title: 'Hodag', show: false, frame: false, thickFrame: false, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, roundedCorners: false, backgroundColor: '#000000', opacity: 0,
