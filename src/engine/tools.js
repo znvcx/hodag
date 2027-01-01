@@ -73,14 +73,62 @@ export async function download(tool, onProgress) {
   return data;
 }
 
+const backupPath = (dest) => `${dest}.sauvegarde`;
+
+async function isEmptyDir(dir) {
+  try {
+    return (await fs.readdir(dir)).length === 0;
+  } catch (e) {
+    if (e.code === 'ENOENT') return true;
+    throw e;
+  }
+}
+
+async function preserveConflictBackup(backup, tool, warnings) {
+  let i = 1;
+  while (existsSync(`${backup}-${i}`)) i += 1;
+  const kept = `${backup}-${i}`;
+  await retry(() => fs.rename(backup, kept));
+  warnings?.push(`${tool.name} : deux profils existaient après une interruption. L’ancien a été conservé dans ${kept}.`);
+  return kept;
+}
+
+/** Supprime `dir` seulement s'il reste vide jusqu'à la suppression ; rend faux s'il contient des fichiers. */
+async function removeEmptyDir(dir) {
+  if (!(await isEmptyDir(dir))) return false;
+  try {
+    await fs.rmdir(dir);
+    return true;
+  } catch (e) {
+    if (e.code === 'ENOTEMPTY' || e.code === 'EEXIST') return false;
+    if (e.code === 'ENOENT') return true;
+    throw e;
+  }
+}
+
+/** Restaure la sauvegarde de `tool.keep` dans `dest` si elle existe, ou conserve les deux profils en cas de conflit. */
+export async function restoreKeep(id, dest, warnings = []) {
+  const tool = TOOLS[id];
+  if (!tool.keep) return;
+  const backup = backupPath(dest);
+  if (!existsSync(backup) || !existsSync(dest)) return;
+  const keepDest = path.join(dest, tool.keep);
+  if (existsSync(keepDest) && !(await removeEmptyDir(keepDest))) {
+    await preserveConflictBackup(backup, tool, warnings);
+    return;
+  }
+  await retry(() => fs.rename(backup, keepDest));
+}
+
 /** La bonne version est-elle déjà dans `dest` ? */
 export async function isInstalled(id, dest) {
   const tool = TOOLS[id];
+  if (tool.keep && existsSync(backupPath(dest))) return false;
   return existsSync(path.join(dest, tool.exe)) && (await fs.readFile(path.join(dest, '.version'), 'utf8').catch(() => '')) === tool.version;
 }
 
 /** Installe dans `dest` en passant par un dossier de travail sous `work`. */
-export async function install(id, dest, work, onProgress = () => {}) {
+export async function install(id, dest, work, onProgress = () => {}, warnings = []) {
   const tool = TOOLS[id];
   const data = await download(tool, onProgress);
   const tmp = path.join(work, randomUUID());
@@ -99,17 +147,32 @@ export async function install(id, dest, work, onProgress = () => {}) {
     const inner = path.join(out, ...tool.inner);
     if (!existsSync(path.join(inner, tool.exe))) throw new Error(`${tool.name} : le programme manque dans l’archive.`);
     await fs.writeFile(path.join(inner, '.version'), tool.version);
-    // Ce que l'utilisateur a réglé dans le logiciel suit la nouvelle version, et retourne à sa place si elle ne peut pas être posée.
-    const kept = tool.keep && existsSync(path.join(dest, tool.keep)) ? [path.join(dest, tool.keep), path.join(inner, tool.keep)] : null;
-    if (kept) await retry(() => fs.rename(...kept));
+    // Ce que l'utilisateur a réglé dans le logiciel est mis à l'abri hors de `tmp` avant de remplacer `dest`.
+    const backup = tool.keep ? backupPath(dest) : null;
+    const keepDest = tool.keep ? path.join(dest, tool.keep) : null;
+    if (backup) {
+      if (existsSync(keepDest)) {
+        if (existsSync(backup) && !(await removeEmptyDir(keepDest))) {
+          await preserveConflictBackup(backup, tool, warnings);
+        }
+        if (!existsSync(backup)) {
+          await fs.mkdir(path.dirname(backup), { recursive: true });
+          await retry(() => fs.rename(keepDest, backup));
+        }
+      }
+      if (existsSync(backup)) await fs.rm(path.join(inner, tool.keep), { recursive: true, force: true });
+    }
     try {
       await fs.rm(dest, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
       await fs.mkdir(path.dirname(dest), { recursive: true });
       await retry(() => fs.rename(inner, dest));
     } catch (e) {
-      if (kept) await fs.mkdir(dest, { recursive: true }).then(() => fs.rename(kept[1], kept[0])).catch(() => {});
+      if (backup && existsSync(backup) && !existsSync(keepDest)) {
+        await fs.mkdir(dest, { recursive: true }).then(() => retry(() => fs.rename(backup, keepDest))).catch(() => {});
+      }
       throw e;
     }
+    if (backup && existsSync(backup)) await retry(() => fs.rename(backup, keepDest));
   } finally {
     await fs.rm(tmp, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }

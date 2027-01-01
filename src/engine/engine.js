@@ -15,7 +15,7 @@ import * as gen from './generate.js';
 import { AsyncLock } from './lock.js';
 import { hodagPaths } from './paths.js';
 import { canReloadProcesses, closeWindow, hushWm, isCompanionAlive, reloadProcesses, runWm, setPlayerOrder, startPlayer, startProcesses, startTools, stopProcesses } from './processes.js';
-import { TOOLS, install, isInstalled, neededTools } from './tools.js';
+import { TOOLS, install, isInstalled, neededTools, restoreKeep } from './tools.js';
 import * as realWindows from './windows.js';
 
 const fontKey = (f) => String(f?.file || '').toLowerCase();
@@ -94,10 +94,11 @@ export class Engine {
   }
 
   /** Rend faux si l'outil était déjà là. */
-  async install(id, onProgress) {
+  async install(id, onProgress, warnings) {
     const dest = this.at('apps', id);
+    await restoreKeep(id, dest, warnings);
     if (await isInstalled(id, dest)) return false;
-    await install(id, dest, this.at('tmp'), onProgress);
+    await install(id, dest, this.at('tmp'), onProgress, warnings);
     return true;
   }
 
@@ -326,7 +327,7 @@ export class Engine {
     const hot = !missing.length && (await this.canReload(config));
     if (missing.length) await this.stop();
     for (const id of neededTools(config)) {
-      await step(id, `${TOOLS[id].name}, qui ${TOOLS[id].role}`, async (pct) => ((await this.install(id, pct)) ? 'installé' : 'déjà là'));
+      await step(id, `${TOOLS[id].name}, qui ${TOOLS[id].role}`, async (pct) => ((await this.install(id, pct, warnings)) ? 'installé' : 'déjà là'));
     }
     let monitors = [{ id: null, x: 0, y: 0, w: 1920, h: 1080, primary: true }];
     let wallpapers = [];
