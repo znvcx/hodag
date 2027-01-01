@@ -440,7 +440,7 @@ function engineEnv() {
   const hidden = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN',
     ...Object.entries(ENGINE_KEYS).flatMap(([name, keys]) => (name === PROVIDER ? [] : keys))];
   for (const key of Object.keys(env)) if (hidden.includes(key.toUpperCase())) delete env[key];
-  return env;
+  return { ...env, ...hangGuard() };
 }
 
 // Gemini : commandes dans le bac à sable du système (ni réseau, ni écriture hors du projet), fichiers limités au projet.
@@ -695,7 +695,7 @@ function spawnCheck(cmd, cmdArgs, { shell = false, deadline, cwd = ROOT, env = n
     if (remaining <= 0) return resolve({ status: 1, timedOut: true, stdout: '', stderr: '' });
     const child = spawn(cmd, cmdArgs, {
       cwd, shell, windowsHide: true, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
-      ...(env && { env: { ...process.env, ...env } }),
+      env: { ...process.env, ...hangGuard(), ...env },
     });
     trackCancellableChild(child);
     const chunks = { stdout: [], stderr: [] };
@@ -2076,6 +2076,18 @@ function targetedCommands(files, cwd = ROOT) {
 const NO_HANG = ['--test-timeout=30000', '--test-force-exit'];
 const nodeTestProject = () => Number(process.versions.node.split('.')[0]) >= 22 && /^node --test\b/.test(targetedCommands(['x.test.mjs'])?.[0] ?? '');
 
+// Ces deux options ne s'ajoutent pas à « npm test ». Chaque fichier de test reçoit donc aussi un garde-fou, chargé par NODE_OPTIONS :
+// passé le délai, il s'arrête en échec. La suite continue, nomme le fichier, et l'outil peut le relancer seul.
+const STUCK_SEC = Number(process.env.AIM_TEST_BLOQUE_SEC ?? CONFIG.testBloqueSec ?? 120);
+function hangGuard() {
+  if (!(STUCK_SEC > 0) || !nodeTestProject()) return {};
+  // Une suite lente garde le temps qu'il lui faut : deux fois sa durée connue, ou cinq minutes tant qu'on ne l'a pas mesurée.
+  const ms = Math.max(STUCK_SEC * 1000, suiteTime() ? 2 * suiteTime() : 300_000);
+  const code = `import{isMainThread}from'node:worker_threads';if(isMainThread&&process.env.NODE_TEST_CONTEXT)setTimeout(()=>{console.error('Fichier de test bloqué, arrêté après ${Math.round(ms / 1000)} s : '+process.argv[1]);process.exit(1)},${ms}).unref()`;
+  const guard = `--import data:text/javascript,${encodeURIComponent(code).replaceAll("'", '%27')}`;
+  return { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${guard}`.trim() };
+}
+
 /** Lance ces tests dans `cwd` ; null si le projet n'a aucune commande de test. */
 async function runTests(files, { cwd = ROOT, timeoutMs = CHECK_TIMEOUT_MS, lang = null, env = null } = {}) {
   const commands = targetedCommands(files, cwd) ?? (lang ? commandsFor(lang) : (CONFIG.checks ?? []).filter((c) => c.command).map((c) => c.command));
@@ -2434,7 +2446,7 @@ async function measureNet({ only = null, extraFiles = [], max = MUTATION_MAX, bu
   try {
     const dir = openCopy();
     const started = Date.now();
-    const { result: base, executed } = cover && MAP_ON ? await runCovered(dir) : { result: await runTests([], { cwd: dir }) };
+    const { result: base, executed } = cover && MAP_ON ? await runCovered(dir) : { result: await runSteady([], { cwd: dir }) };
     if (!base || base.status !== 0) return say('Mesure du filet impossible : les tests échouent dans une copie propre du projet.') ?? null;
     const suiteMs = Date.now() - started;
     const couverture = executed ? coverageScore(executed, sources.filter(tested), dir) : null;
@@ -2480,7 +2492,9 @@ async function measureNet({ only = null, extraFiles = [], max = MUTATION_MAX, bu
       m.to = wanted.to;
       fs.writeFileSync(full, source.slice(0, m.index) + m.to + source.slice(m.index + m.from.length));
       try {
-        const r = await runTests(near(m.file), { cwd: copy, timeoutMs: Math.max(15_000, suiteMs * 3), lang: langOf(m.file) });
+        const options = { cwd: copy, timeoutMs: Math.max(15_000, suiteMs * 3), lang: langOf(m.file) };
+        // L'échec d'un test déjà instable sans le bug ne prouve pas que le bug est vu.
+        const r = base.instables ? await runSteady(near(m.file), options, base.instables) : await runTests(near(m.file), options);
         // Un bug refusé par le compilateur n'apprend rien sur les tests.
         if (r?.status !== 0 && /\berror CS\d{4}\b/.test(`${r?.stdout ?? ''}${r?.stderr ?? ''}`)) continue;
         trials.push({ ...wanted, attrape: r?.status !== 0 });
@@ -2728,10 +2742,32 @@ function coverageScore(executed, sources, dir) {
 }
 
 /** Lance toute la suite dans `dir` en relevant le code exécuté. */
+/**
+ * Comme `runTests`, mais un test instable n'annule pas la mesure : les fichiers fautifs sont relancés seuls, deux fois au plus.
+ * `suspects` : les seuls fichiers à excuser ainsi, quand un vrai bug vient d'être glissé dans le code.
+ */
+async function runSteady(files, options, suspects = null) {
+  const r = await runTests(files, options);
+  if (!UNSTABLE_TESTS || !r || r.status === 0 || r.timedOut) return r;
+  const output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  const failed = failingTests(output);
+  if (!failed.length || !targetedCommands(failed, options.cwd) || (suspects && !failed.every((f) => suspects.includes(f)))) return r;
+  for (let i = 0; i < 2; i++) {
+    const alone = await runTests(failed, { ...options, timeoutMs: OWN_TESTS_TIMEOUT_MS });
+    if (alone?.status !== 0) continue;
+    if (!suspects) {
+      for (const f of failed) unstable.set(f, clip(output.slice(Math.max(0, output.indexOf('failing tests:'))), 1500));
+      say(`Test instable : ${failed.join(', ')} échoue avec toute la suite et réussit seul. La mesure continue.`);
+    }
+    return { ...r, status: 0, instables: failed };
+  }
+  return r;
+}
+
 async function runCovered(dir) {
   const reports = canCover() ? fs.mkdtempSync(path.join(os.tmpdir(), 'aim-releve-')) : null;
   try {
-    const result = await runTests([], { cwd: dir, env: reports ? { NODE_V8_COVERAGE: reports } : null });
+    const result = await runSteady([], { cwd: dir, env: reports ? { NODE_V8_COVERAGE: reports } : null });
     return { result, executed: reports && result?.status === 0 ? readCoverage(reports, dir) : null };
   } finally {
     if (reports) try { fs.rmSync(reports, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); } catch { /* dossier temporaire du système */ }
