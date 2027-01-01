@@ -16,7 +16,7 @@ export const reachable = (url = URL) => new Promise((ok) => {
  * Si GlazeWM se ferme alors que la mosaïque est active, appelle `onClosed()`.
  * `isGrid()` dit si les fenêtres vont sur deux lignes ; `refresh()` le relit.
  */
-export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, onClosed, url = URL }) {
+export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, onClosed, url = URL, memory = null }) {
   let joined = false;
   let stopped = false;
   let socket = null;
@@ -31,6 +31,11 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
     socket.send(text);
   });
   const arranger = new Arranger(ask);
+  if (memory) {
+    arranger.grid = memory.grid;
+    arranger.undo = memory.undo;
+    arranger.known = new Map(memory.known);
+  }
 
   const refresh = async () => {
     again = true;
@@ -87,5 +92,14 @@ export function followWorkspaces({ onMonitors, isTiling, isGrid = () => false, o
   };
 
   connect();
-  return { refresh, hold, ask, stop: () => { stopped = true; socket?.close(); } };
+  return {
+    refresh,
+    hold,
+    ask,
+    stop: () => {
+      stopped = true;
+      socket?.close();
+      return { grid: arranger.grid, undo: arranger.undo, known: new Map(arranger.known) };
+    },
+  };
 }

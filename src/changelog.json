@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2027-01-01",
+    "changes": [
+      "Le fond animé reste stable si un écran redémarre et conserve le placement de tes fenêtres lors d’une reprise rapide."
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2027-01-01",
     "changes": [

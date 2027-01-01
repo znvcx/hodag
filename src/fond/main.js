@@ -71,6 +71,7 @@ const beat = () => write(paths.companion, JSON.stringify({ pid: process.pid, bea
 async function leave() {
   if (leaving) return;
   leaving = true;
+  unfollow();
   oled.release();
   await games.setGame(false);
   await fade(0);
@@ -115,6 +116,7 @@ const startedAt = Date.now();
 async function restart(why) {
   if (leaving) return;
   leaving = true;
+  unfollow();
   await note(`Relance : ${why}`);
   oled.release();
   await games.setGame(false);
@@ -133,7 +135,7 @@ function updatePan(monitors) {
     const at = list.findIndex((c) => c.isDisplayed);
     if (!v || at < 0) continue;
     const pan = (at / Math.max(3, list.length - 1)) * 2 - 1;
-    if (pan !== v.pan) { v.pan = pan; v.win.webContents.send('pan', pan); }
+    if (pan !== v.pan && !v.win.isDestroyed()) { v.pan = pan; v.win.webContents.send('pan', pan); }
   }
 }
 
@@ -142,13 +144,21 @@ let owned = new Set();
 const handles = (n) => (n.type === 'window' ? [Number(n.handle)] : (n.children || []).flatMap(handles));
 
 let follower = null;
+let arrangeMemory = null;
+const unfollow = () => {
+  if (!follower) return;
+  arrangeMemory = follower.stop() ?? null;
+  follower = null;
+};
 let second; // GlazeWM annonce le changement avant d'avoir fini de montrer les fenêtres : on regarde deux fois
 function follow() {
-  if (!scene.config.windows.tiling) return;
+  if (!scene.config.windows.tiling) { arrangeMemory = null; return; }
   follower ??= followWorkspaces({
     onMonitors: (monitors) => { owned = new Set(monitors.flatMap(handles)); updatePan(monitors); look(); clearTimeout(second); second = setTimeout(() => look(), 150); }, isTiling: () => scene.config.windows.tiling, isGrid: () => scene.config.windows.tiling && scene.config.windows.layout === 'grid',
     onClosed: () => { follower = null; leave(); },
+    memory: arrangeMemory,
   });
+  arrangeMemory = null;
   follower.refresh();
 }
 

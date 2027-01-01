@@ -2,6 +2,10 @@
 
 <!-- Généré par scripts/changelog.mjs depuis src/changelog.json : ne pas modifier ici. -->
 
+## À venir
+
+- Le fond animé reste stable si un écran redémarre et conserve le placement de tes fenêtres lors d’une reprise rapide.
+
 ## Version 1.16.0 (2027-01-01)
 
 - Une nouvelle étape « Moniteur » : choisis ce que montre le moniteur système, sa disposition, le style de ses graphiques et ses couleurs, avec un aperçu.
