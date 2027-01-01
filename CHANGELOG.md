@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Ton fond animé est mieux protégé contre les mauvaises surprises lors des prochaines mises à jour.
 - Les actions principales de l'application sont mieux vérifiées, pour que ton bureau reste fiable au fil des versions.
 - Tu peux essayer plusieurs photos sans alourdir ton aperçu.
 - Ton bureau et ses réglages sont mieux protégés contre les régressions lors des mises à jour.
