@@ -96,10 +96,10 @@ export function createTelemetry({ app, version, file, url }) {
     try {
       do {
         again = false;
-        await step();
+        // Hors ligne ou service en panne : ce n'est pas ce que l'utilisateur est venu faire.
+        // Une demande arrivée pendant l'échec, comme un retrait, part quand même aussitôt.
+        await step().catch(() => {});
       } while (again);
-    } catch {
-      // Hors ligne ou service en panne : ce n'est pas ce que l'utilisateur est venu faire.
     } finally {
       running = false;
     }

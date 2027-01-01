@@ -103,6 +103,15 @@ test('service en panne : le choix est gardé, le retrait est redemandé plus tar
   assert.equal(received.at(-1).retirer, true);
 });
 
+test('retrait pendant un envoi qui échoue : il part aussitôt, sans attendre une heure', async () => {
+  answer = 500;
+  const t = create();
+  during = () => { during = null; t.set(false); setImmediate(() => { answer = 200; }); };
+  t.set(true);
+  await until(() => received.length >= 2 && !JSON.parse(fs.readFileSync(file)).forget);
+  assert.deepEqual(received.map((r) => !!r.retirer), [false, true]);
+});
+
 test('adresse vide : ni question, ni envoi', async () => {
   const t = create({ url: '' });
   assert.deepEqual([t.status().available, t.status().ask], [false, false]);

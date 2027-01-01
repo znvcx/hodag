@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Si tu retires ton accord pour être compté pendant une coupure du réseau, ta demande part dès que possible au lieu d'attendre une heure.
 - Ton fond animé est mieux protégé contre les mauvaises surprises lors des prochaines mises à jour.
 - Les actions principales de l'application sont mieux vérifiées, pour que ton bureau reste fiable au fil des versions.
 - Tu peux essayer plusieurs photos sans alourdir ton aperçu.
