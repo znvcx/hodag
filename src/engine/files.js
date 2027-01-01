@@ -7,7 +7,8 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Écrit d'un coup : une coupure ne laisse jamais un fichier à moitié. */
 export async function write(file, text) {
   // Fichier identique : ne pas y toucher évite à la barre de se recharger pour rien.
-  if ((await fs.readFile(file, 'utf8').catch(() => null)) === text) return;
+  const current = await fs.readFile(file, Buffer.isBuffer(text) ? undefined : 'utf8').catch(() => null);
+  if (Buffer.isBuffer(text) ? current?.equals(text) : current === text) return;
   await fs.mkdir(path.dirname(file), { recursive: true });
   const tmp = path.join(path.dirname(file), `.hodag-${randomUUID()}.tmp`);
   const handle = await fs.open(tmp, 'wx');

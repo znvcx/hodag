@@ -10,7 +10,7 @@ import { EXPLORERS } from '../shared/explorers.js';
 import { FONTS, needsCompanion, normalize, resolvePalette, wallpaperFor } from '../shared/model.js';
 import { barItems } from '../shared/util.js';
 import { captureBackup, keepOriginal, readOriginal, readState, saveState } from './backup.js';
-import { copyAtomic, readJson, readJsonOrReset, write } from './files.js';
+import { copyAtomic, readJson, readJsonOrReset, retry, write } from './files.js';
 import * as gen from './generate.js';
 import { AsyncLock } from './lock.js';
 import { hodagPaths } from './paths.js';
@@ -287,9 +287,18 @@ export class Engine {
   }
 
   async restoreWrittenFiles(snapshot) {
+    const failures = [];
     for (const [file, content] of snapshot) {
-      if (content === null) await fs.rm(file, { force: true }).catch(() => {});
-      else await fs.mkdir(path.dirname(file), { recursive: true }).then(() => fs.writeFile(file, content)).catch(() => {});
+      try {
+        if (content === null) await retry(() => fs.rm(file, { force: true }));
+        else await write(file, content);
+      } catch (e) {
+        failures.push({ file, error: e });
+      }
+    }
+    if (failures.length) {
+      const details = failures.map(({ file, error }) => `${path.basename(file)} (${error.code || error.message})`).join(', ');
+      throw new Error(`Impossible de restaurer ${details}.`, { cause: failures.map((f) => f.error) });
     }
   }
 
@@ -414,7 +423,13 @@ export class Engine {
       await this.saveState({ config, previous, applied: true, paused: false, appliedVersion: this.version, appliedAt: new Date().toISOString() });
       committed = true;
     } catch (e) {
-      if (fileSnapshot && !committed) await this.restoreWrittenFiles(fileSnapshot);
+      if (fileSnapshot && !committed) {
+        try {
+          await this.restoreWrittenFiles(fileSnapshot);
+        } catch (restoreError) {
+          throw new Error(`${e.message} (${restoreError.message})`, { cause: restoreError });
+        }
+      }
       throw e;
     }
     await step('start', hot ? 'Mise à jour, sans rien redémarrer' : 'Démarrage', async () => {

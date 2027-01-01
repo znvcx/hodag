@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Tes réglages sont mieux protégés contre une coupure ou un fichier occupé si une application échoue en cours de route.
 - Améliore la stabilité de l'aperçu lors du déplacement d'une fenêtre à côté de fenêtres très étroites.
 - Ton fond d'écran animé gère plus proprement un redémarrage du bureau Windows pendant sa mise en place.
 - Protège plus fiablement ton écran OLED lorsque la barre de statut redémarre ou se ferme pendant une période d’inactivité.

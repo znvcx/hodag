@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -146,4 +147,78 @@ test('un état ou des styles abîmés sont mis de côté, et Hodag repart', asyn
   await styles.add(fromAmbiance(AMBIANCES[0]));
   assert.equal((await styles.list()).length, 1);
   assert.equal(await fs.readFile(`${styles.file}.abime`, 'utf8'), '[{"id"');
+});
+
+test('restauration atomique après échec : résiste à un verrou temporaire et signale un échec persistant', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-restore-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  t.after(() => syncBuiltinESMExports());
+  const e = new Engine({ assets, home: path.join(base, 'home'), local: path.join(base, 'local'), system: false });
+  const out = e.outside();
+  await fs.mkdir(path.dirname(out.yasb), { recursive: true });
+  await fs.mkdir(path.dirname(out.glazewm), { recursive: true });
+  await fs.writeFile(out.yasb, 'ancien-yasb');
+  await fs.writeFile(out.glazewm, 'ancien-glazewm');
+  const prevConfig = fromAmbiance(AMBIANCES[0]);
+  await e.saveState({ applied: true, paused: true, config: prevConfig, backup: { files: {}, system: null } });
+
+  const { writeFile, rename } = fs.default;
+  let mode = null;
+  let busy = 0;
+  t.mock.method(fs.default, 'writeFile', async (file, ...rest) => {
+    if (mode === 'transient' && file === out.yasb && busy-- > 0) throw Object.assign(new Error('verrou'), { code: 'EBUSY' });
+    if (mode === 'permanent' && file === out.yasb) throw Object.assign(new Error('disque'), { code: 'EIO' });
+    return writeFile(file, ...rest);
+  });
+  t.mock.method(fs.default, 'rename', async (src, dest, ...rest) => {
+    if (mode === 'transient' && dest === out.yasb && busy-- > 0) throw Object.assign(new Error('verrou'), { code: 'EBUSY' });
+    if (mode === 'permanent' && dest === out.yasb) throw Object.assign(new Error('disque'), { code: 'EIO' });
+    return rename(src, dest, ...rest);
+  });
+  syncBuiltinESMExports();
+
+  e.system = true;
+  e.install = async () => false;
+  e.start = async () => {};
+  e.stop = async () => {};
+  e.monitors = async () => [{ id: 'm1', x: 0, y: 0, w: 1920, h: 1080 }];
+  e.windows = {
+    processes: () => new Set(),
+    accentRegistry: () => ({}),
+    powershell: async (cmd) => {
+      if (cmd === 'snapshot') return { snapshot: { monitors: [] } };
+      if (cmd === 'apply') throw new Error('échec windows');
+      return {};
+    },
+  };
+
+  const nextConfig = {
+    ...fromAmbiance(AMBIANCES[1]),
+    windows: { ...fromAmbiance(AMBIANCES[1]).windows, tiling: true },
+    bar: { ...fromAmbiance(AMBIANCES[1]).bar, enabled: true },
+  };
+
+  // 1. Verrou temporaire (EBUSY) pendant la restauration : retry() doit finir par restaurer le fichier.
+  const origPs = e.windows.powershell;
+  e.windows.powershell = async (cmd, ...args) => {
+    if (cmd === 'apply') { mode = 'transient'; busy = 1; }
+    return origPs(cmd, ...args);
+  };
+  await assert.rejects(e.apply(nextConfig, render), /échec windows/);
+  mode = null;
+  assert.equal(await fs.readFile(out.yasb, 'utf8'), 'ancien-yasb', 'yasb doit être restauré malgré un verrou temporaire');
+  assert.equal(await fs.readFile(out.glazewm, 'utf8'), 'ancien-glazewm', 'glazewm doit être restauré');
+
+  // 2. Échec persistant sur yasb : glazewm est tout de même restauré et l’erreur de restauration est signalée.
+  e.windows.powershell = async (cmd, ...args) => {
+    if (cmd === 'apply') mode = 'permanent';
+    return origPs(cmd, ...args);
+  };
+  await assert.rejects(e.apply(nextConfig, render), (err) => {
+    assert.match(err.message, /échec windows/);
+    assert.match(err.message, /restaurer.*config\.yaml/i);
+    return true;
+  });
+  mode = null;
+  assert.equal(await fs.readFile(out.glazewm, 'utf8'), 'ancien-glazewm', 'les autres fichiers doivent être restaurés même si un échoue');
 });
