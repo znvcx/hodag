@@ -4,6 +4,7 @@
 
 ## À venir
 
+- La fiabilité générale de l'application est renforcée grâce à de nouveaux contrôles automatisés sur tes réglages, tes imports et l'aperçu.
 - Tes réglages et fichiers dans le gestionnaire de fichiers restent mieux protégés si une mise à jour est interrompue.
 - Ton choix de participation est enregistré de manière plus fiable.
 - Tes réglages sont mieux protégés contre une coupure ou un fichier occupé si une application échoue en cours de route.

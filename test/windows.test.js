@@ -305,3 +305,65 @@ test('« Réparer » trouve ce qui manque et le remet en route', async (t) => {
   assert.deepEqual(checks.filter((c) => !c.ok && c.id !== 'autostart').map((c) => c.id), ['companion'], 'le faux compagnon ne démarre pas');
   assert.ok(did('launch').length > launches && up.has('yasb.exe') && existsSync(engine.outside().yasb));
 });
+
+test('la barre des tâches n’est restaurée que si Hodag l’avait masquée', async (t) => {
+  const { engine, did } = await setup(t);
+  const visible = { ...structuredClone(rice), system: { ...rice.system, hideTaskbar: false } };
+  const hidden = { ...structuredClone(rice), system: { ...rice.system, hideTaskbar: true } };
+
+  await engine.apply(visible, render);
+  assert.equal(did('apply').at(-1)[1].taskbar, undefined, 'jamais touchée si non demandée');
+  await engine.apply(visible, render);
+  assert.equal(did('apply').at(-1)[1].taskbar, undefined, 'toujours pas touchée au second passage');
+
+  await engine.apply(hidden, render);
+  assert.equal(did('apply').at(-1)[1].taskbar, 1, 'masquée à la demande');
+  await engine.apply(hidden, render);
+  assert.equal(did('apply').at(-1)[1].taskbar, 1, 'reste masquée tant que l’option est active');
+
+  await engine.apply(visible, render);
+  assert.equal(did('apply').at(-1)[1].taskbar, 2, 'rendue quand l’option est décochée');
+});
+
+test('pointeur et écran de verrouillage peuvent être rendus indépendamment', async (t) => {
+  const { engine, did } = await setup(t);
+  const both = { ...structuredClone(rice), system: { ...rice.system, cursor: true, lock: true } };
+  const onlyLock = { ...structuredClone(rice), system: { ...rice.system, cursor: false, lock: true } };
+  const onlyCursor = { ...structuredClone(rice), system: { ...rice.system, cursor: true, lock: false } };
+
+  await engine.apply(both, render);
+  assert.ok(existsSync(engine.at('pointeurs')));
+
+  const w1 = (await engine.apply(onlyLock, render)).warnings;
+  assert.ok(!existsSync(engine.at('pointeurs')), 'les pointeurs sont nettoyés même si le verrouillage reste');
+  assert.ok(!w1.join().includes('à la une'));
+  assert.equal((await engine.original()).system.cursor, undefined);
+  assert.ok((await engine.original()).system.lock);
+
+  await engine.apply(both, render);
+  assert.equal(did('extras').length, 2, 'seul le pointeur est re-photographié');
+  const w2 = (await engine.apply(onlyCursor, render)).warnings;
+  assert.match(w2.join(), /à la une/, 'la note de verrouillage s’affiche même si le pointeur reste');
+  assert.ok(existsSync(engine.at('pointeurs')));
+  assert.equal((await engine.original()).system.lock, undefined);
+  assert.ok((await engine.original()).system.cursor);
+});
+
+test('diagnose ne vérifie le compagnon que s’il est configuré et nécessaire', async (t) => {
+  const { engine } = await setup(t);
+  const noComp = {
+    ...structuredClone(rice),
+    wallpaper: { ...rice.wallpaper, animate: false },
+    windows: { ...rice.windows, tiling: false },
+    system: { ...rice.system, games: false, oled: false },
+  };
+  await engine.apply(noComp, render);
+  assert.ok(!(await engine.diagnose()).some((c) => c.id === 'companion'), 'aucun contrôle compagnon si inutile');
+
+  await engine.apply(rice, render);
+  const origPlayer = engine.player;
+  engine.player = null;
+  assert.ok(!(await engine.diagnose()).some((c) => c.id === 'companion'), 'aucun contrôle compagnon sans player');
+  engine.player = origPlayer;
+  assert.ok((await engine.diagnose()).some((c) => c.id === 'companion'), 'contrôle présent quand player et besoin sont réunis');
+});

@@ -8,7 +8,7 @@ import { load } from 'js-yaml';
 import * as gen from '../src/engine/generate.js';
 import { contrast, onColor } from '../src/shared/color.js';
 import { AMBIANCES, fromAmbiance, randomize } from '../src/shared/ambiances.js';
-import { APP_TITLE, WIDGETS, barFor, keepHabits, normalize, resolvePalette, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
+import { APP_TITLE, WIDGETS, barEdge, barFor, iconSize, keepHabits, lightZones, normalize, pills, resolvePalette, vivid, wallpaperFor, withoutLocalImages } from '../src/shared/model.js';
 import { PALETTES } from '../src/shared/palettes.js';
 import { KEYS, MODS, comboLabel, refusal, shortcuts } from '../src/shared/shortcuts.js';
 
@@ -231,4 +231,50 @@ test('les températures suivent le processeur et la carte graphique, si on les d
 
 test('les libellés anglais des menus de YASB sont remplacés', () => {
   assert.match(gen.yasbStyles({}), /\.graph-title\[text="Utilization"\] \{\s+-qproperty-text: "Utilisation";/);
+});
+
+test('vivid, icônes, pilules et zones allégées suivent la forme de la barre', () => {
+  assert.equal(vivid({ icons: 'color', shape: 'blocks' }), true);
+  assert.equal(vivid({ icons: 'color', shape: 'solid' }), true);
+  assert.equal(vivid({ icons: 'mono', shape: 'blocks' }), true);
+  assert.equal(vivid({ icons: 'mono', shape: 'solid' }), false);
+  assert.equal(vivid({ icons: 'mono', shape: 'pills' }), false);
+
+  assert.equal(barEdge({ shape: 'solid', margin: 12 }), 0);
+  assert.equal(barEdge({ shape: 'islands', margin: 12 }), 0);
+  assert.equal(barEdge({ shape: 'floating', margin: 12 }), 12);
+  assert.equal(iconSize({ height: 40, fontSize: 12 }), 16);
+  assert.equal(iconSize({ height: 30, fontSize: 14 }), 17);
+  assert.deepEqual(pills(['volume', 'microphone', 'clock', 'cpu', 'gpu']), [['volume', 'microphone'], ['clock'], ['cpu', 'gpu']]);
+  assert.deepEqual(lightZones({ left: ['home', 'workspaces'], center: ['clock'], right: ['cpu', 'volume'] }), {
+    left: ['workspaces'], center: ['clock'], right: ['volume'],
+  });
+});
+
+test('les coins carrés retirent l’arrondi des menus YASB', () => {
+  const square = load(gen.yasbConfig(normalize({ windows: { corners: 'square' } })));
+  assert.equal(square.widgets.home.options.round_corners, false);
+  assert.equal(square.widgets.cpu.options.menu.round_corners, false);
+
+  for (const corners of ['rounded', 'small_rounded']) {
+    const rounded = load(gen.yasbConfig(normalize({ windows: { corners } })));
+    assert.equal(rounded.widgets.home.options.round_corners, true, corners);
+    assert.equal(rounded.widgets.cpu.options.menu.round_corners, true, corners);
+  }
+});
+
+test('le style blocs colore uniquement les widgets non dessinés par eux-mêmes', () => {
+  const blocks = gen.yasbStyles(normalize({ bar: { shape: 'blocks', icons: 'mono', left: ['home', 'workspaces', 'title'], center: ['clock'], right: ['volume', 'systray'] } }));
+  assert.match(blocks, /\.clock-widget \{\s+background-color: #/);
+  assert.match(blocks, /\.volume-widget \{\s+background-color: #/);
+  assert.doesNotMatch(blocks, /\.glazewm-workspaces \{\s+background-color:/);
+  assert.doesNotMatch(blocks, /\.active-window-widget \{\s+background-color:/);
+  assert.doesNotMatch(blocks, /\.systray \{\s+background-color:/);
+  assert.doesNotMatch(blocks, /undefined/);
+
+  const solid = gen.yasbStyles(normalize({ bar: { shape: 'solid', icons: 'mono', left: ['home', 'workspaces'], center: ['clock'], right: ['volume'] } }));
+  assert.doesNotMatch(solid, /\.clock-widget \{\s+background-color:/);
+  assert.doesNotMatch(solid, /\.volume-widget \{\s+background-color:/);
+  assert.match(solid, /\.clock-widget \.icon \{\s+color:/);
+  assert.match(solid, /\.volume-widget \.icon \{\s+color:/);
 });
