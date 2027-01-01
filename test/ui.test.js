@@ -160,6 +160,146 @@ test('fond() : affiche le sélecteur d’écran seulement avec plusieurs écrans
   assert.ok(!lightImg.includes('Noirs profonds'));
 });
 
+function findButton(nodes, label) {
+  const pending = flatten(nodes);
+  while (pending.length) {
+    const node = pending.shift();
+    if (node.tagName === 'BUTTON' && textOf(node).trim() === label) return node;
+    pending.push(...(node.children || []));
+  }
+  assert.fail(`Bouton introuvable : ${label}`);
+}
+
+const click = (nodes, label) => findButton(nodes, label).listeners.click[0]();
+
+test('les essais de photos libèrent les bitmaps et les fonds restent disponibles', async () => {
+  installDom();
+  const { fond, style } = await import('../src/ui/panels.js');
+  const state = await import('../src/ui/state.js');
+  const { back, imageOf, set, setInfo } = state;
+  const { preview } = await import('../src/ui/stage.js');
+  const { panels } = await import('../src/ui/nav.js');
+  panels.ambiance = () => [];
+  const primary = { w: 1920, h: 1080, primary: true };
+  const secondary = { ...primary, primary: false };
+  setInfo({ displays: [primary, secondary] });
+  set({ wallpaper: { kind: 'terraces', side: { kind: 'terraces' } } });
+  const photos = [];
+  let file;
+  globalThis.riz.pickImage = async () => file;
+  globalThis.riz.readImage = async () => ({ data: new Uint8Array(), type: 'image/png' });
+  globalThis.createImageBitmap = async () => {
+    const bitmap = { closed: 0, close() { this.closed++; } };
+    photos.push(bitmap);
+    return bitmap;
+  };
+  globalThis.OffscreenCanvas = class {
+    getContext() {
+      return {
+        drawImage: (bitmap) => assert.equal(bitmap.closed, 0),
+        getImageData: () => ({ data: new Uint8ClampedArray(160 * 100 * 4).fill(160) }),
+      };
+    }
+  };
+
+  preview.setDisplay(secondary);
+  file = 'C:/photos/secondaire.png';
+  await click(fond(), 'Utiliser mon image');
+  const side = imageOf(state.config.wallpaper.side);
+  preview.setDisplay(primary);
+  file = 'C:/photos/couleurs.png';
+  await click(style(), 'Prendre les couleurs d’une image');
+  const colors = photos.at(-1);
+  for (let i = 0; i < 15; i++) {
+    file = `C:/photos/essai-${i}.png`;
+    await click(fond(), i ? 'Changer d’image' : 'Utiliser mon image');
+  }
+
+  const main = imageOf(state.config.wallpaper);
+  assert.equal(main, photos.at(-1));
+  assert.equal(imageOf(state.config.wallpaper.side), side);
+  assert.equal(side.closed, 0);
+  assert.equal(photos.filter((bitmap) => !bitmap.closed).length <= 4, true);
+  assert.equal(colors.closed, 1);
+
+  await click(fond(), 'Changer d’image'); // Le même chemin, un nouveau bitmap.
+  assert.equal(main.closed, 1);
+  await click(style(), 'En faire aussi mon fond d’écran');
+  assert.equal(state.config.wallpaper.image, 'C:/photos/couleurs.png');
+  assert.equal(imageOf(state.config.wallpaper), photos.at(-1));
+  assert.equal(imageOf(state.config.wallpaper).closed, 0);
+  await back();
+  assert.equal(state.config.wallpaper.image, file);
+  assert.equal(imageOf(state.config.wallpaper).closed, 0);
+
+  for (let i = 0; i < 3; i++) {
+    file = `C:/photos/autre-${i}.png`;
+    await click(fond(), 'Changer d’image');
+  }
+  const wait = Promise.withResolvers();
+  const data = { data: new Uint8Array(), type: 'image/png' };
+  globalThis.riz.readImage = async (name) => name === 'C:/photos/couleurs.png' ? wait.promise : data;
+  const loading = click(style(), 'En faire aussi mon fond d’écran');
+  file = 'C:/photos/dernier-choix.png';
+  await click(fond(), 'Changer d’image');
+  wait.resolve(data);
+  await loading;
+  assert.equal(state.config.wallpaper.image, file);
+  assert.equal(photos.at(-1).closed, 1);
+});
+
+test('appliquer un style attend ses photos et empêche un deuxième style de prendre sa place', async () => {
+  installDom();
+  const { deskPanel, loadDesk } = await import('../src/ui/desk.js');
+  const { installPanel } = await import('../src/ui/install.js');
+  const { panels, jump } = await import('../src/ui/nav.js');
+  const state = await import('../src/ui/state.js');
+  panels.bureau = deskPanel;
+  panels.installer = installPanel;
+  const image = 'C:/photos/style.png';
+  const missing = 'C:/photos/deplacee.png';
+  const config = normalize({ name: 'Avec photo', wallpaper: { kind: 'image', image, side: { kind: 'image', image: missing } } });
+  const drawn = normalize({ name: 'Sans photo' });
+  const wait = Promise.withResolvers();
+  const reads = [];
+  const applied = [];
+  const bitmap = { close() {} };
+  Object.assign(globalThis.riz, {
+    diagnose: async () => [],
+    styles: async () => [{ id: 'a', config }, { id: 'b', config: drawn }],
+    preflight: async () => ({ build: 22000 }),
+    readImage: (file) => {
+      reads.push(file);
+      return file === image ? wait.promise : Promise.reject(new Error('Image introuvable.'));
+    },
+    apply: async (c) => { applied.push(c); return { state: { applied: true }, warnings: [] }; },
+    importRice: async () => ({ ...config, wallpaper: { ...config.wallpaper, image: missing, side: { kind: 'image', image } } }),
+  });
+  globalThis.createImageBitmap = async () => ({ ...bitmap });
+  jump('bureau');
+  await loadDesk();
+  const desk = deskPanel();
+  const a = findButton(desk, 'Avec photo').parentNode;
+  const b = findButton(desk, 'Sans photo').parentNode;
+  const applying = click(a, 'Appliquer');
+  await click(b, 'Appliquer');
+  assert.deepEqual(reads, [image]);
+  assert.deepEqual(applied, []);
+  wait.resolve({ data: new Uint8Array(), type: 'image/png' });
+  await applying;
+  assert.deepEqual(reads, [image, missing]);
+  assert.deepEqual(applied, [state.config]);
+  assert.equal(state.config.wallpaper.image, image);
+  assert.ok(state.imageOf(state.config.wallpaper));
+  assert.equal(state.config.wallpaper.side, null);
+
+  jump('bureau');
+  await click(deskPanel(), 'Ouvrir un fichier .riz');
+  assert.equal(state.config.wallpaper.kind, 'terraces');
+  assert.equal(state.config.wallpaper.side.image, image);
+  assert.ok(state.imageOf(state.config.wallpaper.side));
+});
+
 test('Preview.app() : traite terminal, btop et explorateurs en terminal, et laisse les autres fenêtres en mode appli', async () => {
   installDom();
   const { Preview } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'preview.js')).href);

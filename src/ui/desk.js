@@ -3,15 +3,16 @@ import { keepHabits, resolvePalette } from '../shared/model.js';
 import { comboLabel, shortcuts } from '../shared/shortcuts.js';
 import { keysEl, picture } from './controls.js';
 import { ask, attempt, button, h, row, toast } from './dom.js';
-import { applyNow, goBack, isUndoing, repairNow, undoAll } from './install.js';
+import { applyStyle, goBack, installing, isUndoing, repairNow, undoAll } from './install.js';
 import { at, jump, renderPanel } from './nav.js';
-import { config, dress, info, rename, set, setInfo } from './state.js';
+import { config, dress, info, put, rename, setInfo } from './state.js';
 
 let checks = null;
 let checkError = null;
 let styles = null;
 let stylesError = null;
 let acting = null; // 'start' | 'stop' | null
+let choosing = false;
 const again = () => { if (at('bureau')) renderPanel(); };
 const look = (c, ref) => JSON.stringify(keepHabits({ ...c, name: '' }, ref));
 
@@ -107,7 +108,17 @@ const tidy = attempt(async () => {
   toast(`${gone} style${gone > 1 ? 's supprimés' : ' supprimé'}.`);
   again();
 });
-const wear = (s) => { set(dress(s.config), { replace: true }); };
+const choose = (fn) => attempt(async (...args) => {
+  if (choosing || installing()) return;
+  choosing = true;
+  try { again(); await fn(...args); } finally { choosing = false; again(); }
+});
+
+const wear = choose(async (s) => {
+  await put(dress(s.config));
+  toast(`«\u00a0${s.config.name}\u00a0» est chargé. Ctrl + Z pour revenir à ta composition.`);
+});
+const apply = choose((s) => applyStyle(dress(s.config)));
 
 function gallery() {
   const next = shortcuts(config).find((s) => s.id === 'next');
@@ -121,16 +132,16 @@ function gallery() {
     loose().length > 1 && h('div', { class: 'row tidy' }, h('span', { class: 'dim small' }, `${styles.length} styles`), button('Supprimer les anciens…', tidy)),
     styles?.length === 1 && h('p', { class: 'dim small' }, 'Applique un deuxième style pour pouvoir alterner.'),
     h('div', { class: 'cards' }, (styles || []).map((s) => h('div', { class: 'style' },
-      h('button', { class: 'card', title: 'Voir dans l’aperçu', onclick: () => { wear(s); toast(`«\u00a0${s.config.name}\u00a0» est chargé. Ctrl + Z pour revenir à ta composition.`); } }, picture(`style-${JSON.stringify(s.config)}`, s.config, resolvePalette(s.config)), h('b', {}, s.config.name)),
-      s.current ? row(h('span', { class: 'dim small' }, 'En place')) : row(button('Appliquer', () => { wear(s); applyNow(); }), h('button', { class: 'btn flat', ariaLabel: `Supprimer ${s.config.name}`, onclick: () => drop(s) }, 'Supprimer'))))),
+      h('button', { class: 'card', title: 'Voir dans l’aperçu', disabled: choosing, onclick: () => wear(s) }, picture(`style-${JSON.stringify(s.config)}`, s.config, resolvePalette(s.config)), h('b', {}, s.config.name)),
+      s.current ? row(h('span', { class: 'dim small' }, 'En place')) : row(actionBtn('Appliquer', () => apply(s), choosing), h('button', { class: 'btn flat', ariaLabel: `Supprimer ${s.config.name}`, onclick: () => drop(s) }, 'Supprimer'))))),
     h('h2', {}, 'Partager'),
-    row(button('Exporter en fichier .riz', saveRice), button('Ouvrir un fichier .riz', openRice)),
+    row(button('Exporter en fichier .riz', saveRice), actionBtn('Ouvrir un fichier .riz', openRice, choosing)),
     h('p', { class: 'dim small', style: { marginTop: '10px' } }, 'Un fichier .riz contient l’apparence de ton bureau. Envoie-le à quelqu’un, ou ouvre celui d’un ami.'),
   ];
 }
 
 const saveRice = attempt(async () => { const n = await riz.exportRice(config); if (n) toast(`${n} est enregistré.`); });
-const openRice = attempt(async () => { const c = await riz.importRice(); if (c) { set(dress(c), { replace: true }); toast(`«\u00a0${c.name}\u00a0» est chargé. Regarde l’aperçu.`); } });
+const openRice = choose(async () => { const c = await riz.importRice(); if (c) { await put(dress(c)); toast(`«\u00a0${c.name}\u00a0» est chargé. Regarde l’aperçu.`); } });
 
 export function deskPanel() {
   return [h('h1', {}, 'Mon bureau'), health(), gallery()];

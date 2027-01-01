@@ -10,6 +10,18 @@ export let config = normalize(load('config') || {});
 export let palette = resolvePalette(config);
 export let info = { displays: [], state: {} };
 const images = new Map(); // les images de l'utilisateur, décodées, par leur adresse
+const RECENT_IMAGES = 2;
+const sceneAt = (side) => side ? config.wallpaper.side : config.wallpaper;
+const shows = (w, file) => w?.kind === 'image' && w.image === file;
+
+/** Garde les deux fonds affichables et les derniers essais. */
+function trimImages() {
+  const recent = [...images.keys()].filter((file) => !shows(sceneAt(false), file) && !shows(sceneAt(true), file));
+  for (const file of recent.slice(0, Math.max(0, recent.length - RECENT_IMAGES))) {
+    images.get(file).close();
+    images.delete(file);
+  }
+}
 /** L'image d'un fond, ou null s'il est dessiné. */
 export const imageOf = (w) => (w.kind === 'image' && images.get(w.image)) || null;
 const past = [];
@@ -22,6 +34,7 @@ export const canUndo = () => past.length > 0;
 export const setInfo = (patch) => { info = { ...info, ...patch }; };
 
 function changed(panel = true) {
+  trimImages();
   palette = resolvePalette(config);
   store('config', config);
   listener(panel);
@@ -62,14 +75,25 @@ export async function decode(file) {
   try { return await createImageBitmap(new Blob([data], { type })); } catch { throw new Error('Cette image est abîmée ou dans un format non reconnu.'); }
 }
 
-export const useImage = (file, bitmap) => images.set(file, bitmap);
+export function useImage(file, bitmap) {
+  const previous = images.get(file);
+  if (previous && previous !== bitmap) previous.close();
+  images.delete(file);
+  images.set(file, bitmap);
+  trimImages();
+}
 
 /** Charge les images dont le rice a besoin. Une image perdue redevient un fond dessiné. */
 async function syncImage() {
   for (const side of [false, true]) {
-    const w = side ? config.wallpaper.side : config.wallpaper;
+    const w = sceneAt(side);
     if (w?.kind !== 'image' || images.has(w.image)) continue;
-    try { useImage(w.image, await decode(w.image)); } catch (e) {
+    try {
+      const bitmap = await decode(w.image);
+      if ((!shows(sceneAt(false), w.image) && !shows(sceneAt(true), w.image)) || images.has(w.image)) bitmap.close();
+      else useImage(w.image, bitmap);
+    } catch (e) {
+      if (!shows(sceneAt(side), w.image) || images.has(w.image)) continue;
       toast(e.message);
       config = normalize(merge(config, { wallpaper: side ? { side: null } : { kind: 'terraces', image: null } }));
     }

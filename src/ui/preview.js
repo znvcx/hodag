@@ -105,7 +105,8 @@ export class Preview {
   }
 
   redraw() {
-    const { config: { wallpaper }, p, image } = this;
+    const { config: { wallpaper }, p } = this;
+    const image = this.source[2](wallpaper); // Le cache a pu libérer le bitmap depuis paint().
     const k = Math.min(1, 1500 / this.display.w);
     const [w, hh] = [Math.round(this.display.w * k), Math.round(this.display.h * k)];
     this.moving = !!this.live && wallpaper.animate;

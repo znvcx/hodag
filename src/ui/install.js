@@ -134,15 +134,15 @@ async function run(work, repair) {
 
 /** Applique le rice affiché. */
 export const applyNow = () => run(() => riz.apply(config), false);
+/** Charge un style et ses images pendant que l'installation est réservée. */
+export const applyStyle = (style) => run(async () => { await put(style); return riz.apply(config); }, false);
 /** Remet en route le rice déjà en place, sans tenir compte de celui qu'on compose. */
 export const repairNow = () => run(() => riz.repair(), true);
 
 /** Annule la dernière application : le bureau d'avant revient, et celui-ci devient à son tour le précédent. */
 export const goBack = attempt(async () => {
   const { previous } = info.state;
-  if (!previous || installing()) return;
-  await put(previous);
-  await applyNow();
+  if (previous) await applyStyle(previous);
 });
 
 export const undoAll = attempt(async () => {

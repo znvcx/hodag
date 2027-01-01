@@ -17,7 +17,7 @@ import { renderPanel } from './nav.js';
 import { files as filesView } from './preview-apps.js';
 import { rulesEditor } from './rules.js';
 import { lookAt, preview } from './stage.js';
-import { config, decode, dress, info, palette, set, useImage } from './state.js';
+import { config, decode, dress, imageOf, info, palette, set, useImage } from './state.js';
 
 export const ambiance = () => [
   h('h1', {}, 'Choisis un point de départ'),
@@ -299,7 +299,7 @@ const fromImage = attempt(async () => {
   const file = await riz.pickImage();
   if (!file) return;
   const bmp = await decode(file);
-  readColors(file, bmp);
+  try { readColors(file, bmp); } catch (e) { bmp.close(); throw e; }
   useImage(file, bmp);
   set(wearing(found.list[0]));
   renderPanel();
@@ -307,20 +307,34 @@ const fromImage = attempt(async () => {
 
 /** Le fond est déjà une image : le reste du bureau prend ses couleurs. */
 const matchImage = attempt(async (file) => {
-  readColors(file, await decode(file));
+  const bmp = await decode(file);
+  try { readColors(file, bmp); } finally { bmp.close(); }
   set({ ...wearing(found.list[0]), wallpaper: { tint: 0 } });
   toast('Tes couleurs viennent de ton image. L’étape « Couleurs » en propose d’autres accords.');
+});
+
+const useColorsImage = attempt(async (file) => {
+  const wallpaper = { kind: 'image', image: file, tint: 0 };
+  if (!imageOf(wallpaper)) {
+    const before = config.wallpaper;
+    const bmp = await decode(file);
+    if (config.wallpaper.kind !== before.kind || config.wallpaper.image !== before.image) { bmp.close(); return; }
+    useImage(file, bmp);
+  }
+  set({ wallpaper });
 });
 
 const imageColors = (dots) => found && [
   h('div', { class: 'lab', style: { margin: '16px 0 8px' } }, 'Trouvées dans ton image'),
   h('div', { class: 'choices pals' }, found.list.map((p) => h('button', { class: 'choice', ariaPressed: String(worn(p)), onclick: () => set(wearing(p)) }, h('b', {}, p.name), dots(resolvePalette({ ...config, ...wearing(p), custom: p }))))),
-  config.wallpaper.image !== found.file && h('div', { class: 'row', style: { marginTop: '8px' } }, button('En faire aussi mon fond d’écran', () => set({ wallpaper: { kind: 'image', image: found.file, tint: 0 } }))),
+  config.wallpaper.image !== found.file && h('div', { class: 'row', style: { marginTop: '8px' } }, button('En faire aussi mon fond d’écran', () => useColorsImage(found.file))),
 ];
 
 const logoFromImage = attempt(async () => {
   const file = await riz.pickImage();
-  if (file) set({ terminal: { logo: 'image', mosaic: mosaicOf(await decode(file)) } });
+  if (!file) return;
+  const bmp = await decode(file);
+  try { set({ terminal: { logo: 'image', mosaic: mosaicOf(bmp) } }); } finally { bmp.close(); }
 });
 
 const ownImage = attempt(async (paint) => {
