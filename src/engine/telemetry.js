@@ -6,6 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DAY = 86400_000;
+const pause = new Int32Array(new SharedArrayBuffer(4));
+
+function retrySync(body, times = 12) {
+  for (let i = 1; ; i++) {
+    try { return body(); } catch (e) {
+      if (i >= times || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(pause, 0, 0, 50);
+    }
+  }
+}
 
 /** `url` vide : ni question, ni envoi. `file` garde la réponse : { enabled, instance, lastSentAt, forget, forgetUntil }. */
 export function createTelemetry({ app, version, file, url }) {
@@ -18,7 +28,7 @@ export function createTelemetry({ app, version, file, url }) {
       return null;
     }
   };
-  const save = (s) => {
+  const save = (s, { retry = false } = {}) => {
     const dir = path.dirname(file);
     fs.mkdirSync(dir, { recursive: true });
     const tmp = path.join(dir, `.${path.basename(file)}-${crypto.randomUUID()}.tmp`);
@@ -29,7 +39,8 @@ export function createTelemetry({ app, version, file, url }) {
       fs.fsyncSync(fd);
       fs.closeSync(fd);
       fd = undefined;
-      fs.renameSync(tmp, file);
+      if (retry) retrySync(() => fs.renameSync(tmp, file));
+      else fs.renameSync(tmp, file);
     } catch (error) {
       if (fd !== undefined) try { fs.closeSync(fd); } catch {}
       try { fs.rmSync(tmp, { force: true }); } catch {}
@@ -96,10 +107,10 @@ export function createTelemetry({ app, version, file, url }) {
 
   function set(enabled) {
     const s = load();
-    if (enabled && !s?.enabled) save({ enabled: true, instance: s?.forget || crypto.randomUUID() });
+    if (enabled && !s?.enabled) save({ enabled: true, instance: s?.forget || crypto.randomUUID() }, { retry: true });
     if (!enabled) {
       const forget = s?.instance || s?.forget;
-      save({ enabled: false, ...(forget && { forget, forgetUntil: s.forgetUntil || Date.now() + 30 * DAY }) });
+      save({ enabled: false, ...(forget && { forget, forgetUntil: s.forgetUntil || Date.now() + 30 * DAY }) }, { retry: true });
     }
     sync();
     return status();

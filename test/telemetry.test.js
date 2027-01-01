@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, before, beforeEach } from 'node:test';
@@ -127,4 +128,55 @@ test('l’écriture du choix est atomique et ne laisse aucun temporaire', () => 
   assert.deepEqual(entries, ['participation.json']);
   assert.equal(create().status().enabled, false);
   assert.equal(create().status().ask, false);
+});
+
+test('un verrou transitoire lors du renommage n’empêche pas d’enregistrer le choix', (t) => {
+  const { renameSync } = fs;
+  const codes = ['EBUSY', 'EPERM', 'EACCES'];
+  t.mock.method(fs, 'renameSync', (...args) => {
+    const code = codes.shift();
+    if (code) throw Object.assign(new Error(`verrou ${code}`), { code });
+    return renameSync(...args);
+  });
+  syncBuiltinESMExports();
+  t.after(() => syncBuiltinESMExports());
+
+  const tel = create();
+  const s = tel.set(true);
+  assert.equal(s.enabled, true);
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).enabled, true);
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), ['participation.json']);
+});
+
+test('une erreur persistante ou non transitoire lors du renommage remonte sans laisser de temporaire', (t) => {
+  t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('verrou persistant'), { code: 'EBUSY' });
+  });
+  syncBuiltinESMExports();
+  t.after(() => syncBuiltinESMExports());
+
+  const tel = create();
+  assert.throws(() => tel.set(true), { code: 'EBUSY' });
+  assert.equal(fs.existsSync(path.dirname(file)) ? fs.readdirSync(path.dirname(file)).length : 0, 0);
+});
+
+test('un verrou EBUSY lors du renommage en arrière-plan n’écrase pas un retrait simultané', async (t) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ enabled: true, instance: '00000000-0000-4000-8000-000000000002' }));
+
+  const { renameSync } = fs;
+  let inject = true;
+  t.mock.method(fs, 'renameSync', (...args) => {
+    if (inject) {
+      inject = false;
+      fs.writeFileSync(file, JSON.stringify({ enabled: false }));
+      throw Object.assign(new Error('verrou EBUSY'), { code: 'EBUSY' });
+    }
+    return renameSync(...args);
+  });
+  syncBuiltinESMExports();
+  t.after(() => syncBuiltinESMExports());
+
+  await create().sync();
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).enabled, false);
 });
