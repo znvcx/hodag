@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Ton fond d'écran animé gère plus proprement un redémarrage du bureau Windows pendant sa mise en place.
 - Protège plus fiablement ton écran OLED lorsque la barre de statut redémarre ou se ferme pendant une période d’inactivité.
 - Le fond animé reste stable si un écran redémarre et conserve le placement de tes fenêtres lors d’une reprise rapide.
 

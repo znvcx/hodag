@@ -57,6 +57,7 @@ export function embed(h, { x, y, width, height }) {
   SetWindowLongPtrW(h, -16, ((style & ~0x80000000 & ~0xcf0000) | 0x40000000) >>> 0);
   if (!Number(SetParent(h, parent))) throw new Error('Windows a refusé de placer le fond.');
   const o = rectOf(parent);
+  if (!o) throw new Error('Le bureau de Windows a disparu.');
   // Juste sous les icônes, donc au-dessus de l'image fixe.
   SetWindowPos(h, icons || 0, x - o.left, y - o.top, width, height, NOACTIVATE | 0x20);
 }
