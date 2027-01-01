@@ -27,6 +27,14 @@ export function sync(parent, nodes) {
   for (const n of nodes) if (n.parentNode !== parent) parent.append(n);
 }
 
+/** Refait un menu. Le bouton qui avait le focus clavier le garde, à la même place. */
+export function refill(parent, ...nodes) {
+  const list = () => [...parent.querySelectorAll('button')];
+  const focused = list().indexOf(document.activeElement);
+  parent.replaceChildren(...nodes);
+  if (focused >= 0) list()[focused]?.focus({ preventScroll: true });
+}
+
 const keys = new WeakMap();
 /** Vrai si `key` diffère de la dernière fois pour cet élément : il faut alors le refaire. */
 export function stale(el, key) {

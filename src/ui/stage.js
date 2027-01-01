@@ -2,7 +2,7 @@
 import { randomize } from '../shared/ambiances.js';
 import { inkOn, readable } from '../shared/color.js';
 import { FONTS } from '../shared/model.js';
-import { $, button, h, stale } from './dom.js';
+import { $, button, h, refill, stale } from './dom.js';
 import { renderPanel } from './nav.js';
 import { dressPointer } from './pointers.js';
 import { Preview } from './preview.js';
@@ -53,7 +53,7 @@ export function renderUnder() {
   const el = $('#under');
   if (!stale(el, [isWide(), canUndo(), preview.zoom, info.displays.length, info.displays.indexOf(preview.display)].join())) return;
   const many = info.displays.length > 1;
-  el.replaceChildren(...[
+  refill(el, ...[
     button('Surprends-moi', () => set(dress(randomize()), { replace: true })),
     h('button', { class: 'btn', disabled: !canUndo(), title: 'Ctrl + Z', onclick: back }, 'Annuler le dernier choix'),
     many && h('div', { class: 'seg push', role: 'group', ariaLabel: 'Écran affiché' }, info.displays.map((d, i) => h('button', { ariaPressed: String(preview.display === d), onclick: () => { preview.setDisplay(d); refresh(); renderUnder(); renderPanel(); } }, d.primary ? 'Écran principal' : `Écran ${i + 1}`))),
