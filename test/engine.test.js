@@ -1,5 +1,6 @@
 // Cycle complet dans un faux dossier utilisateur (avec espaces et accents), sans toucher à Windows.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
@@ -12,6 +13,7 @@ import { readJson } from '../src/engine/files.js';
 import { isCompanionAlive } from '../src/engine/processes.js';
 import { Styles } from '../src/engine/styles.js';
 import { TOOLS } from '../src/engine/tools.js';
+import { BIN, run } from '../src/engine/windows.js';
 import { AMBIANCES, fromAmbiance } from '../src/shared/ambiances.js';
 
 const assets = path.resolve('assets');
@@ -27,7 +29,7 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
 
   // Installations en parallèle ici pour gagner du temps ; l'application les fait l'une après l'autre.
   await Promise.all(['yasb', 'fastfetch', 'btop', 'yazi', 'superfile', 'sigma'].map((id) => e.install(id)));
-  await e.install('glazewm');
+  assert.equal(await e.install('glazewm'), true, 'première installation renvoie true');
   for (const id of Object.keys(TOOLS)) assert.ok(existsSync(e.exe(id)), id);
   assert.ok(existsSync(e.at('apps', 'glazewm', 'cli', 'glazewm.exe')));
 
@@ -49,7 +51,7 @@ test('installer, appliquer deux fois, annuler', { timeout: 170000 }, async (t) =
   await e.apply({ ...fromAmbiance(AMBIANCES[1]), explorer: 'sigma' }, render);
   const { theme, animations } = await readJson(settings);
   assert.deepEqual([theme, animations], ['extension:hodag.couleurs:hodag', 'long'], 'nos couleurs, et les réglages de l’utilisateur');
-  await e.install('sigma');
+  assert.equal(await e.install('sigma'), false, 'outil déjà installé renvoie false');
   assert.equal((await readJson(settings)).animations, 'long', 'une nouvelle version garde ses réglages');
   await e.apply(fromAmbiance(AMBIANCES[0]), render);
   await e.apply(fromAmbiance(AMBIANCES[2]), render);
@@ -221,4 +223,131 @@ test('restauration atomique après échec : résiste à un verrou temporaire et 
   });
   mode = null;
   assert.equal(await fs.readFile(out.glazewm, 'utf8'), 'ancien-glazewm', 'les autres fichiers doivent être restaurés même si un échoue');
+});
+
+test('install renvoie true seulement si l’outil est installé ou mis à jour', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-install-ret-'));
+  const saved = { ...TOOLS.btop };
+  const origFetch = globalThis.fetch;
+  let fetchCalls = 0;
+
+  const packVersion = async (version) => {
+    const src = path.join(base, `src-${version}`);
+    const inner = path.join(src, ...TOOLS.btop.inner);
+    await fs.mkdir(inner, { recursive: true });
+    await fs.writeFile(path.join(inner, TOOLS.btop.exe), `btop-${version}`);
+    const archive = path.join(base, `btop-${version}.tar`);
+    await run(BIN.tar, ['-cf', archive, '-C', src, TOOLS.btop.inner[0]]);
+    const data = await fs.readFile(archive);
+    TOOLS.btop.version = version;
+    TOOLS.btop.size = data.length;
+    TOOLS.btop.sha256 = createHash('sha256').update(data).digest('hex');
+    return data;
+  };
+
+  let currentArchive = await packVersion('1.0.5');
+  globalThis.fetch = async () => {
+    fetchCalls++;
+    return new Response(currentArchive, { status: 200 });
+  };
+  t.after(async () => {
+    Object.assign(TOOLS.btop, saved);
+    globalThis.fetch = origFetch;
+    await fs.rm(base, { recursive: true, force: true, maxRetries: 5 });
+  });
+
+  const e = new Engine({ assets, home: path.join(base, 'home'), local: path.join(base, 'local'), system: false });
+  const pcts = [];
+  assert.equal(await e.install('btop', (p) => pcts.push(p)), true, 'première installation renvoie true');
+  assert.ok(existsSync(e.exe('btop')));
+  assert.equal(fetchCalls, 1);
+  assert.ok(pcts.length > 0);
+
+  // Déjà installé à la même version : ne retélécharge pas et renvoie false.
+  assert.equal(await e.install('btop'), false, 'déjà installé renvoie false');
+  assert.equal(fetchCalls, 1);
+
+  // Nouvelle version : réinstalle et renvoie true.
+  currentArchive = await packVersion('1.0.6');
+  assert.equal(await e.install('btop'), true, 'mise à jour renvoie true');
+  assert.equal(fetchCalls, 2);
+});
+
+test('écran de verrouillage : lockFile n’est mémorisé que si plan.lock est appliqué sans échec', async (t) => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'hodag-lockfile-'));
+  t.after(() => fs.rm(base, { recursive: true, force: true, maxRetries: 5 }));
+  const e = new Engine({ assets, home: path.join(base, 'home'), local: path.join(base, 'local'), system: false });
+  const cfg = {
+    ...fromAmbiance(AMBIANCES[0]),
+    windows: { ...fromAmbiance(AMBIANCES[0]).windows, tiling: false },
+    bar: { ...fromAmbiance(AMBIANCES[0]).bar, enabled: false },
+    terminal: { ...fromAmbiance(AMBIANCES[0]).terminal, fetch: false },
+    explorer: 'windows',
+  };
+  await e.saveState({ applied: true, paused: true, config: cfg, backup: { files: {}, system: { lock: { file: 'orig-lock.jpg' } } } });
+  await e.keep({ files: {}, system: { lock: { file: 'orig-lock.jpg', mode: 'spotlight' } } });
+
+  let applyWarnings = [];
+  let lastPlan = null;
+  let extrasLock = { file: 'orig-lock.jpg' };
+  e.system = true;
+  e.install = async () => false;
+  e.start = async () => {};
+  e.stop = async () => {};
+  e.monitors = async () => [
+    { id: 'm1', x: 1920, y: 0, w: 1920, h: 1080 },
+    { id: 'm2', x: 0, y: 0, w: 1920, h: 1080 },
+  ];
+  e.windows = {
+    processes: () => new Set(),
+    accentRegistry: () => ({}),
+    powershell: async (cmd, arg) => {
+      if (cmd === 'snapshot') return { snapshot: { monitors: [] } };
+      if (cmd === 'extras') return extrasLock ? { lock: extrasLock } : {};
+      if (cmd === 'apply') {
+        lastPlan = arg;
+        return { warnings: applyWarnings };
+      }
+      return {};
+    },
+  };
+
+  // 1. Échec sur l'écran de verrouillage : lockFile ne doit PAS être enregistré.
+  const lockCfg = { ...cfg, system: { ...cfg.system, lock: true } };
+  applyWarnings = ['Écran de verrouillage : accès refusé'];
+  const r1 = await e.apply(lockCfg, render);
+  assert.ok(lastPlan.lock?.file, 'plan.lock est demandé');
+  assert.equal((await e.state()).lockFile, undefined, 'échec : lockFile ne doit pas être mémorisé');
+  assert.ok(r1.warnings.some((w) => w.startsWith('Écran de verrouillage')));
+
+  // 2. Succès : lockFile est mémorisé sur l'écran principal.
+  applyWarnings = [];
+  await e.apply(lockCfg, render);
+  const expectedLockFile = lastPlan.lock?.file;
+  assert.ok(expectedLockFile?.endsWith('-1.png'), 'utilise le fond de l’écran principal');
+  assert.equal((await e.state()).lockFile, expectedLockFile, 'succès : lockFile est mémorisé');
+
+  // 3. Sans sauvegarde de l'ancien écran (base.lock absent), plan.lock est vide et lockFile n'est pas écrasé.
+  await e.saveState({ lockFile: 'ancien.png' });
+  await e.keep({ files: {}, system: {} });
+  extrasLock = null;
+  await e.apply(lockCfg, render);
+  assert.equal(lastPlan.lock, undefined, 'sans base.lock, plan.lock reste absent');
+  assert.equal((await e.state()).lockFile, 'ancien.png', 'sans plan.lock, lockFile ne doit pas être écrasé');
+
+  // 4. Désactivation avec échec : lockFile et la sauvegarde sont conservés.
+  await e.saveState({ lockFile: expectedLockFile });
+  await e.keep({ files: {}, system: { lock: { file: 'orig-lock.jpg', mode: 'spotlight' } } });
+  const unlockCfg = { ...cfg, system: { ...cfg.system, lock: false } };
+  applyWarnings = ['Écran de verrouillage : refusé'];
+  await e.apply(unlockCfg, render);
+  assert.equal((await e.state()).lockFile, expectedLockFile, 'échec de restitution : lockFile conservé');
+  assert.ok((await e.original()).system.lock, 'échec de restitution : sauvegarde conservée');
+
+  // 5. Désactivation réussie : lockFile passe à null et la sauvegarde est rendue.
+  applyWarnings = [];
+  const r5 = await e.apply(unlockCfg, render);
+  assert.equal((await e.state()).lockFile, null, 'restitution réussie : lockFile remis à null');
+  assert.equal((await e.original()).system.lock, undefined, 'restitution réussie : sauvegarde retirée');
+  assert.ok(r5.warnings.some((w) => w.includes('verrouillage')));
 });

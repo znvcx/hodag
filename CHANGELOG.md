@@ -4,6 +4,7 @@
 
 ## À venir
 
+- Ton bureau et ses réglages sont mieux protégés contre les régressions lors des mises à jour.
 - La fiabilité générale de l'application est renforcée grâce à de nouveaux contrôles automatisés sur tes réglages, tes imports et l'aperçu.
 - Tes réglages et fichiers dans le gestionnaire de fichiers restent mieux protégés si une mise à jour est interrompue.
 - Ton choix de participation est enregistré de manière plus fiable.

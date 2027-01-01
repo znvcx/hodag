@@ -99,15 +99,23 @@ function flatten(nodes) {
 test('fond() : affiche le sélecteur d’écran seulement avec plusieurs écrans et la vitesse seulement si animé', async () => {
   installDom();
   const { setInfo, set } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'state.js')).href);
+  const { preview } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'stage.js')).href);
   const { fond } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'panels.js')).href);
 
-  // 1 écran, non animé
-  setInfo({ displays: [{ w: 1920, h: 1080, primary: true }] });
-  set({ wallpaper: { animate: false } });
+  // 1 écran, non animé, palette sombre
+  const d1 = { w: 1920, h: 1080, primary: true };
+  const d2 = { w: 1280, h: 1024, primary: false };
+  setInfo({ displays: [d1] });
+  preview.setDisplay(d1);
+  set({ palette: 'nord', wallpaper: { kind: 'aurora', animate: false, side: null } });
   const oneStatic = flatten(fond()).map(textOf).join(' | ');
   assert.ok(!oneStatic.includes('Écran principal'), 'pas de sélecteur avec un seul écran');
   assert.ok(!oneStatic.includes('Pour tous les écrans'), 'pas de section multi-écrans avec un seul écran');
   assert.ok(!oneStatic.includes('Vitesse'), 'pas de curseur de vitesse quand le fond est fixe');
+  assert.ok(oneStatic.includes('Atténuer'), 'curseur Atténuer toujours présent');
+  assert.ok(oneStatic.includes('Noirs profonds'), 'Noirs profonds visible sur palette sombre');
+  assert.ok(oneStatic.includes('Redessiner autrement') && oneStatic.includes('Utiliser mon image'));
+  assert.ok(!oneStatic.includes('Teinter avec ma palette') && !oneStatic.includes('Accorder les couleurs à cette image'));
 
   // 1 écran, animé
   set({ wallpaper: { animate: true } });
@@ -115,15 +123,30 @@ test('fond() : affiche le sélecteur d’écran seulement avec plusieurs écrans
   assert.ok(oneAnim.includes('Vitesse'), 'curseur de vitesse affiché quand le fond est animé');
 
   // 2 écrans, non animé
-  setInfo({ displays: [{ w: 1920, h: 1080, primary: true }, { w: 1280, h: 1024, primary: false }] });
+  setInfo({ displays: [d1, d2] });
+  preview.setDisplay(d1);
   set({ wallpaper: { animate: false } });
   const two = flatten(fond()).map(textOf).join(' | ');
   assert.ok(two.includes('Écran principal') && two.includes('Autre écran'), 'sélecteur affiché avec deux écrans');
   assert.ok(two.includes('Pour tous les écrans'), 'section commune affichée avec plusieurs écrans');
+  assert.ok(two.includes('Atténuer'));
   assert.ok(!two.includes('Vitesse'));
 
+  // Écran secondaire sans fond dédié : cache les cartes mais garde la section commune
+  preview.setDisplay(d2);
+  const sideSame = flatten(fond()).map(textOf).join(' | ');
+  assert.ok(sideSame.includes('Un fond différent ici'));
+  assert.ok(!sideSame.includes('Fond animé') && !sideSame.includes('Redessiner autrement'));
+  assert.ok(sideSame.includes('Pour tous les écrans') && sideSame.includes('Atténuer'));
+
+  // Écran secondaire avec fond dédié : montre les choix de fond
+  set({ wallpaper: { side: { kind: 'aurora', seed: 2, image: null } } });
+  const sideOwn = flatten(fond()).map(textOf).join(' | ');
+  assert.ok(sideOwn.includes('Fond animé') && sideOwn.includes('Redessiner autrement'));
+  preview.setDisplay(d1);
+
   // 3 écrans
-  setInfo({ displays: [{ w: 1920, h: 1080, primary: true }, { w: 1280, h: 1024, primary: false }, { w: 1280, h: 1024, primary: false }] });
+  setInfo({ displays: [d1, d2, d2] });
   const three = flatten(fond()).map(textOf).join(' | ');
   assert.ok(three.includes('Autres écrans'), 'pluriel à partir de trois écrans');
 
@@ -131,6 +154,9 @@ test('fond() : affiche le sélecteur d’écran seulement avec plusieurs écrans
   set({ palette: 'latte', wallpaper: { kind: 'image', image: 'C:\\fake\\img.png' } });
   const lightImg = flatten(fond()).map(textOf).join(' | ');
   assert.ok(lightImg.includes('Teinter avec ma palette'));
+  assert.ok(lightImg.includes('Changer d’image') && lightImg.includes('Accorder les couleurs à cette image'));
+  assert.ok(!lightImg.includes('Redessiner autrement'));
+  assert.ok(lightImg.includes('Atténuer'));
   assert.ok(!lightImg.includes('Noirs profonds'));
 });
 
@@ -185,7 +211,7 @@ test('Preview.app() : traite terminal, btop et explorateurs en terminal, et lais
 
 test('app.js hooks.enter : ferme le mode large, charge le bureau et montre la bonne appli dans l’aperçu', async (t) => {
   installDom();
-  const calls = { wide: [], loadDesk: 0, showApp: [] };
+  const calls = { wide: [], loadDesk: 0, showApp: [], stopRecording: 0, forget: 0 };
   let wideState = true;
 
   const stubs = {
@@ -202,6 +228,15 @@ test('app.js hooks.enter : ferme le mode large, charge le bureau et montre la bo
     [pathToFileURL(path.join(root, 'src', 'ui', 'desk.js')).href]: () => ({
       deskPanel: () => [],
       loadDesk: () => { calls.loadDesk++; },
+    }),
+    [pathToFileURL(path.join(root, 'src', 'ui', 'keys.js')).href]: () => ({
+      shortcutsPanel: () => [],
+      stopRecording: () => { calls.stopRecording++; },
+    }),
+    [pathToFileURL(path.join(root, 'src', 'ui', 'install.js')).href]: () => ({
+      forget: () => { calls.forget++; },
+      installPanel: () => [],
+      installing: () => false,
     }),
     [pathToFileURL(path.join(root, 'src', 'ui', 'participation.js')).href]: () => ({
       askParticipation: async () => {},
@@ -242,12 +277,18 @@ test('app.js hooks.enter : ferme le mode large, charge le bureau et montre la bo
   });
   t.after(() => reg.deregister());
 
-  const { hooks } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'nav.js')).href);
+  const { hooks, panels } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'nav.js')).href);
   await import(pathToFileURL(path.join(root, 'src', 'ui', 'app.js')).href);
+
+  for (const id of ['ambiance', 'raccourcis', 'installer', 'bureau', 'nouveautes', 'apropos']) {
+    assert.equal(typeof panels[id], 'function', `panneau ${id} enregistré`);
+  }
 
   calls.wide.length = 0;
   calls.showApp.length = 0;
   calls.loadDesk = 0;
+  calls.stopRecording = 0;
+  calls.forget = 0;
 
   wideState = true;
   hooks.enter('fichiers');
@@ -267,4 +308,11 @@ test('app.js hooks.enter : ferme le mode large, charge le bureau et montre la bo
   hooks.enter('ambiance');
   assert.equal(calls.loadDesk, 1);
   assert.deepEqual(calls.showApp, ['files', 'btop', null, null]);
+
+  hooks.leave(false);
+  assert.equal(calls.stopRecording, 1);
+  assert.equal(calls.forget, 0);
+  hooks.leave(true);
+  assert.equal(calls.stopRecording, 2);
+  assert.equal(calls.forget, 1);
 });
